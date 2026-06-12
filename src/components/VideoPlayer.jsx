@@ -111,12 +111,19 @@ const VideoPlayer = ({ videoId, src, proxyUrl, qualities = {}, title, dlink, ini
           });
       });
 
+      let networkErrorRetries = 0;
       hls.on(Hls.Events.ERROR, (event, data) => {
         if (data.fatal) {
           switch (data.type) {
             case Hls.ErrorTypes.NETWORK_ERROR:
-              console.warn("[Hls.js] Fatal network error, recovering...");
-              hls.startLoad();
+              networkErrorRetries++;
+              if (networkErrorRetries <= 2) {
+                console.warn(`[Hls.js] Fatal network error, retrying (${networkErrorRetries}/2)...`);
+                hls.startLoad();
+              } else {
+                console.error("[Hls.js] Max network retries reached. Falling back to MP4...");
+                fallbackToMp4();
+              }
               break;
             case Hls.ErrorTypes.MEDIA_ERROR:
               console.warn("[Hls.js] Fatal media error, recovering...");
