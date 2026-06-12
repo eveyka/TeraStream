@@ -43,11 +43,11 @@ const Player = () => {
 
       // Instantly load video if pre-resolved details are present in state (saves an API call)
       if (stateVideo && stateVideo.id === videoId) {
-        // Use dlink directly for instant CDN speed, proxy only as fallback
+        // Use proxy URL as primary for instant bypass and secure Cloudflare Worker speeds
         setVideo({ 
           ...stateVideo, 
-          streamUrl: stateVideo.dlink || stateVideo.streamUrl,
-          proxyUrl: stateVideo.proxyUrl || stateVideo.streamUrl
+          streamUrl: stateVideo.streamUrl || stateVideo.dlink,
+          proxyUrl: stateVideo.dlink || stateVideo.streamUrl
         });
         setLoading(false);
         if (isLoggedIn && !isGuest) {
@@ -62,11 +62,11 @@ const Player = () => {
         const resDetail = await api.get(`/video/details?id=${videoId}`);
         if (resDetail.data.status === 'success') {
           const data = resDetail.data.data;
-          // Use dlink directly (CDN speed), proxy as fallback
+          // Use proxy URL as primary (Vercel/Cloudflare Worker), direct dlink as fallback
           setVideo({ 
             ...data, 
-            streamUrl: data.dlink || data.streamUrl,
-            proxyUrl: data.proxyUrl || data.streamUrl
+            streamUrl: data.streamUrl || data.dlink,
+            proxyUrl: data.dlink || data.streamUrl
           });
         } else {
           throw new Error('Video details not found.');

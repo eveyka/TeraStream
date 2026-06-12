@@ -430,9 +430,9 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
             const vid = e.target;
             const errCode = vid.error?.code;
             console.error('[VideoPlayer] Video error code:', errCode, vid.error?.message);
-            // Fallback: try proxyUrl if direct dlink (CDN) fails
+            // Fallback: try alternative url (direct dlink) if primary proxy fails
             if (!triedProxy && proxyUrl) {
-              console.warn('[VideoPlayer] CDN dlink failed. Falling back to proxy...');
+              console.warn('[VideoPlayer] Primary proxy stream failed. Falling back to direct CDN...');
               setCurrentSrc(proxyUrl);
               setTriedProxy(true);
               setVideoError(null);
@@ -453,7 +453,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/60 pointer-events-none z-10">
             <div className="w-14 h-14 border-4 border-white/10 border-t-brand-primary rounded-full animate-spin" />
             <span className="text-xs font-bold text-white/70">
-              {triedProxy ? 'CDN failed. Trying proxy...' : 'Buffering stream...'}
+              {triedProxy ? 'Proxy failed. Trying direct CDN...' : 'Buffering stream...'}
             </span>
           </div>
         )}
