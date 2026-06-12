@@ -19,6 +19,8 @@ import Settings from '../pages/Settings';
 import Support from '../pages/Support';
 import AdminDashboard from '../pages/AdminDashboard';
 import AdminUsers from '../pages/AdminUsers';
+import AdminDevelopers from '../pages/AdminDevelopers';
+import DeveloperDashboard from '../pages/DeveloperDashboard';
 
 // Route guard for normal registered users
 const UserRoute = ({ children }) => {
@@ -65,9 +67,13 @@ const AppRoutes = () => {
       <Route path="/profile" element={<UserRoute><Profile /></UserRoute>} />
       <Route path="/settings" element={<UserRoute><Settings /></UserRoute>} />
 
+      {/* Developer Portal - Logged in users only */}
+      <Route path="/developer" element={<UserRoute><DeveloperDashboard /></UserRoute>} />
+
       {/* Admin Panel Secured Routes */}
       <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
       <Route path="/admin/users" element={<AdminRoute><AdminUsers /></AdminRoute>} />
+      <Route path="/admin/developers" element={<AdminRoute><AdminDevelopers /></AdminRoute>} />
 
       {/* Fallback */}
       <Route path="*" element={<Navigate to="/" replace />} />

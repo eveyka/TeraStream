@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { 
   Play, Menu, X, Sun, Moon, LogOut, User, Settings, 
-  LayoutDashboard, Bookmark, History, Download, HelpCircle, ShieldAlert, Heart
+  LayoutDashboard, Bookmark, History, Download, HelpCircle, ShieldAlert, Heart, Code, Key
 } from 'lucide-react';
 
 const Navbar = () => {
@@ -29,13 +29,17 @@ const Navbar = () => {
       { label: 'Favorites', path: '/favorites', icon: Heart },
       { label: 'Playlists', path: '/playlists', icon: Bookmark },
       { label: 'History', path: '/history', icon: History },
-      { label: 'Downloads', path: '/downloads', icon: Download }
+      { label: 'Downloads', path: '/downloads', icon: Download },
+      { label: 'Developer', path: '/developer', icon: Code }
     );
   }
 
-  // Admin link
+  // Admin links
   if (isAdmin) {
-    navLinks.push({ label: 'Admin Panel', path: '/admin', icon: ShieldAlert });
+    navLinks.push(
+      { label: 'Admin Panel', path: '/admin', icon: ShieldAlert },
+      { label: 'API Management', path: '/admin/developers', icon: Key }
+    );
   }
 
   return (
