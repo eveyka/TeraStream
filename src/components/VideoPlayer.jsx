@@ -31,6 +31,11 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
   const [dlError, setDlError] = useState(null);
   const [downloadSpeedText, setDownloadSpeedText] = useState('0 MB/s');
 
+  // Video playback status
+  const [videoError, setVideoError] = useState(null);
+  const [videoLoading, setVideoLoading] = useState(true);
+  const [currentSrc, setCurrentSrc] = useState(src);
+
   // Set initial seek if resume progress exists
   useEffect(() => {
     if (videoRef.current && initialProgress > 0) {
@@ -38,14 +43,24 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
     }
   }, [initialProgress]);
 
+  // Sync currentSrc when src prop changes
+  useEffect(() => {
+    if (src && src !== currentSrc) {
+      setCurrentSrc(src);
+      setVideoError(null);
+      setVideoLoading(true);
+    }
+  }, [src]);
+
   // Autoplay video as soon as the source URL loads
   useEffect(() => {
-    if (videoRef.current && src) {
+    if (videoRef.current && currentSrc) {
       const playPromise = videoRef.current.play();
       if (playPromise !== undefined) {
         playPromise
           .then(() => {
             setIsPlaying(true);
+            setVideoLoading(false);
           })
           .catch(e => {
             console.warn("Autoplay was prevented by browser security permissions:", e);
@@ -53,7 +68,7 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
           });
       }
     }
-  }, [src]);
+  }, [currentSrc]);
 
   // Auto-hide controls after 3.5s of playing inactivity (helps on mobile)
   useEffect(() => {
@@ -400,15 +415,57 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
       >
         <video
           ref={videoRef}
-          src={src}
+          src={currentSrc}
           className="w-full h-full object-contain cursor-pointer"
           onTimeUpdate={handleTimeUpdate}
           onLoadedMetadata={handleLoadedMetadata}
           onClick={handlePlayerClick}
+          onCanPlay={() => { setVideoLoading(false); setVideoError(null); }}
+          onWaiting={() => setVideoLoading(true)}
+          onPlaying={() => setVideoLoading(false)}
+          onError={(e) => {
+            const vid = e.target;
+            const errCode = vid.error?.code;
+            console.error('[VideoPlayer] Video error code:', errCode, vid.error?.message);
+            // Fallback: try direct dlink if proxy stream fails
+            if (currentSrc !== dlink && dlink) {
+              console.warn('[VideoPlayer] Proxy stream failed. Falling back to direct dlink...');
+              setCurrentSrc(dlink);
+              setVideoError(null);
+              setVideoLoading(true);
+            } else {
+              setVideoError('Stream failed to load. The link may have expired. Please re-parse the video.');
+              setVideoLoading(false);
+              setIsPlaying(false);
+            }
+          }}
           preload="auto"
           autoPlay
           playsInline
         />
+
+        {/* Buffering / Loading Spinner Overlay */}
+        {videoLoading && !videoError && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/60 pointer-events-none z-10">
+            <div className="w-14 h-14 border-4 border-white/10 border-t-brand-primary rounded-full animate-spin" />
+            <span className="text-xs font-bold text-white/70">Buffering stream...</span>
+          </div>
+        )}
+
+        {/* Error Overlay */}
+        {videoError && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/80 z-10 text-center px-6">
+            <div className="p-4 bg-brand-error/15 border border-brand-error/30 rounded-2xl">
+              <svg className="w-10 h-10 text-brand-error mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M5.07 19H19a2 2 0 001.73-3L13.73 4a2 2 0 00-3.46 0L3.27 16A2 2 0 005.07 19z" />
+              </svg>
+            </div>
+            <div>
+              <p className="text-white font-bold text-sm">{videoError}</p>
+              <p className="text-brand-muted text-xs mt-1">Go back to Home and paste the TeraBox link again.</p>
+            </div>
+          </div>
+        )}
 
         {/* Video Overlay controls */}
         <div className={`absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/90 via-black/50 to-transparent p-4 flex flex-col gap-3 transition-opacity duration-300 ${
@@ -418,6 +475,7 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
           {/* Progress bar */}
           <div className="flex items-center gap-3 w-full">
             <span className="text-xs font-semibold text-white/80">{formatTime(currentTime)}</span>
+
             <input
               type="range"
               min={0}

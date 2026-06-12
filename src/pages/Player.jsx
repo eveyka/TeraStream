@@ -1,8 +1,9 @@
+import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import VideoPlayer from '../components/VideoPlayer';
 import GlassCard from '../components/GlassCard';
-import api from '../services/api';
+import api, { API_BASE_URL } from '../services/api';
 import { ShieldAlert, Play, ArrowLeft, Loader2 } from 'lucide-react';
 
 const Player = () => {
@@ -25,6 +26,16 @@ const Player = () => {
       return;
     }
 
+  // Helper: rebuild the stream URL using frontend's known backend URL 
+  // This fixes the black screen bug where backend returns wrong hostname on Vercel
+  const buildStreamUrl = (videoData) => {
+    if (!videoData?.dlink) return videoData?.streamUrl || '';
+    // Always use frontend's VITE_API_BASE_URL so the URL is guaranteed correct
+    const base = API_BASE_URL.replace('/api', '');
+    const ndus = localStorage.getItem('terabox_custom_cookie') || '';
+    return `${base}/api/video/stream?url=${encodeURIComponent(videoData.dlink)}${ndus ? `&ndus=${encodeURIComponent(ndus)}` : ''}`;
+  };
+
     const loadHistoryOnly = async () => {
       try {
         const resHistory = await api.get('/history');
@@ -42,7 +53,7 @@ const Player = () => {
 
       // Instantly load video if pre-resolved details are present in state (saves an API call)
       if (stateVideo && stateVideo.id === videoId) {
-        setVideo(stateVideo);
+        setVideo({ ...stateVideo, streamUrl: buildStreamUrl(stateVideo) });
         setLoading(false);
         if (isLoggedIn && !isGuest) {
           loadHistoryOnly();
@@ -55,7 +66,9 @@ const Player = () => {
         // Fetch Video details
         const resDetail = await api.get(`/video/details?id=${videoId}`);
         if (resDetail.data.status === 'success') {
-          setVideo(resDetail.data.data);
+          const data = resDetail.data.data;
+          // Reconstruct stream URL using frontend's known backend URL
+          setVideo({ ...data, streamUrl: buildStreamUrl(data) });
         } else {
           throw new Error('Video details not found.');
         }
