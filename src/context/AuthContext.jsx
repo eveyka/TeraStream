@@ -140,8 +140,12 @@ export const AuthProvider = ({ children }) => {
       return profile;
     } catch (err) {
       setLoading(false);
-      // If error already has a clean message (from above), use it directly
-      throw new Error(err.message || 'Google authentication failed.');
+      // Extract backend error message if available, otherwise fallback to err.message
+      let errorMsg = err.response?.data?.message || err.message || 'Google authentication failed.';
+      if (err.response?.data?.debug) {
+        errorMsg += ` (Debug: ${err.response.data.debug})`;
+      }
+      throw new Error(errorMsg);
     }
   };
 
