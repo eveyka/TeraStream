@@ -124,6 +124,7 @@ const Player = () => {
             videoId={video.id}
             src={video.streamUrl}
             proxyUrl={video.proxyUrl}
+            qualities={video.qualities}
             title={video.title}
             dlink={video.dlink}
             initialProgress={resumeProgress}

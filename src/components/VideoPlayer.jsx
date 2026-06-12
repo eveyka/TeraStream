@@ -1,12 +1,13 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import Hls from 'hls.js';
 import { 
   Play, Pause, Volume2, VolumeX, Maximize, RotateCcw, 
   Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink
 } from 'lucide-react';
 
-const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0 }) => {
+const VideoPlayer = ({ videoId, src, proxyUrl, qualities = {}, title, dlink, initialProgress = 0 }) => {
   const { isLoggedIn, isGuest } = useAuth();
   const videoRef = useRef(null);
   const abortControllerRef = useRef(null);
@@ -34,9 +35,22 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   // Video playback status
   const [videoError, setVideoError] = useState(null);
   const [videoLoading, setVideoLoading] = useState(true);
-  // Fallback chain: src (dlink CDN) → proxyUrl (backend proxy) → error
-  const [currentSrc, setCurrentSrc] = useState(src);
+
+  const availableQualities = Object.keys(qualities || {}).filter(k => qualities[k]);
+  
+  // Set default quality: prefer 720p for optimized loading and speed
+  const getInitialQuality = () => {
+    if (availableQualities.includes('720p')) return '720p';
+    if (availableQualities.includes('Original')) return 'Original';
+    return availableQualities[0] || 'Original';
+  };
+
+  const [currentQuality, setCurrentQuality] = useState(getInitialQuality());
+  const [currentSrc, setCurrentSrc] = useState(qualities[getInitialQuality()] || src);
+  const [showQualityMenu, setShowQualityMenu] = useState(false);
   const [triedProxy, setTriedProxy] = useState(false);
+  
+  const hlsRef = useRef(null);
 
   // Set initial seek if resume progress exists
   useEffect(() => {
@@ -47,31 +61,124 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
   // Sync currentSrc when src prop changes (reset fallback chain too)
   useEffect(() => {
-    if (src && src !== currentSrc) {
-      setCurrentSrc(src);
+    if (src) {
+      const avail = Object.keys(qualities || {}).filter(k => qualities[k]);
+      const def = avail.includes('720p') 
+        ? '720p' 
+        : (avail.includes('Original') ? 'Original' : (avail[0] || 'Original'));
+      
+      setCurrentQuality(def);
+      setCurrentSrc(qualities[def] || src);
       setVideoError(null);
       setVideoLoading(true);
       setTriedProxy(false);
     }
-  }, [src]);
+  }, [src, qualities]);
 
-  // Autoplay video as soon as the source URL loads
+  // HLS/progressive video loading effect
   useEffect(() => {
-    if (videoRef.current && currentSrc) {
-      const playPromise = videoRef.current.play();
-      if (playPromise !== undefined) {
-        playPromise
-          .then(() => {
-            setIsPlaying(true);
-            setVideoLoading(false);
-          })
+    const video = videoRef.current;
+    if (!video || !currentSrc) return;
+
+    // Destroy existing HLS instance
+    if (hlsRef.current) {
+      hlsRef.current.destroy();
+      hlsRef.current = null;
+    }
+
+    const isHls = currentSrc.includes('.m3u8') || currentSrc.includes('quality=');
+
+    if (isHls && Hls.isSupported()) {
+      console.log("[VideoPlayer] Loading HLS stream:", currentSrc);
+      const hls = new Hls({
+        maxMaxBufferLength: 30, // limit cache buffer to 30s to keep memory usage low
+        enableWorker: true,
+        lowLatencyMode: true
+      });
+      hlsRef.current = hls;
+
+      hls.loadSource(currentSrc);
+      hls.attachMedia(video);
+
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        setVideoLoading(false);
+        setVideoError(null);
+        video.play()
+          .then(() => setIsPlaying(true))
           .catch(e => {
-            console.warn("Autoplay was prevented by browser security permissions:", e);
+            console.warn("Autoplay was prevented by browser:", e);
             setIsPlaying(false);
           });
-      }
+      });
+
+      hls.on(Hls.Events.ERROR, (event, data) => {
+        if (data.fatal) {
+          switch (data.type) {
+            case Hls.ErrorTypes.NETWORK_ERROR:
+              console.warn("[Hls.js] Fatal network error, recovering...");
+              hls.startLoad();
+              break;
+            case Hls.ErrorTypes.MEDIA_ERROR:
+              console.warn("[Hls.js] Fatal media error, recovering...");
+              hls.recoverMediaError();
+              break;
+            default:
+              console.error("[Hls.js] Unrecoverable error, falling back to MP4...");
+              fallbackToMp4();
+              break;
+          }
+        }
+      });
+
+      return () => {
+        if (hlsRef.current) {
+          hlsRef.current.destroy();
+          hlsRef.current = null;
+        }
+      };
+    } else {
+      // Progressive MP4 fallback/direct streaming
+      video.src = currentSrc;
+      video.load();
+      video.play()
+        .then(() => {
+          setIsPlaying(true);
+          setVideoLoading(false);
+        })
+        .catch(e => {
+          console.warn("Autoplay prevented:", e);
+          setIsPlaying(false);
+        });
     }
   }, [currentSrc]);
+
+  const fallbackToMp4 = () => {
+    if (qualities && qualities.Original) {
+      setCurrentSrc(qualities.Original);
+      setCurrentQuality('Original');
+    } else if (src) {
+      setCurrentSrc(src);
+    }
+  };
+
+  const handleQualityChange = (qName) => {
+    const qUrl = qualities[qName];
+    if (qUrl) {
+      const lastTime = videoRef.current ? videoRef.current.currentTime : 0;
+      setCurrentQuality(qName);
+      setCurrentSrc(qUrl);
+      setVideoLoading(true);
+      setShowQualityMenu(false);
+
+      if (videoRef.current) {
+        const onMetadata = () => {
+          videoRef.current.currentTime = lastTime;
+          videoRef.current.removeEventListener('loadedmetadata', onMetadata);
+        };
+        videoRef.current.addEventListener('loadedmetadata', onMetadata);
+      }
+    }
+  };
 
   // Auto-hide controls after 3.5s of playing inactivity (helps on mobile)
   useEffect(() => {
@@ -520,9 +627,38 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
             </div>
 
             <div className="flex items-center gap-4 relative">
+              {/* Quality Selector */}
+              {availableQualities.length > 0 && (
+                <div className="relative">
+                  <button 
+                    onClick={() => { setShowQualityMenu(!showQualityMenu); setShowSpeedMenu(false); }} 
+                    className="text-white hover:text-brand-primary transition-colors flex items-center gap-1 text-xs font-bold bg-white/10 px-2.5 py-1 rounded-md"
+                  >
+                    <span>{currentQuality}</span>
+                  </button>
+
+                  {/* Quality Menu */}
+                  {showQualityMenu && (
+                    <div className="absolute bottom-10 right-0 bg-slate-900 border border-white/10 rounded-xl p-2 flex flex-col gap-1 w-28 backdrop-blur-md z-30">
+                      {availableQualities.map(qName => (
+                        <button
+                          key={qName}
+                          onClick={() => handleQualityChange(qName)}
+                          className={`text-xs text-left px-2 py-1.5 rounded-md hover:bg-brand-primary hover:text-white transition-colors ${
+                            currentQuality === qName ? 'bg-brand-primary/20 text-brand-primary font-bold' : 'text-white/80'
+                          }`}
+                        >
+                          {qName}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Speed Controller */}
               <button 
-                onClick={() => setShowSpeedMenu(!showSpeedMenu)} 
+                onClick={() => { setShowSpeedMenu(!showSpeedMenu); setShowQualityMenu(false); }} 
                 className="text-white hover:text-brand-primary transition-colors flex items-center gap-1 text-xs font-bold bg-white/10 px-2 py-1 rounded-md"
               >
                 <Settings className="w-4 h-4" />
@@ -531,7 +667,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
               {/* Speed Menu */}
               {showSpeedMenu && (
-                <div className="absolute bottom-10 right-10 bg-slate-900/90 border border-white/10 rounded-xl p-2 flex flex-col gap-1 w-24 backdrop-blur-md">
+                <div className="absolute bottom-10 right-10 bg-slate-900 border border-white/10 rounded-xl p-2 flex flex-col gap-1 w-24 backdrop-blur-md z-30">
                   {[0.5, 1, 1.25, 1.5, 2].map(speed => (
                     <button
                       key={speed}
