@@ -136,3 +136,48 @@
 .btn-secondary:active {
   transform: scale(0.95);
 }
+
+/* Custom range slider input seek bar style for premium feel and mobile-friendly touch targets */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 9999px;
+  height: 6px;
+  outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--color-brand-primary);
+  border: 2px solid #ffffff;
+  cursor: pointer;
+  box-shadow: 0 0 8px rgba(236, 72, 153, 0.6);
+  transition: transform 0.1s ease, background-color 0.2s;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--color-brand-primary);
+  border: 2px solid #ffffff;
+  cursor: pointer;
+  box-shadow: 0 0 8px rgba(236, 72, 153, 0.6);
+  transition: transform 0.1s ease, background-color 0.2s;
+}
+
+input[type="range"]::-webkit-slider-thumb:active {
+  transform: scale(1.35);
+  background: var(--color-brand-secondary);
+}
+
+input[type="range"]::-moz-range-thumb:active {
+  transform: scale(1.35);
+  background: var(--color-brand-secondary);
+}
+

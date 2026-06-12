@@ -25,6 +25,7 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
   // Parallel downloader state variables
   const [showDlMenu, setShowDlMenu] = useState(false);
   const [showPlayerMenu, setShowPlayerMenu] = useState(false);
+  const [showControls, setShowControls] = useState(true);
   const [dlProgress, setDlProgress] = useState(0);
   const [isParallelActive, setIsParallelActive] = useState(false);
   const [dlError, setDlError] = useState(null);
@@ -53,6 +54,17 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
       }
     }
   }, [src]);
+
+  // Auto-hide controls after 3.5s of playing inactivity (helps on mobile)
+  useEffect(() => {
+    if (!showControls || !isPlaying) return;
+    const handle = setTimeout(() => {
+      if (!showSpeedMenu) {
+        setShowControls(false);
+      }
+    }, 3500);
+    return () => clearTimeout(handle);
+  }, [showControls, isPlaying, showSpeedMenu]);
 
   // Sync volume with HTML5 video node
   useEffect(() => {
@@ -110,6 +122,18 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
       videoRef.current.play().catch(e => console.warn(e));
     }
     setIsPlaying(!isPlaying);
+  };
+
+  const handlePlayerClick = () => {
+    if (!showControls) {
+      setShowControls(true);
+    } else {
+      togglePlay();
+    }
+  };
+
+  const handleMouseMove = () => {
+    setShowControls(true);
   };
 
   const handleTimeUpdate = () => {
@@ -369,21 +393,27 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
   return (
     <div className="w-full flex flex-col gap-5">
       {/* Premium custom player container */}
-      <div className="relative group rounded-2xl overflow-hidden glass-panel border border-white/10 bg-black aspect-video flex items-center justify-center">
+      <div 
+        onMouseMove={handleMouseMove}
+        onTouchStart={handleMouseMove}
+        className="relative group rounded-2xl overflow-hidden glass-panel border border-white/10 bg-black aspect-video flex items-center justify-center"
+      >
         <video
           ref={videoRef}
           src={src}
           className="w-full h-full object-contain cursor-pointer"
           onTimeUpdate={handleTimeUpdate}
           onLoadedMetadata={handleLoadedMetadata}
-          onClick={togglePlay}
+          onClick={handlePlayerClick}
           preload="auto"
           autoPlay
           playsInline
         />
 
         {/* Video Overlay controls */}
-        <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/90 via-black/50 to-transparent p-4 flex flex-col gap-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+        <div className={`absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/90 via-black/50 to-transparent p-4 flex flex-col gap-3 transition-opacity duration-300 ${
+          showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        }`}>
           
           {/* Progress bar */}
           <div className="flex items-center gap-3 w-full">
