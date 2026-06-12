@@ -26,11 +26,9 @@ const Player = () => {
       return;
     }
 
-  // Helper: rebuild the stream URL using frontend's known backend URL 
-  // This fixes the black screen bug where backend returns wrong hostname on Vercel
-  const buildStreamUrl = (videoData) => {
-    if (!videoData?.dlink) return videoData?.streamUrl || '';
-    // Always use frontend's VITE_API_BASE_URL so the URL is guaranteed correct
+  // Build proxy URL (fallback only) using frontend's known backend URL
+  const buildProxyUrl = (videoData) => {
+    if (!videoData?.dlink) return '';
     const base = API_BASE_URL.replace('/api', '');
     const ndus = localStorage.getItem('terabox_custom_cookie') || '';
     return `${base}/api/video/stream?url=${encodeURIComponent(videoData.dlink)}${ndus ? `&ndus=${encodeURIComponent(ndus)}` : ''}`;
@@ -53,7 +51,12 @@ const Player = () => {
 
       // Instantly load video if pre-resolved details are present in state (saves an API call)
       if (stateVideo && stateVideo.id === videoId) {
-        setVideo({ ...stateVideo, streamUrl: buildStreamUrl(stateVideo) });
+        // Use dlink directly for instant CDN speed, proxy only as fallback
+        setVideo({ 
+          ...stateVideo, 
+          streamUrl: stateVideo.dlink || stateVideo.streamUrl,
+          proxyUrl: buildProxyUrl(stateVideo)
+        });
         setLoading(false);
         if (isLoggedIn && !isGuest) {
           loadHistoryOnly();
@@ -67,8 +70,12 @@ const Player = () => {
         const resDetail = await api.get(`/video/details?id=${videoId}`);
         if (resDetail.data.status === 'success') {
           const data = resDetail.data.data;
-          // Reconstruct stream URL using frontend's known backend URL
-          setVideo({ ...data, streamUrl: buildStreamUrl(data) });
+          // Use dlink directly (CDN speed), proxy as fallback
+          setVideo({ 
+            ...data, 
+            streamUrl: data.dlink || data.streamUrl,
+            proxyUrl: buildProxyUrl(data)
+          });
         } else {
           throw new Error('Video details not found.');
         }
@@ -124,6 +131,7 @@ const Player = () => {
           <VideoPlayer
             videoId={video.id}
             src={video.streamUrl}
+            proxyUrl={video.proxyUrl}
             title={video.title}
             dlink={video.dlink}
             initialProgress={resumeProgress}

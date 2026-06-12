@@ -6,7 +6,7 @@ import {
   Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink
 } from 'lucide-react';
 
-const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
+const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0 }) => {
   const { isLoggedIn, isGuest } = useAuth();
   const videoRef = useRef(null);
   const abortControllerRef = useRef(null);
@@ -34,7 +34,9 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
   // Video playback status
   const [videoError, setVideoError] = useState(null);
   const [videoLoading, setVideoLoading] = useState(true);
+  // Fallback chain: src (dlink CDN) → proxyUrl (backend proxy) → error
   const [currentSrc, setCurrentSrc] = useState(src);
+  const [triedProxy, setTriedProxy] = useState(false);
 
   // Set initial seek if resume progress exists
   useEffect(() => {
@@ -43,12 +45,13 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
     }
   }, [initialProgress]);
 
-  // Sync currentSrc when src prop changes
+  // Sync currentSrc when src prop changes (reset fallback chain too)
   useEffect(() => {
     if (src && src !== currentSrc) {
       setCurrentSrc(src);
       setVideoError(null);
       setVideoLoading(true);
+      setTriedProxy(false);
     }
   }, [src]);
 
@@ -427,10 +430,11 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
             const vid = e.target;
             const errCode = vid.error?.code;
             console.error('[VideoPlayer] Video error code:', errCode, vid.error?.message);
-            // Fallback: try direct dlink if proxy stream fails
-            if (currentSrc !== dlink && dlink) {
-              console.warn('[VideoPlayer] Proxy stream failed. Falling back to direct dlink...');
-              setCurrentSrc(dlink);
+            // Fallback: try proxyUrl if direct dlink (CDN) fails
+            if (!triedProxy && proxyUrl) {
+              console.warn('[VideoPlayer] CDN dlink failed. Falling back to proxy...');
+              setCurrentSrc(proxyUrl);
+              setTriedProxy(true);
               setVideoError(null);
               setVideoLoading(true);
             } else {
@@ -448,7 +452,9 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
         {videoLoading && !videoError && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/60 pointer-events-none z-10">
             <div className="w-14 h-14 border-4 border-white/10 border-t-brand-primary rounded-full animate-spin" />
-            <span className="text-xs font-bold text-white/70">Buffering stream...</span>
+            <span className="text-xs font-bold text-white/70">
+              {triedProxy ? 'CDN failed. Trying proxy...' : 'Buffering stream...'}
+            </span>
           </div>
         )}
 
