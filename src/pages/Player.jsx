@@ -26,14 +26,6 @@ const Player = () => {
       return;
     }
 
-  // Build proxy URL (fallback only) using frontend's known backend URL
-  const buildProxyUrl = (videoData) => {
-    if (!videoData?.dlink) return '';
-    const base = API_BASE_URL.replace('/api', '');
-    const ndus = localStorage.getItem('terabox_custom_cookie') || '';
-    return `${base}/api/video/stream?url=${encodeURIComponent(videoData.dlink)}${ndus ? `&ndus=${encodeURIComponent(ndus)}` : ''}`;
-  };
-
     const loadHistoryOnly = async () => {
       try {
         const resHistory = await api.get('/history');
@@ -55,7 +47,7 @@ const Player = () => {
         setVideo({ 
           ...stateVideo, 
           streamUrl: stateVideo.dlink || stateVideo.streamUrl,
-          proxyUrl: buildProxyUrl(stateVideo)
+          proxyUrl: stateVideo.proxyUrl || stateVideo.streamUrl
         });
         setLoading(false);
         if (isLoggedIn && !isGuest) {
@@ -74,7 +66,7 @@ const Player = () => {
           setVideo({ 
             ...data, 
             streamUrl: data.dlink || data.streamUrl,
-            proxyUrl: buildProxyUrl(data)
+            proxyUrl: data.proxyUrl || data.streamUrl
           });
         } else {
           throw new Error('Video details not found.');
