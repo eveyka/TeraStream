@@ -5,7 +5,7 @@ import GlassCard from '../components/GlassCard';
 import api from '../services/api';
 import { 
   Play, Link2, ShieldAlert, Sparkles, TrendingUp, 
-  History, Film, FileText, Music, Monitor, HelpCircle, Compass
+  History, Compass, Heart
 } from 'lucide-react';
 
 const Home = () => {
@@ -18,17 +18,15 @@ const Home = () => {
   
   const [recentVideos, setRecentVideos] = useState([]);
   const [trendingVideos, setTrendingVideos] = useState([]);
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [favoriteVideos, setFavoriteVideos] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState('Trending');
 
-  // Categories config
-  const categories = [
-    { name: 'All', icon: Film },
-    { name: 'Movies', icon: Film },
-    { name: 'Music', icon: Music },
-    { name: 'Tutorials', icon: FileText },
-    { name: 'Shows', icon: Monitor },
-    { name: 'Documentaries', icon: Compass },
-    { name: 'Others', icon: Sparkles }
+  // Tabs config
+  const tabs = [
+    { id: 'Trending', name: 'Trending', icon: TrendingUp },
+    { id: 'For You', name: 'For You', icon: Compass },
+    { id: 'Recent', name: 'Recent', icon: History },
+    { id: 'Favorite', name: 'Favorite', icon: Heart }
   ];
 
   // Load dashboard lists from cache
@@ -53,37 +51,52 @@ const Home = () => {
     fetchVideos();
   }, []);
 
-  // Function to classify video category based on filename & size
-  const classifyVideo = (video) => {
-    const title = (video.title || '').toLowerCase();
-    const sizeText = video.size || '';
-    const isLargeFile = sizeText.includes('GB') || (sizeText.includes('MB') && parseFloat(sizeText) > 600);
+  // Load favorites when auth status resolves
+  useEffect(() => {
+    const fetchFavorites = async () => {
+      if (user && !isGuest) {
+        try {
+          const resFavs = await api.get('/favorites');
+          if (resFavs.data.status === 'success') {
+            setFavoriteVideos(resFavs.data.data);
+          }
+        } catch (err) {
+          console.error('Failed to fetch favorites:', err.message);
+        }
+      }
+    };
+    fetchFavorites();
+  }, [user, isGuest]);
+
+  // A pseudo-randomized recommendation mix for "For You" section
+  const getForYouVideos = () => {
+    const combined = [...trendingVideos, ...recentVideos];
+    const uniqueMap = new Map();
+    combined.forEach(v => uniqueMap.set(v.id, v));
+    const unique = Array.from(uniqueMap.values());
     
-    if (title.endsWith('.mp3') || title.endsWith('.wav') || title.endsWith('.m4a') || title.includes('lofi') || title.includes('song') || title.includes('music') || title.includes('soundtrack') || title.includes('audio') || title.includes('remix') || title.includes('instrumental')) {
-      return 'Music';
-    }
-    if (title.includes('course') || title.includes('tutorial') || title.includes('learn') || title.includes('how to') || title.includes('class') || title.includes('masterclass') || title.includes('guide') || title.includes('lecture') || title.includes('programming') || title.includes('coding') || title.includes('workshop') || title.includes('bootcamp') || title.includes('webinar')) {
-      return 'Tutorials';
-    }
-    if (title.includes('season') || title.includes('episode') || /s\d+e\d+/i.test(title) || /ep\s*\d+/i.test(title) || title.includes('series')) {
-      return 'Shows';
-    }
-    if (title.includes('documentary') || title.includes('docu') || title.includes('docuseries') || title.includes('natgeo') || title.includes('national geographic') || title.includes('bbc earth') || title.includes('biography') || title.includes('history channel')) {
-      return 'Documentaries';
-    }
-    if (title.includes('movie') || title.includes('film') || title.includes('complete') || title.includes('hdrip') || title.includes('webrip') || title.includes('bluray') || title.includes('yts') || title.includes('1080p') || title.includes('720p') || title.includes('4k') || title.includes('uhd') || isLargeFile) {
-      return 'Movies';
-    }
-    return 'Others';
+    // Sort based on title length and engagement score to create a personal feel
+    return unique.sort((a, b) => {
+      const scoreA = (a.viewsCount || 0) * 0.4 + (a.title?.length || 0) * 0.6;
+      const scoreB = (b.viewsCount || 0) * 0.4 + (b.title?.length || 0) * 0.6;
+      return scoreB - scoreA;
+    });
   };
 
-  const getFilteredVideos = (videosList) => {
-    if (selectedCategory === 'All') return videosList;
-    return videosList.filter(video => classifyVideo(video) === selectedCategory);
+  const getActiveTabVideos = () => {
+    switch (selectedCategory) {
+      case 'Trending':
+        return trendingVideos;
+      case 'For You':
+        return getForYouVideos();
+      case 'Recent':
+        return recentVideos;
+      case 'Favorite':
+        return favoriteVideos;
+      default:
+        return trendingVideos;
+    }
   };
-
-  const displayedTrending = getFilteredVideos(trendingVideos).slice(0, 4);
-  const displayedRecent = getFilteredVideos(recentVideos).slice(0, 3);
 
   const handleParse = async (e) => {
     e.preventDefault();
@@ -189,20 +202,20 @@ const Home = () => {
         )}
       </GlassCard>
 
-      {/* Categories Horizontal Selector */}
+      {/* Tabs Horizontal Selector */}
       <div className="flex flex-col gap-4">
         <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-brand-primary" />
-          <span>Categories</span>
+          <span>Discover</span>
         </h3>
         <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-none">
-          {categories.map((cat) => {
-            const Icon = cat.icon;
-            const isSelected = selectedCategory === cat.name;
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isSelected = selectedCategory === tab.id;
             return (
               <button
-                key={cat.name}
-                onClick={() => setSelectedCategory(cat.name)}
+                key={tab.id}
+                onClick={() => setSelectedCategory(tab.id)}
                 className={`flex items-center gap-2 px-5 py-2.5 rounded-xl border text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
                   isSelected 
                     ? 'bg-gradient-to-r from-brand-primary to-brand-secondary border-transparent text-white shadow-lg shadow-brand-primary/15' 
@@ -210,90 +223,81 @@ const Home = () => {
                 }`}
               >
                 <Icon className="w-4 h-4" />
-                <span>{cat.name}</span>
+                <span>{tab.name}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Trending & Recent Layout Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
-        {/* Trending Column */}
-        <div className="lg:col-span-2 flex flex-col gap-5">
-          <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-            <TrendingUp className="w-4.5 h-4.5 text-brand-accent" />
-            <span>Trending Streams</span>
-          </h3>
+      {/* Discover Tab Streams Grid */}
+      <div className="flex flex-col gap-5">
+        <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          {selectedCategory === 'Trending' && <TrendingUp className="w-4.5 h-4.5 text-brand-accent" />}
+          {selectedCategory === 'For You' && <Compass className="w-4.5 h-4.5 text-brand-primary" />}
+          {selectedCategory === 'Recent' && <History className="w-4.5 h-4.5 text-brand-secondary" />}
+          {selectedCategory === 'Favorite' && <Heart className="w-4.5 h-4.5 text-brand-primary fill-brand-primary" />}
+          <span>{selectedCategory} Streams</span>
+        </h3>
 
-          {displayedTrending.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-10 border border-white/5 bg-white/5 rounded-2xl text-center">
-              <span className="text-brand-muted text-sm font-semibold">No streams found in this category.</span>
+        {selectedCategory === 'Favorite' && isGuest ? (
+          <div className="flex flex-col items-center justify-center p-12 border border-white/5 bg-white/5 rounded-2xl text-center gap-4">
+            <Heart className="w-10 h-10 text-brand-muted" />
+            <div>
+              <h4 className="text-sm font-bold text-white">Create an Account to Save Favorites</h4>
+              <p className="text-xs text-brand-muted mt-1 max-w-sm leading-relaxed">
+                Watch history, favorite bookmarks, and custom API usage stats are only available for registered accounts.
+              </p>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              {displayedTrending.map((video) => (
-                <GlassCard 
-                  key={video.id} 
-                  onClick={() => playVideo(video)}
-                  className="flex flex-col gap-4 border border-white/5 p-4"
-                >
-                  <div className="aspect-video rounded-xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-brand-primary/20">
-                    <img 
-                      src={video.thumbnail || 'https://picsum.photos/300/180'} 
-                      alt={video.title} 
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" 
-                    />
+            <button 
+              onClick={() => navigate('/login')}
+              className="btn-primary py-2.5 px-6 text-xs font-bold"
+            >
+              Sign In / Register
+            </button>
+          </div>
+        ) : getActiveTabVideos().length === 0 ? (
+          <div className="flex flex-col items-center justify-center p-12 border border-white/5 bg-white/5 rounded-2xl text-center">
+            <span className="text-brand-muted text-sm font-semibold">
+              {selectedCategory === 'Favorite' 
+                ? 'No favorite videos bookmarked yet.' 
+                : `No videos found in ${selectedCategory}.`}
+            </span>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {getActiveTabVideos().map((video) => (
+              <GlassCard 
+                key={video.id} 
+                onClick={() => playVideo(video)}
+                className="flex flex-col gap-4 border border-white/5 p-4"
+              >
+                <div className="aspect-video rounded-xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-brand-primary/20">
+                  <img 
+                    src={video.thumbnail || 'https://picsum.photos/300/180'} 
+                    alt={video.title} 
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" 
+                  />
+                  {video.size && (
                     <div className="absolute top-2 right-2 bg-black/60 px-2 py-0.5 rounded text-[10px] font-bold text-white border border-white/10">
                       {video.size}
                     </div>
-                  </div>
+                  )}
+                </div>
 
-                  <div className="flex flex-col gap-1">
-                    <h4 className="text-sm font-bold text-white truncate">{video.title}</h4>
-                    <span className="text-[10px] font-semibold text-brand-muted">{video.viewsCount || 0} Streams</span>
-                  </div>
-                </GlassCard>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Recent Parsed Column */}
-        <div className="flex flex-col gap-5">
-          <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-            <History className="w-4.5 h-4.5 text-brand-secondary" />
-            <span>Recently Resolved</span>
-          </h3>
-
-          {displayedRecent.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-10 border border-white/5 bg-white/5 rounded-2xl text-center">
-              <span className="text-brand-muted text-sm font-semibold">No videos found.</span>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4">
-              {displayedRecent.map((video) => (
-                <GlassCard 
-                  key={video.id} 
-                  onClick={() => playVideo(video)}
-                  className="flex items-center gap-4 border border-white/5 p-3"
-                >
-                  <img 
-                    src={video.thumbnail || 'https://picsum.photos/80/80'} 
-                    alt={video.title} 
-                    className="w-16 h-12 rounded-lg object-cover bg-black/20 flex-shrink-0" 
-                  />
-                  <div className="flex flex-col gap-0.5 flex-1 min-w-0">
-                    <h4 className="text-xs font-bold text-white truncate leading-snug">{video.title}</h4>
-                    <span className="text-[10px] text-brand-muted font-medium">{video.size}</span>
-                  </div>
-                </GlassCard>
-              ))}
-            </div>
-          )}
-        </div>
-
+                <div className="flex flex-col gap-1">
+                  <h4 className="text-sm font-bold text-white truncate">{video.title}</h4>
+                  <span className="text-[10px] font-semibold text-brand-muted">
+                    {selectedCategory === 'Trending' && `${video.viewsCount || 0} Streams`}
+                    {selectedCategory === 'For You' && 'Recommended for you'}
+                    {selectedCategory === 'Recent' && 'Recently resolved'}
+                    {selectedCategory === 'Favorite' && 'Bookmarked'}
+                  </span>
+                </div>
+              </GlassCard>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
