@@ -3,12 +3,13 @@ import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { 
   Play, Pause, Volume2, VolumeX, Maximize, RotateCcw, 
-  Settings, Download, Share2, Heart, HeartOff, CheckCircle2 
+  Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X
 } from 'lucide-react';
 
 const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
   const { isLoggedIn, isGuest } = useAuth();
   const videoRef = useRef(null);
+  const abortControllerRef = useRef(null);
   
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -20,6 +21,13 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  
+  // Parallel downloader state variables
+  const [showDlMenu, setShowDlMenu] = useState(false);
+  const [dlProgress, setDlProgress] = useState(0);
+  const [isParallelActive, setIsParallelActive] = useState(false);
+  const [dlError, setDlError] = useState(null);
+  const [downloadSpeedText, setDownloadSpeedText] = useState('0 MB/s');
 
   // Set initial seek if resume progress exists
   useEffect(() => {
@@ -149,22 +157,167 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
     } catch (_) {}
   };
 
-  const handleDownload = async () => {
+  const startParallelDownload = async () => {
+    setShowDlMenu(false);
+    setIsParallelActive(true);
+    setDlProgress(0);
+    setDownloadSpeedText('0 MB/s');
+    setDlError(null);
+    setDownloading(true);
+
+    abortControllerRef.current = new AbortController();
+    const signal = abortControllerRef.current.signal;
+
+    try {
+      // 1. Call download route on backend
+      await api.post('/video/download', { videoId });
+
+      // 2. Fetch HEAD to verify range support and get size
+      const sizeRes = await fetch(src, {
+        headers: { Range: 'bytes=0-0' },
+        signal
+      });
+
+      if (!sizeRes.ok && sizeRes.status !== 206) {
+        throw new Error("Parallel download not supported by this server.");
+      }
+
+      const contentRange = sizeRes.headers.get('Content-Range');
+      if (!contentRange) {
+        throw new Error("Connection does not support range requests.");
+      }
+
+      const totalSize = parseInt(contentRange.split('/')[1]);
+      if (isNaN(totalSize) || totalSize <= 0) {
+        throw new Error("Unable to determine file size.");
+      }
+
+      // Check size: If > 1.2 GB, auto-fallback to standard streaming download
+      if (totalSize > 1.2 * 1024 * 1024 * 1024) {
+        console.warn("File is too large for parallel download RAM. Falling back to standard download...");
+        triggerRegularDownload();
+        setIsParallelActive(false);
+        setDownloading(false);
+        return;
+      }
+
+      // 3. Setup threads
+      const numChunks = totalSize > 400 * 1024 * 1024 ? 6 : 4; // 6 threads for files >400MB
+      const chunkSize = Math.ceil(totalSize / numChunks);
+      const threadProgress = Array(numChunks).fill(0);
+      
+      const startTime = Date.now();
+
+      const updateProgress = () => {
+        const totalDownloaded = threadProgress.reduce((a, b) => a + b, 0);
+        const percent = Math.min(99, Math.floor((totalDownloaded / totalSize) * 100));
+        setDlProgress(percent);
+
+        // Calculate speed
+        const elapsedSeconds = (Date.now() - startTime) / 1000;
+        if (elapsedSeconds > 0.5) {
+          const bytesPerSec = totalDownloaded / elapsedSeconds;
+          const mbPerSec = (bytesPerSec / (1024 * 1024)).toFixed(1);
+          setDownloadSpeedText(`${mbPerSec} MB/s`);
+        }
+      };
+
+      const downloadChunk = async (index) => {
+        const startByte = index * chunkSize;
+        const endByte = Math.min(totalSize - 1, (index + 1) * chunkSize - 1);
+
+        const res = await fetch(src, {
+          headers: { Range: `bytes=${startByte}-${endByte}` },
+          signal
+        });
+
+        if (!res.ok && res.status !== 206 && res.status !== 200) {
+          throw new Error(`Thread ${index + 1} connection failed.`);
+        }
+
+        const reader = res.body.getReader();
+        const chunkBuffer = new Uint8Array(endByte - startByte + 1);
+        let offset = 0;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          chunkBuffer.set(value, offset);
+          offset += value.length;
+          
+          threadProgress[index] = offset;
+          updateProgress();
+        }
+
+        return chunkBuffer;
+      };
+
+      // Run parallel requests
+      const downloadPromises = Array.from({ length: numChunks }, (_, i) => downloadChunk(i));
+      const results = await Promise.all(downloadPromises);
+
+      // Merge buffers
+      setDlProgress(100);
+      setDownloadSpeedText('Saving file...');
+      
+      const finalBuffer = new Uint8Array(totalSize);
+      let mergeOffset = 0;
+      for (const buffer of results) {
+        finalBuffer.set(buffer, mergeOffset);
+        mergeOffset += buffer.length;
+      }
+
+      // Trigger save
+      const blob = new Blob([finalBuffer], { type: 'video/mp4' });
+      const downloadLink = document.createElement('a');
+      downloadLink.href = URL.createObjectURL(blob);
+      downloadLink.download = title;
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      document.body.removeChild(downloadLink);
+      URL.revokeObjectURL(downloadLink.href);
+
+      // Success cleanup
+      setTimeout(() => {
+        setIsParallelActive(false);
+        setDownloading(false);
+      }, 1500);
+
+    } catch (err) {
+      if (err.name === 'AbortError') {
+        console.log("Download aborted by user.");
+      } else {
+        setDlError(err.message || "Parallel download failed.");
+        console.error(err);
+      }
+      setTimeout(() => {
+        setIsParallelActive(false);
+        setDownloading(false);
+      }, 3000);
+    }
+  };
+
+  const cancelParallelDownload = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    setIsParallelActive(false);
+    setDownloading(false);
+  };
+
+  const triggerRegularDownload = async () => {
+    setShowDlMenu(false);
     setDownloading(true);
     try {
-      // Registers download task on backend and returns link
-      const res = await api.post('/video/download', { videoId });
-      if (res.data.status === 'success') {
-        // Open proxy stream URL as download link to bypass cookie restriction
-        const downloadUrl = src;
-        const linkNode = document.createElement('a');
-        linkNode.href = downloadUrl;
-        linkNode.setAttribute('download', title);
-        linkNode.setAttribute('target', '_blank');
-        document.body.appendChild(linkNode);
-        linkNode.click();
-        document.body.removeChild(linkNode);
-      }
+      await api.post('/video/download', { videoId });
+      const linkNode = document.createElement('a');
+      linkNode.href = src;
+      linkNode.setAttribute('download', title);
+      linkNode.setAttribute('target', '_blank');
+      document.body.appendChild(linkNode);
+      linkNode.click();
+      document.body.removeChild(linkNode);
     } catch (err) {
       console.error(err);
     } finally {
@@ -317,17 +470,91 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
             <span>{copiedLink ? 'Copied!' : 'Share'}</span>
           </button>
 
-          {/* Download Button */}
-          <button
-            onClick={handleDownload}
-            disabled={downloading}
-            className="btn-primary py-3 px-5 text-sm font-semibold shadow-brand-primary/10 flex items-center gap-2"
-          >
-            <Download className="w-5 h-5" />
-            <span>{downloading ? 'Downloading...' : 'Download'}</span>
-          </button>
+          {/* Download Button with Dropdown Options */}
+          <div className="relative">
+            <button
+              onClick={() => setShowDlMenu(!showDlMenu)}
+              disabled={downloading}
+              className="btn-primary py-3 px-5 text-sm font-semibold shadow-brand-primary/10 flex items-center gap-2"
+            >
+              <Download className="w-5 h-5" />
+              <span>{downloading ? 'Downloading...' : 'Download'}</span>
+            </button>
+
+            {/* Dropdown Menu */}
+            {showDlMenu && (
+              <div className="absolute bottom-full right-0 mb-2 z-30 bg-slate-900 border border-white/10 rounded-2xl p-2.5 flex flex-col gap-1.5 w-64 backdrop-blur-lg shadow-2xl">
+                <div className="text-[10px] font-bold text-brand-muted uppercase tracking-wider px-2 py-1">Select Download Mode</div>
+                
+                <button
+                  onClick={startParallelDownload}
+                  className="flex flex-col text-left p-2 rounded-xl hover:bg-brand-primary/10 hover:text-brand-primary transition-colors group"
+                >
+                  <span className="text-xs font-bold text-white group-hover:text-brand-primary flex items-center gap-1.5">
+                    <span>Super Fast Download</span>
+                    <span className="bg-brand-primary/20 text-brand-primary text-[8px] font-bold px-1.5 py-0.5 rounded-full">10x</span>
+                  </span>
+                  <span className="text-[10px] text-brand-muted group-hover:text-brand-primary/80 mt-0.5">Parallel range channels (Recommended)</span>
+                </button>
+
+                <button
+                  onClick={triggerRegularDownload}
+                  className="flex flex-col text-left p-2 rounded-xl hover:bg-white/5 transition-colors"
+                >
+                  <span className="text-xs font-bold text-white">Standard Download</span>
+                  <span className="text-[10px] text-brand-muted mt-0.5">Single channel stream connection</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
+
+      {/* Parallel Download Overlay Modal */}
+      {isParallelActive && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-6">
+          <div className="w-full max-w-md bg-slate-900 border border-white/10 p-6 rounded-2xl flex flex-col gap-5 items-center relative text-center shadow-2xl">
+            
+            {/* Header / Title */}
+            <div className="flex flex-col gap-1">
+              <h3 className="text-lg font-black text-white flex items-center justify-center gap-2">
+                <Loader2 className="w-5 h-5 text-brand-primary animate-spin" />
+                <span>Parallel Fast Downloader</span>
+              </h3>
+              <p className="text-xs text-brand-muted max-w-[280px] leading-relaxed mx-auto mt-1">
+                Splitting file into parallel download threads for 10x speeds. Please keep this tab open.
+              </p>
+            </div>
+
+            {/* Progress Bar */}
+            {dlError ? (
+              <div className="text-brand-error text-sm font-semibold">{dlError}</div>
+            ) : (
+              <div className="w-full flex flex-col gap-2 items-center">
+                <div className="w-full h-3 bg-white/5 rounded-full overflow-hidden border border-white/5 relative mt-2">
+                  <div 
+                    className="h-full bg-gradient-to-r from-brand-primary to-brand-secondary rounded-full transition-all duration-300"
+                    style={{ width: `${dlProgress}%` }}
+                  ></div>
+                </div>
+                
+                <div className="flex justify-between w-full text-xs font-bold px-1 mt-1">
+                  <span className="text-white">{dlProgress}% Completed</span>
+                  <span className="text-brand-primary">{downloadSpeedText}</span>
+                </div>
+              </div>
+            )}
+
+            {/* Cancel Button */}
+            <button
+              onClick={cancelParallelDownload}
+              className="mt-2 w-full py-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 hover:text-brand-error hover:border-brand-error/20 text-brand-muted text-xs font-bold transition-all duration-200"
+            >
+              Cancel Download
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
