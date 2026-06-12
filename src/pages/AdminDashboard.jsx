@@ -4,7 +4,7 @@ import GlassCard from '../components/GlassCard';
 import api from '../services/api';
 import { 
   ShieldAlert, Users, Play, Download, DollarSign, 
-  Activity, Server, Megaphone, Send, CheckCircle2, UserCheck, Cookie, RefreshCw, Eye, EyeOff
+  Activity, Server, Megaphone, Send, CheckCircle2, UserCheck, Cookie, RefreshCw, Eye, EyeOff, Key
 } from 'lucide-react';
 
 const AdminDashboard = () => {
@@ -114,13 +114,23 @@ const AdminDashboard = () => {
           <p className="text-sm text-brand-muted">System-wide metrics and control panels</p>
         </div>
 
-        <button 
-          onClick={() => navigate('/admin/users')}
-          className="btn-primary py-2.5 px-4 text-xs font-bold flex items-center gap-2"
-        >
-          <UserCheck className="w-4 h-4" />
-          <span>User Registry</span>
-        </button>
+        <div className="flex items-center gap-3">
+          <button 
+            onClick={() => navigate('/admin/developers')}
+            className="bg-white/5 border border-white/10 hover:bg-white/10 text-white py-2.5 px-4 rounded-xl text-xs font-bold flex items-center gap-2 transition-all duration-200"
+          >
+            <Key className="w-4 h-4 text-brand-primary animate-pulse" />
+            <span>API Management</span>
+          </button>
+          
+          <button 
+            onClick={() => navigate('/admin/users')}
+            className="btn-primary py-2.5 px-4 text-xs font-bold flex items-center gap-2"
+          >
+            <UserCheck className="w-4 h-4" />
+            <span>User Registry</span>
+          </button>
+        </div>
       </div>
 
       {loading && (
