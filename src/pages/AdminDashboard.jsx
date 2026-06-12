@@ -4,7 +4,7 @@ import GlassCard from '../components/GlassCard';
 import api from '../services/api';
 import { 
   ShieldAlert, Users, Play, Download, DollarSign, 
-  Activity, Server, Megaphone, Send, CheckCircle2, UserCheck
+  Activity, Server, Megaphone, Send, CheckCircle2, UserCheck, Cookie, RefreshCw, Eye, EyeOff
 } from 'lucide-react';
 
 const AdminDashboard = () => {
@@ -22,6 +22,13 @@ const AdminDashboard = () => {
   const [broadcastLoading, setBroadcastLoading] = useState(false);
   const [broadcastSuccess, setBroadcastSuccess] = useState(false);
 
+  // Cookie Manager States
+  const [cookieStatus, setCookieStatus] = useState(null);
+  const [newCookie, setNewCookie] = useState('');
+  const [showCookie, setShowCookie] = useState(false);
+  const [cookieSaving, setCookieSaving] = useState(false);
+  const [cookieMsg, setCookieMsg] = useState(null);
+
   useEffect(() => {
     const fetchAdminStats = async () => {
       setLoading(true);
@@ -36,7 +43,14 @@ const AdminDashboard = () => {
         setLoading(false);
       }
     };
+    const fetchCookieStatus = async () => {
+      try {
+        const res = await api.get('/admin/system/cookie');
+        if (res.data.status === 'success') setCookieStatus(res.data.data);
+      } catch (_) {}
+    };
     fetchAdminStats();
+    fetchCookieStatus();
   }, []);
 
   const handleBroadcast = async (e) => {
@@ -59,6 +73,27 @@ const AdminDashboard = () => {
       }
     } catch (_) {}
     setBroadcastLoading(false);
+  };
+
+  const handleCookieUpdate = async (e) => {
+    e.preventDefault();
+    if (!newCookie.trim()) return;
+    setCookieSaving(true);
+    setCookieMsg(null);
+    try {
+      const res = await api.put('/admin/system/cookie', { ndusCookie: newCookie.trim() });
+      if (res.data.status === 'success') {
+        setCookieMsg({ type: 'success', text: 'Cookie updated! All new parse requests will use the fresh cookie.' });
+        setNewCookie('');
+        // Refresh status
+        const statusRes = await api.get('/admin/system/cookie');
+        if (statusRes.data.status === 'success') setCookieStatus(statusRes.data.data);
+      }
+    } catch (err) {
+      setCookieMsg({ type: 'error', text: err.response?.data?.message || 'Failed to update cookie.' });
+    } finally {
+      setCookieSaving(false);
+    }
   };
 
   const formatUptime = (seconds) => {
@@ -265,6 +300,86 @@ const AdminDashboard = () => {
             </div>
 
           </div>
+
+          {/* ─── TeraBox Cookie Manager ─── */}
+          <GlassCard className="border border-white/5" hover={false}>
+            <div className="flex items-center justify-between gap-4 border-b border-white/5 pb-4 mb-5">
+              <div className="flex items-center gap-2.5">
+                <Cookie className="w-5 h-5 text-brand-warning" />
+                <div>
+                  <h3 className="text-sm font-bold text-white uppercase tracking-wider">TeraBox Cookie Manager</h3>
+                  <p className="text-xs text-brand-muted mt-0.5">Update the system ndus cookie live — no redeployment required</p>
+                </div>
+              </div>
+              {/* Current cookie status badge */}
+              {cookieStatus && (
+                <div className={`flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg border ${
+                  cookieStatus.hasSystemCookie
+                    ? 'bg-brand-success/10 border-brand-success/20 text-brand-success'
+                    : 'bg-brand-error/10 border-brand-error/20 text-brand-error'
+                }`}>
+                  <div className={`w-2 h-2 rounded-full ${cookieStatus.hasSystemCookie ? 'bg-brand-success animate-pulse' : 'bg-brand-error'}`} />
+                  <span>{cookieStatus.hasSystemCookie ? `Active: ${cookieStatus.cookiePreview}` : 'No Cookie Set'}</span>
+                </div>
+              )}
+            </div>
+
+            {cookieMsg && (
+              <div className={`mb-4 p-3.5 rounded-xl text-xs font-semibold border ${
+                cookieMsg.type === 'success'
+                  ? 'bg-brand-success/10 border-brand-success/20 text-brand-success'
+                  : 'bg-brand-error/10 border-brand-error/20 text-brand-error'
+              }`}>
+                {cookieMsg.text}
+              </div>
+            )}
+
+            <form onSubmit={handleCookieUpdate} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold text-white uppercase tracking-wider">
+                  New ndus Cookie Value
+                </label>
+                <div className="relative flex items-center">
+                  <input
+                    type={showCookie ? 'text' : 'password'}
+                    value={newCookie}
+                    onChange={(e) => setNewCookie(e.target.value)}
+                    placeholder="Paste your TeraBox ndus cookie here..."
+                    className="w-full pl-4 pr-12 py-3 bg-black/40 border border-white/10 rounded-xl text-xs text-white font-mono focus:outline-none focus:border-brand-warning/50 transition-colors"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCookie(!showCookie)}
+                    className="absolute right-3 p-1.5 text-brand-muted hover:text-white transition-colors"
+                  >
+                    {showCookie ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <p className="text-[10px] text-brand-muted">
+                  Get your ndus cookie from TeraBox → F12 → Application → Cookies → terabox.com → ndus
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <button
+                  type="submit"
+                  disabled={cookieSaving || !newCookie.trim()}
+                  className="btn-primary py-2.5 px-6 text-xs font-black flex items-center gap-2"
+                >
+                  {cookieSaving
+                    ? <><RefreshCw className="w-4 h-4 animate-spin" /> Updating...</>
+                    : <><Cookie className="w-4 h-4" /> Update System Cookie</>
+                  }
+                </button>
+                {cookieStatus?.source && (
+                  <span className="text-[10px] text-brand-muted font-semibold">
+                    Source: {cookieStatus.source}
+                  </span>
+                )}
+              </div>
+            </form>
+          </GlassCard>
+
         </div>
       )}
     </div>
