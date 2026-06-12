@@ -5,7 +5,7 @@ import GlassCard from '../components/GlassCard';
 import api from '../services/api';
 import { 
   Play, Link2, ShieldAlert, Sparkles, TrendingUp, 
-  History, Film, FileText, Music, Monitor, HelpCircle 
+  History, Film, FileText, Music, Monitor, HelpCircle, Compass
 } from 'lucide-react';
 
 const Home = () => {
@@ -27,53 +27,63 @@ const Home = () => {
     { name: 'Music', icon: Music },
     { name: 'Tutorials', icon: FileText },
     { name: 'Shows', icon: Monitor },
-    { name: 'Help', icon: HelpCircle }
+    { name: 'Documentaries', icon: Compass },
+    { name: 'Others', icon: Sparkles }
   ];
 
   // Load dashboard lists from cache
   useEffect(() => {
     const fetchVideos = async () => {
       try {
-        // Fetch trending videos and recent videos from mock api/db
-        const resTrend = await api.get('/search?order=viewsCount');
-        const resRecent = await api.get('/search?order=parsedAt');
+        const resTrend = await api.get('/video/search?order=viewsCount');
+        const resRecent = await api.get('/video/search?order=parsedAt');
         
-        setTrendingVideos(resTrend.data.data.slice(0, 4));
-        setRecentVideos(resRecent.data.data.slice(0, 3));
-      } catch (_) {
-        // Mock fallback lists if search endpoint isn't fully populated yet
-        const mockVideos = [
-          {
-            id: 'mock1',
-            title: 'Interstellar Movie Clip HD.mp4',
-            size: '45.20 MB',
-            viewsCount: 152,
-            thumbnail: 'https://picsum.photos/300/180?random=1',
-            streamUrl: '#'
-          },
-          {
-            id: 'mock2',
-            title: 'NodeJS Masterclass for Beginners.mp4',
-            size: '128.80 MB',
-            viewsCount: 94,
-            thumbnail: 'https://picsum.photos/300/180?random=2',
-            streamUrl: '#'
-          },
-          {
-            id: 'mock3',
-            title: 'Lofi Chill HipHop Study Beat Mix.mp3',
-            size: '89.10 MB',
-            viewsCount: 243,
-            thumbnail: 'https://picsum.photos/300/180?random=3',
-            streamUrl: '#'
-          }
-        ];
-        setTrendingVideos(mockVideos);
-        setRecentVideos(mockVideos.slice(0, 2));
+        if (resTrend.data.status === 'success') {
+          setTrendingVideos(resTrend.data.data);
+        }
+        if (resRecent.data.status === 'success') {
+          setRecentVideos(resRecent.data.data);
+        }
+      } catch (err) {
+        console.error('Failed to fetch videos:', err.message);
+        setTrendingVideos([]);
+        setRecentVideos([]);
       }
     };
     fetchVideos();
   }, []);
+
+  // Function to classify video category based on filename & size
+  const classifyVideo = (video) => {
+    const title = (video.title || '').toLowerCase();
+    const sizeText = video.size || '';
+    const isLargeFile = sizeText.includes('GB') || (sizeText.includes('MB') && parseFloat(sizeText) > 600);
+    
+    if (title.endsWith('.mp3') || title.endsWith('.wav') || title.endsWith('.m4a') || title.includes('lofi') || title.includes('song') || title.includes('music') || title.includes('soundtrack') || title.includes('audio') || title.includes('remix') || title.includes('instrumental')) {
+      return 'Music';
+    }
+    if (title.includes('course') || title.includes('tutorial') || title.includes('learn') || title.includes('how to') || title.includes('class') || title.includes('masterclass') || title.includes('guide') || title.includes('lecture') || title.includes('programming') || title.includes('coding') || title.includes('workshop') || title.includes('bootcamp') || title.includes('webinar')) {
+      return 'Tutorials';
+    }
+    if (title.includes('season') || title.includes('episode') || /s\d+e\d+/i.test(title) || /ep\s*\d+/i.test(title) || title.includes('series')) {
+      return 'Shows';
+    }
+    if (title.includes('documentary') || title.includes('docu') || title.includes('docuseries') || title.includes('natgeo') || title.includes('national geographic') || title.includes('bbc earth') || title.includes('biography') || title.includes('history channel')) {
+      return 'Documentaries';
+    }
+    if (title.includes('movie') || title.includes('film') || title.includes('complete') || title.includes('hdrip') || title.includes('webrip') || title.includes('bluray') || title.includes('yts') || title.includes('1080p') || title.includes('720p') || title.includes('4k') || title.includes('uhd') || isLargeFile) {
+      return 'Movies';
+    }
+    return 'Others';
+  };
+
+  const getFilteredVideos = (videosList) => {
+    if (selectedCategory === 'All') return videosList;
+    return videosList.filter(video => classifyVideo(video) === selectedCategory);
+  };
+
+  const displayedTrending = getFilteredVideos(trendingVideos).slice(0, 4);
+  const displayedRecent = getFilteredVideos(recentVideos).slice(0, 3);
 
   const handleParse = async (e) => {
     e.preventDefault();
@@ -220,31 +230,37 @@ const Home = () => {
             <span>Trending Streams</span>
           </h3>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            {trendingVideos.map((video) => (
-              <GlassCard 
-                key={video.id} 
-                onClick={() => playVideo(video.id)}
-                className="flex flex-col gap-4 border border-white/5 p-4"
-              >
-                <div className="aspect-video rounded-xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-brand-primary/20">
-                  <img 
-                    src={video.thumbnail || 'https://picsum.photos/300/180'} 
-                    alt={video.title} 
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" 
-                  />
-                  <div className="absolute top-2 right-2 bg-black/60 px-2 py-0.5 rounded text-[10px] font-bold text-white border border-white/10">
-                    {video.size}
+          {displayedTrending.length === 0 ? (
+            <div className="flex flex-col items-center justify-center p-10 border border-white/5 bg-white/5 rounded-2xl text-center">
+              <span className="text-brand-muted text-sm font-semibold">No streams found in this category.</span>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              {displayedTrending.map((video) => (
+                <GlassCard 
+                  key={video.id} 
+                  onClick={() => playVideo(video.id)}
+                  className="flex flex-col gap-4 border border-white/5 p-4"
+                >
+                  <div className="aspect-video rounded-xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-brand-primary/20">
+                    <img 
+                      src={video.thumbnail || 'https://picsum.photos/300/180'} 
+                      alt={video.title} 
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" 
+                    />
+                    <div className="absolute top-2 right-2 bg-black/60 px-2 py-0.5 rounded text-[10px] font-bold text-white border border-white/10">
+                      {video.size}
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex flex-col gap-1">
-                  <h4 className="text-sm font-bold text-white truncate">{video.title}</h4>
-                  <span className="text-[10px] font-semibold text-brand-muted">{video.viewsCount} Streams</span>
-                </div>
-              </GlassCard>
-            ))}
-          </div>
+                  <div className="flex flex-col gap-1">
+                    <h4 className="text-sm font-bold text-white truncate">{video.title}</h4>
+                    <span className="text-[10px] font-semibold text-brand-muted">{video.viewsCount || 0} Streams</span>
+                  </div>
+                </GlassCard>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Recent Parsed Column */}
@@ -254,25 +270,31 @@ const Home = () => {
             <span>Recently Resolved</span>
           </h3>
 
-          <div className="flex flex-col gap-4">
-            {recentVideos.map((video) => (
-              <GlassCard 
-                key={video.id} 
-                onClick={() => playVideo(video.id)}
-                className="flex items-center gap-4 border border-white/5 p-3"
-              >
-                <img 
-                  src={video.thumbnail || 'https://picsum.photos/80/80'} 
-                  alt={video.title} 
-                  className="w-16 h-12 rounded-lg object-cover bg-black/20 flex-shrink-0" 
-                />
-                <div className="flex flex-col gap-0.5 flex-1 min-w-0">
-                  <h4 className="text-xs font-bold text-white truncate leading-snug">{video.title}</h4>
-                  <span className="text-[10px] text-brand-muted font-medium">{video.size}</span>
-                </div>
-              </GlassCard>
-            ))}
-          </div>
+          {displayedRecent.length === 0 ? (
+            <div className="flex flex-col items-center justify-center p-10 border border-white/5 bg-white/5 rounded-2xl text-center">
+              <span className="text-brand-muted text-sm font-semibold">No videos found.</span>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {displayedRecent.map((video) => (
+                <GlassCard 
+                  key={video.id} 
+                  onClick={() => playVideo(video.id)}
+                  className="flex items-center gap-4 border border-white/5 p-3"
+                >
+                  <img 
+                    src={video.thumbnail || 'https://picsum.photos/80/80'} 
+                    alt={video.title} 
+                    className="w-16 h-12 rounded-lg object-cover bg-black/20 flex-shrink-0" 
+                  />
+                  <div className="flex flex-col gap-0.5 flex-1 min-w-0">
+                    <h4 className="text-xs font-bold text-white truncate leading-snug">{video.title}</h4>
+                    <span className="text-[10px] text-brand-muted font-medium">{video.size}</span>
+                  </div>
+                </GlassCard>
+              ))}
+            </div>
+          )}
         </div>
 
       </div>

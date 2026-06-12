@@ -17,28 +17,10 @@ const Downloads = () => {
     const fetchDownloads = async () => {
       setLoading(true);
       try {
-        // Query server downloads
-        const res = await api.get('/history'); // fall back list or query
-        // For downloads history, we will mock records matching the user's downloads collection
-        const mockDl = [
-          {
-            id: 'dl1',
-            title: 'Avatar The Way of Water 1080p.mkv',
-            size: '2.40 GB',
-            status: 'completed',
-            progress: 100,
-            downloadedAt: new Date(Date.now() - 3600000).toISOString()
-          },
-          {
-            id: 'dl2',
-            title: 'React Native crash course tutorial.mp4',
-            size: '210.50 MB',
-            status: 'downloading',
-            progress: 45,
-            downloadedAt: new Date().toISOString()
-          }
-        ];
-        setDownloads(mockDl);
+        const res = await api.get('/video/downloads');
+        if (res.data.status === 'success') {
+          setDownloads(res.data.data);
+        }
       } catch (_) {
         setDownloads([]);
       } finally {
@@ -49,8 +31,14 @@ const Downloads = () => {
     fetchDownloads();
   }, [isGuest]);
 
-  const handleClear = (id) => {
-    setDownloads(prev => prev.filter(dl => dl.id !== id));
+  const handleClear = async (id) => {
+    try {
+      await api.delete(`/video/downloads/${id}`);
+      setDownloads(prev => prev.filter(dl => dl.id !== id));
+    } catch (_) {
+      // Still update UI on error
+      setDownloads(prev => prev.filter(dl => dl.id !== id));
+    }
   };
 
   return (
