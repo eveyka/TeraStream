@@ -97,11 +97,11 @@ const Home = () => {
       if (res.data.status === 'success') {
         const video = res.data.data;
         
-        // Track the video play status to save it in history list
-        await api.post('/video/play', { videoId: video.id });
+        // Track the video play status to save it in history list asynchronously (non-awaited)
+        api.post('/video/play', { videoId: video.id }).catch(() => {});
         
-        // Navigate to player page with newly resolved ID
-        navigate(`/player?id=${video.id}`);
+        // Navigate to player page with newly resolved ID, passing the parsed details in state
+        navigate(`/player?id=${video.id}`, { state: { video } });
       }
     } catch (err) {
       setError(err.response?.data?.message || err.message || 'Failed to parse TeraBox link. Please check the URL.');
@@ -110,13 +110,10 @@ const Home = () => {
     }
   };
 
-  const playVideo = async (vidId) => {
-    try {
-      await api.post('/video/play', { videoId: vidId });
-      navigate(`/player?id=${vidId}`);
-    } catch (_) {
-      navigate(`/player?id=${vidId}`);
-    }
+  const playVideo = (video) => {
+    // Track the video play status asynchronously (no await, so navigation is instant)
+    api.post('/video/play', { videoId: video.id }).catch(() => {});
+    navigate(`/player?id=${video.id}`, { state: { video } });
   };
 
   return (
@@ -239,7 +236,7 @@ const Home = () => {
               {displayedTrending.map((video) => (
                 <GlassCard 
                   key={video.id} 
-                  onClick={() => playVideo(video.id)}
+                  onClick={() => playVideo(video)}
                   className="flex flex-col gap-4 border border-white/5 p-4"
                 >
                   <div className="aspect-video rounded-xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-brand-primary/20">
@@ -279,7 +276,7 @@ const Home = () => {
               {displayedRecent.map((video) => (
                 <GlassCard 
                   key={video.id} 
-                  onClick={() => playVideo(video.id)}
+                  onClick={() => playVideo(video)}
                   className="flex items-center gap-4 border border-white/5 p-3"
                 >
                   <img 

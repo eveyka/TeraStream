@@ -1,5 +1,4 @@
-import React, { useEffect, useState } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import VideoPlayer from '../components/VideoPlayer';
 import GlassCard from '../components/GlassCard';
@@ -10,7 +9,9 @@ const Player = () => {
   const { isLoggedIn, isGuest } = useAuth();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const videoId = searchParams.get('id');
+  const stateVideo = location.state?.video;
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -24,10 +25,32 @@ const Player = () => {
       return;
     }
 
+    const loadHistoryOnly = async () => {
+      try {
+        const resHistory = await api.get('/history');
+        if (resHistory.data.status === 'success') {
+          const matchedItem = resHistory.data.data.find(item => item.id === videoId);
+          if (matchedItem && matchedItem.progress > 0) {
+            setResumeProgress(matchedItem.progress);
+          }
+        }
+      } catch (_) {}
+    };
+
     const loadVideoAndHistory = async () => {
-      setLoading(true);
       setError(null);
 
+      // Instantly load video if pre-resolved details are present in state (saves an API call)
+      if (stateVideo && stateVideo.id === videoId) {
+        setVideo(stateVideo);
+        setLoading(false);
+        if (isLoggedIn && !isGuest) {
+          loadHistoryOnly();
+        }
+        return;
+      }
+
+      setLoading(true);
       try {
         // Fetch Video details
         const resDetail = await api.get(`/video/details?id=${videoId}`);
@@ -39,15 +62,7 @@ const Player = () => {
 
         // Fetch user resume progress if logged in
         if (isLoggedIn && !isGuest) {
-          try {
-            const resHistory = await api.get('/history');
-            if (resHistory.data.status === 'success') {
-              const matchedItem = resHistory.data.data.find(item => item.id === videoId);
-              if (matchedItem && matchedItem.progress > 0) {
-                setResumeProgress(matchedItem.progress);
-              }
-            }
-          } catch (_) {}
+          await loadHistoryOnly();
         }
       } catch (err) {
         setError(err.response?.data?.message || err.message || 'Failed to fetch video details.');
@@ -57,7 +72,7 @@ const Player = () => {
     };
 
     loadVideoAndHistory();
-  }, [videoId, isLoggedIn, isGuest]);
+  }, [videoId, isLoggedIn, isGuest, stateVideo]);
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-10 flex flex-col gap-6 relative">
