@@ -4,6 +4,8 @@ import {
   createUserWithEmailAndPassword as fbCreateUser,
   signOut as fbSignOut,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   sendPasswordResetEmail
 } from 'firebase/auth';
 import { auth as firebaseAuth, googleProvider, isFirebaseMock } from '../config/firebase';
@@ -98,7 +100,32 @@ export const AuthProvider = ({ children }) => {
       if (isFirebaseMock) {
         idToken = 'mock-google-token';
       } else {
-        const result = await signInWithPopup(firebaseAuth, googleProvider);
+        let result;
+        try {
+          result = await signInWithPopup(firebaseAuth, googleProvider);
+        } catch (popupErr) {
+          // Translate Firebase error codes to user-friendly messages
+          const code = popupErr?.code || '';
+          if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+            setLoading(false);
+            throw new Error('Google sign-in was cancelled. Please try again.');
+          }
+          if (code === 'auth/popup-blocked') {
+            setLoading(false);
+            throw new Error('Popup was blocked by your browser. Please allow popups for this site and try again.');
+          }
+          if (code === 'auth/unauthorized-domain') {
+            setLoading(false);
+            throw new Error('This domain is not authorized in Firebase. Please contact the administrator.');
+          }
+          if (code === 'auth/network-request-failed') {
+            setLoading(false);
+            throw new Error('Network error. Please check your internet connection and try again.');
+          }
+          // Re-throw for other unknown errors
+          setLoading(false);
+          throw new Error(popupErr?.message || 'Google sign-in failed. Please try again.');
+        }
         idToken = await result.user.getIdToken();
       }
 
@@ -113,7 +140,8 @@ export const AuthProvider = ({ children }) => {
       return profile;
     } catch (err) {
       setLoading(false);
-      throw new Error(err.response?.data?.message || err.message);
+      // If error already has a clean message (from above), use it directly
+      throw new Error(err.message || 'Google authentication failed.');
     }
   };
 
