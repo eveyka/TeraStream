@@ -1,0 +1,125 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import GlassCard from '../components/GlassCard';
+import api from '../services/api';
+import { Heart, Play, Trash2, Loader2 } from 'lucide-react';
+
+const Favorites = () => {
+  const navigate = useNavigate();
+  const [favorites, setFavorites] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const fetchFavorites = async () => {
+    setLoading(true);
+    try {
+      const res = await api.get('/favorites');
+      if (res.data.status === 'success') {
+        setFavorites(res.data.data);
+      }
+    } catch (err) {
+      setError('Failed to fetch favorite videos.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchFavorites();
+  }, []);
+
+  const handlePlay = (id) => {
+    navigate(`/player?id=${id}`);
+  };
+
+  const handleRemove = async (e, videoId) => {
+    e.stopPropagation(); // Avoid triggering card click navigate
+    try {
+      await api.delete('/favorites/remove', { data: { videoId } });
+      setFavorites(prev => prev.filter(v => v.id !== videoId));
+    } catch (_) {}
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-6 md:px-12 py-10 flex flex-col gap-6 relative">
+      <div className="absolute top-1/4 left-1/4 w-80 h-80 glow-overlay-pink filter blur-3xl opacity-10"></div>
+
+      <div className="flex items-center justify-between">
+        <div className="flex flex-col">
+          <h1 className="text-2xl md:text-3xl font-black text-white">Favorites</h1>
+          <p className="text-sm text-brand-muted">Quickly access and stream your bookmarked video links</p>
+        </div>
+        <Heart className="w-8 h-8 text-brand-primary fill-brand-primary" />
+      </div>
+
+      {loading && (
+        <div className="flex justify-center py-20">
+          <Loader2 className="w-10 h-10 text-brand-primary animate-spin" />
+        </div>
+      )}
+
+      {error && !loading && (
+        <div className="text-center py-12 text-brand-error font-semibold">{error}</div>
+      )}
+
+      {!loading && !error && (
+        <>
+          {favorites.length === 0 ? (
+            <GlassCard className="text-center py-20 text-brand-muted" hover={false}>
+              No bookmarked videos found. Click the heart icon on any player to add videos to this list.
+            </GlassCard>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {favorites.map((vid) => (
+                <GlassCard
+                  key={vid.id}
+                  onClick={() => handlePlay(vid.id)}
+                  className="flex flex-col gap-4 border border-white/5 p-4 group relative"
+                >
+                  {/* Remove Button Overlay */}
+                  <button
+                    onClick={(e) => handleRemove(e, vid.id)}
+                    className="absolute top-6 right-6 z-10 p-2 rounded-xl bg-black/60 border border-white/5 text-brand-muted hover:text-brand-error hover:bg-black/90 transition-all duration-200"
+                    title="Remove from favorites"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+
+                  {/* Thumbnail */}
+                  <div className="aspect-video rounded-xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-brand-primary/20">
+                    <img
+                      src={vid.thumbnail || 'https://picsum.photos/300/180'}
+                      alt={vid.title}
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                    <div className="absolute top-2 left-2 bg-black/60 px-2 py-0.5 rounded text-[10px] font-bold text-white border border-white/10">
+                      {vid.size}
+                    </div>
+                    {/* Hover play button */}
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                      <div className="p-3 bg-brand-primary rounded-full shadow-lg text-white">
+                        <Play className="fill-white w-5 h-5 translate-x-0.5" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Title & Stats */}
+                  <div className="flex flex-col gap-1">
+                    <h4 className="text-sm font-bold text-white truncate group-hover:text-brand-primary transition-colors leading-tight">
+                      {vid.title}
+                    </h4>
+                    <span className="text-[10px] text-brand-muted font-semibold uppercase tracking-wider">
+                      {vid.viewsCount || 0} Streams
+                    </span>
+                  </div>
+                </GlassCard>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+};
+
+export default Favorites;

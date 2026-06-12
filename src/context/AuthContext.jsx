@@ -1,0 +1,198 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { 
+  signInWithEmailAndPassword as fbSignIn,
+  createUserWithEmailAndPassword as fbCreateUser,
+  signOut as fbSignOut,
+  signInWithPopup,
+  sendPasswordResetEmail
+} from 'firebase/auth';
+import { auth as firebaseAuth, googleProvider, isFirebaseMock } from '../config/firebase';
+import api from '../services/api';
+
+const AuthContext = createContext();
+
+export const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(() => {
+    try {
+      const savedUser = localStorage.getItem('user');
+      return savedUser ? JSON.parse(savedUser) : null;
+    } catch (_) {
+      return null;
+    }
+  });
+
+  const [loading, setLoading] = useState(true);
+
+  // Auto-detect authentication failures (401 triggers logout)
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      logout();
+    };
+
+    window.addEventListener('auth-unauthorized', handleUnauthorized);
+    
+    // Perform initial profile fetch if token exists to verify validity
+    const checkLoginStatus = async () => {
+      const token = localStorage.getItem('token');
+      if (token) {
+        try {
+          const res = await api.get('/users/profile');
+          if (res.data.status === 'success') {
+            setUser(res.data.data);
+            localStorage.setItem('user', JSON.stringify(res.data.data));
+          }
+        } catch (err) {
+          console.warn('[AuthContext] Token validation failed. Logging out.', err.message);
+          logout();
+        }
+      }
+      setLoading(false);
+    };
+
+    checkLoginStatus();
+
+    return () => {
+      window.removeEventListener('auth-unauthorized', handleUnauthorized);
+    };
+  }, []);
+
+  // Email Register
+  const register = async (email, password, username) => {
+    setLoading(true);
+    try {
+      // Register user on backend (which registers them in Firebase Admin/Mock DB)
+      const res = await api.post('/auth/register', { email, password, username });
+      setLoading(false);
+      return res.data;
+    } catch (err) {
+      setLoading(false);
+      throw new Error(err.response?.data?.message || err.message);
+    }
+  };
+
+  // Email Login
+  const login = async (email, password) => {
+    setLoading(true);
+    try {
+      const res = await api.post('/auth/login', { email, password });
+      const { token, user: profile } = res.data;
+      
+      localStorage.setItem('token', token);
+      localStorage.setItem('user', JSON.stringify(profile));
+      setUser(profile);
+      
+      setLoading(false);
+      return profile;
+    } catch (err) {
+      setLoading(false);
+      throw new Error(err.response?.data?.message || err.message);
+    }
+  };
+
+  // Google Login / Signup
+  const loginWithGoogle = async () => {
+    setLoading(true);
+    try {
+      let idToken;
+      
+      if (isFirebaseMock) {
+        idToken = 'mock-google-token';
+      } else {
+        const result = await signInWithPopup(firebaseAuth, googleProvider);
+        idToken = await result.user.getIdToken();
+      }
+
+      const res = await api.post('/auth/google', { idToken });
+      const { token, user: profile } = res.data;
+
+      localStorage.setItem('token', token);
+      localStorage.setItem('user', JSON.stringify(profile));
+      setUser(profile);
+      
+      setLoading(false);
+      return profile;
+    } catch (err) {
+      setLoading(false);
+      throw new Error(err.response?.data?.message || err.message);
+    }
+  };
+
+  // Guest Login mode
+  const loginAsGuest = () => {
+    const guestUser = {
+      uid: 'guest',
+      username: 'Guest User',
+      email: 'guest@terastream.com',
+      role: 'guest',
+      avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=Guest`,
+      joinedAt: new Date(),
+      status: 'active',
+      stats: { streamsCount: 0, downloadsCount: 0 }
+    };
+    
+    // Clear previous login credentials
+    localStorage.removeItem('token');
+    localStorage.setItem('user', JSON.stringify(guestUser));
+    setUser(guestUser);
+  };
+
+  // Logout
+  const logout = async () => {
+    setLoading(true);
+    try {
+      await api.post('/auth/logout');
+    } catch (_) {}
+    
+    if (!isFirebaseMock && firebaseAuth.currentUser) {
+      await fbSignOut(firebaseAuth);
+    }
+
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setUser(null);
+    setLoading(false);
+  };
+
+  // Reset Password Link
+  const resetPassword = async (email) => {
+    try {
+      await api.post('/auth/reset-password', { email });
+    } catch (err) {
+      throw new Error(err.response?.data?.message || err.message);
+    }
+  };
+
+  const updateProfileState = (updatedProfile) => {
+    localStorage.setItem('user', JSON.stringify(updatedProfile));
+    setUser(updatedProfile);
+  };
+
+  const isAdmin = user && user.role === 'admin';
+  const isGuest = user && user.role === 'guest';
+  const isLoggedIn = !!user;
+
+  return (
+    <AuthContext.Provider value={{
+      user,
+      loading,
+      login,
+      register,
+      loginWithGoogle,
+      loginAsGuest,
+      logout,
+      resetPassword,
+      updateProfileState,
+      isAdmin,
+      isGuest,
+      isLoggedIn
+    }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error('useAuth must be used within an AuthProvider');
+  return context;
+};

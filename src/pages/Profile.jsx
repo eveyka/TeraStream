@@ -1,0 +1,189 @@
+import React, { useState } from 'react';
+import { useAuth } from '../context/AuthContext';
+import GlassCard from '../components/GlassCard';
+import api from '../services/api';
+import { User, Calendar, ShieldCheck, Play, Download, Save, CheckCircle } from 'lucide-react';
+
+const Profile = () => {
+  const { user, updateProfileState, isGuest } = useAuth();
+  
+  const [username, setUsername] = useState(user?.username || '');
+  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || '');
+  const [loading, setLoading] = useState(false);
+  const [successMsg, setSuccessMsg] = useState(null);
+  const [errorMsg, setErrorMsg] = useState(null);
+
+  const handleUpdate = async (e) => {
+    e.preventDefault();
+    if (isGuest) return;
+
+    setLoading(true);
+    setSuccessMsg(null);
+    setErrorMsg(null);
+
+    try {
+      const res = await api.put('/users/profile', { username, avatarUrl });
+      if (res.data.status === 'success') {
+        updateProfileState(res.data.data);
+        setSuccessMsg('Profile updated successfully.');
+        setTimeout(() => setSuccessMsg(null), 3000);
+      }
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || 'Failed to update profile.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getJoinedDate = () => {
+    if (!user || !user.joinedAt) return 'N/A';
+    // Handle timestamp vs ISO string
+    const date = user.joinedAt?._seconds 
+      ? new Date(user.joinedAt._seconds * 1000) 
+      : new Date(user.joinedAt);
+    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto px-6 py-10 flex flex-col gap-8 relative">
+      <div className="absolute top-1/4 right-1/4 w-80 h-80 glow-overlay-purple filter blur-3xl opacity-10"></div>
+
+      {/* Title */}
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl md:text-3xl font-black text-white">User Profile</h1>
+        <p className="text-sm text-brand-muted">View account stats and update settings</p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        {/* Left Side: Avatar & Core info */}
+        <div className="lg:col-span-1 flex flex-col gap-6">
+          <GlassCard className="flex flex-col items-center text-center gap-4 border border-white/5" hover={false}>
+            <div className="relative group">
+              <img 
+                src={user?.avatarUrl || `https://api.dicebear.com/7.x/bottts/svg?seed=${user?.username}`} 
+                alt="Avatar" 
+                className="w-24 h-24 rounded-full bg-brand-primary/10 border-2 border-brand-primary object-cover" 
+              />
+            </div>
+            <div className="flex flex-col gap-1 mt-2">
+              <h2 className="text-lg font-black text-white">{user?.username}</h2>
+              <span className="text-xs text-brand-muted">{user?.email}</span>
+            </div>
+            
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-primary/10 border border-brand-primary/20 text-brand-primary text-[10px] font-bold uppercase tracking-wider">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>{user?.role}</span>
+            </div>
+          </GlassCard>
+
+          {/* Account Milestones */}
+          <GlassCard className="flex flex-col gap-3 border border-white/5 text-sm" hover={false}>
+            <div className="flex items-center gap-3 text-brand-muted">
+              <Calendar className="w-4.5 h-4.5" />
+              <div className="flex flex-col">
+                <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider">Member Since</span>
+                <span className="text-white font-semibold mt-0.5">{getJoinedDate()}</span>
+              </div>
+            </div>
+          </GlassCard>
+        </div>
+
+        {/* Right Side: Settings Form & Analytics Stats */}
+        <div className="lg:col-span-2 flex flex-col gap-6">
+          {/* Dashboard Stats */}
+          <div className="grid grid-cols-2 gap-4">
+            <GlassCard className="flex items-center gap-4 border border-white/5 py-4 px-6" hover={false}>
+              <div className="p-3 bg-brand-primary/10 text-brand-primary rounded-xl">
+                <Play className="w-6 h-6 fill-brand-primary" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider">Streams Logged</span>
+                <span className="text-2xl font-black text-white mt-0.5">{user?.stats?.streamsCount || 0}</span>
+              </div>
+            </GlassCard>
+
+            <GlassCard className="flex items-center gap-4 border border-white/5 py-4 px-6" hover={false}>
+              <div className="p-3 bg-brand-accent/10 text-brand-accent rounded-xl">
+                <Download className="w-6 h-6" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider">Downloads</span>
+                <span className="text-2xl font-black text-white mt-0.5">{user?.stats?.downloadsCount || 0}</span>
+              </div>
+            </GlassCard>
+          </div>
+
+          {/* Settings update form */}
+          <GlassCard className="border border-white/5" hover={false}>
+            <h3 className="text-sm font-bold text-white uppercase tracking-wider border-b border-white/5 pb-3 mb-6">
+              Update Profile Details
+            </h3>
+
+            {successMsg && (
+              <div className="mb-6 p-4 rounded-xl bg-brand-success/15 border border-brand-success/30 text-brand-success text-sm flex items-center gap-2.5">
+                <CheckCircle className="w-5 h-5 flex-shrink-0" />
+                <span>{successMsg}</span>
+              </div>
+            )}
+
+            {errorMsg && (
+              <div className="mb-6 p-4 rounded-xl bg-brand-error/10 border border-brand-error/20 text-brand-error text-sm flex items-center gap-2.5">
+                <ShieldCheck className="w-5 h-5 flex-shrink-0" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleUpdate} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-bold text-white uppercase tracking-wider">Display Username</label>
+                <div className="relative">
+                  <User className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-muted w-4.5 h-4.5" />
+                  <input
+                    type="text"
+                    required
+                    disabled={isGuest}
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="Enter display name"
+                    className="w-full pl-11 pr-4 py-3 bg-black/40 border border-white/10 rounded-xl focus:border-brand-primary focus:outline-none text-sm text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs font-bold text-white uppercase tracking-wider">Avatar Image URL</label>
+                <input
+                  type="text"
+                  disabled={isGuest}
+                  value={avatarUrl}
+                  onChange={(e) => setAvatarUrl(e.target.value)}
+                  placeholder="Paste URL seed link"
+                  className="w-full px-4 py-3 bg-black/40 border border-white/10 rounded-xl focus:border-brand-primary focus:outline-none text-sm text-white"
+                />
+              </div>
+
+              {isGuest ? (
+                <p className="text-xs text-brand-warning bg-brand-warning/10 border border-brand-warning/20 p-3.5 rounded-xl">
+                  Guest profile updating is restricted. Please register to customize account settings.
+                </p>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="btn-primary py-3 px-6 text-sm font-semibold flex items-center justify-center gap-2 w-full mt-4"
+                >
+                  <Save className="w-4.5 h-4.5" />
+                  <span>{loading ? 'Saving Changes...' : 'Save Profile Changes'}</span>
+                </button>
+              )}
+            </form>
+          </GlassCard>
+        </div>
+
+      </div>
+    </div>
+  );
+};
+
+export default Profile;
