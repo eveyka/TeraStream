@@ -37,6 +37,23 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
     }
   }, [initialProgress]);
 
+  // Autoplay video as soon as the source URL loads
+  useEffect(() => {
+    if (videoRef.current && src) {
+      const playPromise = videoRef.current.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            setIsPlaying(true);
+          })
+          .catch(e => {
+            console.warn("Autoplay was prevented by browser security permissions:", e);
+            setIsPlaying(false);
+          });
+      }
+    }
+  }, [src]);
+
   // Sync volume with HTML5 video node
   useEffect(() => {
     if (videoRef.current) {
@@ -361,6 +378,7 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
           onLoadedMetadata={handleLoadedMetadata}
           onClick={togglePlay}
           preload="auto"
+          autoPlay
           playsInline
         />
 
