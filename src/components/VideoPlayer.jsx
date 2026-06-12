@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { 
   Play, Pause, Volume2, VolumeX, Maximize, RotateCcw, 
-  Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X
+  Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink
 } from 'lucide-react';
 
 const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
@@ -24,6 +24,7 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
   
   // Parallel downloader state variables
   const [showDlMenu, setShowDlMenu] = useState(false);
+  const [showPlayerMenu, setShowPlayerMenu] = useState(false);
   const [dlProgress, setDlProgress] = useState(0);
   const [isParallelActive, setIsParallelActive] = useState(false);
   const [dlError, setDlError] = useState(null);
@@ -332,6 +333,15 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
+  const trackExternalPlay = async () => {
+    setShowPlayerMenu(false);
+    try {
+      await api.post('/video/play', { videoId });
+    } catch (err) {
+      console.error("Failed to track external play:", err);
+    }
+  };
+
   const formatTime = (seconds) => {
     if (isNaN(seconds)) return '0:00';
     const mins = Math.floor(seconds / 60);
@@ -470,10 +480,82 @@ const VideoPlayer = ({ videoId, src, title, dlink, initialProgress = 0 }) => {
             <span>{copiedLink ? 'Copied!' : 'Share'}</span>
           </button>
 
+          {/* External Media Player Selector dropdown */}
+          <div className="relative">
+            <button
+              onClick={() => {
+                setShowPlayerMenu(!showPlayerMenu);
+                setShowDlMenu(false);
+              }}
+              className="p-3 rounded-xl border flex items-center justify-center gap-2 text-sm font-semibold transition-all duration-200 bg-white/5 border-white/10 text-brand-muted hover:text-white hover:bg-white/10"
+              title="Play in External Media Player"
+            >
+              <ExternalLink className="w-5 h-5" />
+              <span>Play in App</span>
+            </button>
+
+            {showPlayerMenu && (
+              <div className="absolute bottom-full right-0 mb-2 z-30 bg-slate-900 border border-white/10 rounded-2xl p-2.5 flex flex-col gap-1.5 w-64 backdrop-blur-lg shadow-2xl">
+                <div className="text-[10px] font-bold text-brand-muted uppercase tracking-wider px-2 py-1">Open in External Player</div>
+                
+                <a
+                  href={`vlc://${src}`}
+                  onClick={trackExternalPlay}
+                  className="flex flex-col text-left p-2 rounded-xl hover:bg-brand-primary/10 hover:text-brand-primary transition-colors group"
+                >
+                  <span className="text-xs font-bold text-white group-hover:text-brand-primary flex items-center gap-1.5">
+                    <span>VLC Media Player</span>
+                    <span className="bg-brand-primary/20 text-brand-primary text-[8px] font-bold px-1.5 py-0.5 rounded-full">PC/Mobile</span>
+                  </span>
+                  <span className="text-[10px] text-brand-muted group-hover:text-brand-primary/80 mt-0.5">Stream directly using VLC player</span>
+                </a>
+
+                <a
+                  href={`intent:${src}#Intent;package=com.mxtech.videoplayer.ad;type=video/*;end`}
+                  onClick={trackExternalPlay}
+                  className="flex flex-col text-left p-2 rounded-xl hover:bg-brand-primary/10 hover:text-brand-primary transition-colors group"
+                >
+                  <span className="text-xs font-bold text-white group-hover:text-brand-primary flex items-center gap-1.5">
+                    <span>MX Player</span>
+                    <span className="bg-brand-primary/20 text-brand-primary text-[8px] font-bold px-1.5 py-0.5 rounded-full">Android</span>
+                  </span>
+                  <span className="text-[10px] text-brand-muted group-hover:text-brand-primary/80 mt-0.5">Stream using MX Player (Free)</span>
+                </a>
+
+                <a
+                  href={`intent:${src}#Intent;package=com.mxtech.videoplayer.pro;type=video/*;end`}
+                  onClick={trackExternalPlay}
+                  className="flex flex-col text-left p-2 rounded-xl hover:bg-brand-primary/10 hover:text-brand-primary transition-colors group"
+                >
+                  <span className="text-xs font-bold text-white group-hover:text-brand-primary flex items-center gap-1.5">
+                    <span>MX Player Pro</span>
+                    <span className="bg-brand-primary/20 text-brand-primary text-[8px] font-bold px-1.5 py-0.5 rounded-full">Android</span>
+                  </span>
+                  <span className="text-[10px] text-brand-muted group-hover:text-brand-primary/80 mt-0.5">Stream using MX Player (Pro)</span>
+                </a>
+
+                <a
+                  href={`potplayer://${src}`}
+                  onClick={trackExternalPlay}
+                  className="flex flex-col text-left p-2 rounded-xl hover:bg-brand-primary/10 hover:text-brand-primary transition-colors group"
+                >
+                  <span className="text-xs font-bold text-white group-hover:text-brand-primary flex items-center gap-1.5">
+                    <span>PotPlayer</span>
+                    <span className="bg-brand-primary/20 text-brand-primary text-[8px] font-bold px-1.5 py-0.5 rounded-full">Windows</span>
+                  </span>
+                  <span className="text-[10px] text-brand-muted group-hover:text-brand-primary/80 mt-0.5">Stream using Daum PotPlayer on PC</span>
+                </a>
+              </div>
+            )}
+          </div>
+
           {/* Download Button with Dropdown Options */}
           <div className="relative">
             <button
-              onClick={() => setShowDlMenu(!showDlMenu)}
+              onClick={() => {
+                setShowDlMenu(!showDlMenu);
+                setShowPlayerMenu(false);
+              }}
               disabled={downloading}
               className="btn-primary py-3 px-5 text-sm font-semibold shadow-brand-primary/10 flex items-center gap-2"
             >
