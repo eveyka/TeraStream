@@ -45,8 +45,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const [showQualityMenu, setShowQualityMenu] = useState(false);
   const [isHlsActive, setIsHlsActive] = useState(false);
 
-  // Start in HLS mode if hlsMasterUrl available (premium quality), else progressive
-  const [streamMode, setStreamMode] = useState(hlsMasterUrl ? 'hls' : 'progressive');
+  const [streamMode, setStreamMode] = useState('progressive');
   const [showPreviewWarning, setShowPreviewWarning] = useState(false);
 
   // Set initial seek if resume progress exists
@@ -66,9 +65,9 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     }
   }, [src]);
 
-  // When hlsMasterUrl changes, switch to HLS mode if available, else progressive
+  // Sync stream mode and reset warnings when HLS URL changes
   useEffect(() => {
-    setStreamMode(hlsMasterUrl ? 'hls' : 'progressive');
+    setStreamMode('progressive');
     setShowPreviewWarning(false);
   }, [hlsMasterUrl]);
 
@@ -114,8 +113,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     const video = videoRef.current;
     if (!video) return;
 
-    if (!hlsMasterUrl || streamMode !== 'hls') {
-      // Not in HLS mode — destroy any existing HLS instance
+    if (!hlsMasterUrl || streamMode === 'progressive') {
       setIsHlsActive(false);
       if (hlsRef.current) {
         hlsRef.current.destroy();
