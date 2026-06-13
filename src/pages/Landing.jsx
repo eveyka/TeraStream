@@ -2,19 +2,14 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import GlassCard from '../components/GlassCard';
-import api from '../services/api';
 import { 
   Play, Shield, Zap, Sparkles, HardDrive, Smartphone,
-  Users, ChevronDown, ChevronUp, Quote, Clipboard, Download, ShieldAlert, Clock
+  Users, ChevronDown, ChevronUp, Quote
 } from 'lucide-react';
 
 const Landing = () => {
   const { isLoggedIn, loginAsGuest } = useAuth();
   const navigate = useNavigate();
-
-  const [url, setUrl] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
 
   const handleWatchNow = () => {
     if (isLoggedIn) {
@@ -23,56 +18,6 @@ const Landing = () => {
       // Automatically log in as guest for seamless entry
       loginAsGuest();
       navigate('/home');
-    }
-  };
-
-  const handleAction = async (type) => {
-    if (!url.trim()) return;
-    setError(null);
-    setLoading(true);
-
-    try {
-      // If user is not logged in, automatically log them in as a guest
-      if (!isLoggedIn) {
-        loginAsGuest();
-      }
-
-      const res = await api.post('/video/parse', { url });
-      if (res.data.status === 'success') {
-        const video = res.data.data;
-        
-        // Track play/download limit in guest mode
-        const currentCount = parseInt(localStorage.getItem('guest_plays_count') || '0');
-        localStorage.setItem('guest_plays_count', String(currentCount + 1));
-
-        if (type === 'play') {
-          api.post('/video/play', { videoId: video.id }).catch(() => {});
-          navigate(`/player?id=${video.id}`, { state: { video } });
-        } else {
-          await api.post('/video/download', { videoId: video.id });
-          const downloadUrl = `${video.streamUrl}&download=true`;
-          
-          const linkNode = document.createElement('a');
-          linkNode.href = downloadUrl;
-          linkNode.setAttribute('download', video.title);
-          document.body.appendChild(linkNode);
-          linkNode.click();
-          document.body.removeChild(linkNode);
-        }
-      }
-    } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Failed to parse link. Please check the URL.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handlePaste = async () => {
-    try {
-      const text = await navigator.clipboard.readText();
-      setUrl(text);
-    } catch (err) {
-      console.warn("Failed to read clipboard:", err);
     }
   };
 
@@ -123,107 +68,70 @@ const Landing = () => {
   return (
     <div className="w-full relative min-h-screen">
       {/* Background glow graphics */}
-      <div className="absolute top-20 left-10 w-96 h-96 rounded-full glow-overlay-pink filter blur-3xl opacity-10"></div>
-      <div className="absolute top-60 right-10 w-96 h-96 rounded-full glow-overlay-purple filter blur-3xl opacity-10"></div>
+      <div className="absolute top-20 left-10 w-96 h-96 rounded-full glow-overlay-pink filter blur-3xl opacity-30"></div>
+      <div className="absolute top-60 right-10 w-96 h-96 rounded-full glow-overlay-purple filter blur-3xl opacity-30"></div>
 
-      {/* Hero Section centered portal style with live link-parsing */}
-      <section className="max-w-4xl mx-auto px-4 py-16 md:py-24 flex flex-col items-center gap-8 text-center relative z-10">
-        <div className="flex items-center gap-2 bg-white/5 border border-white/10 py-1.5 px-3.5 rounded-full">
-          <Sparkles className="w-4.5 h-4.5 text-brand-primary animate-pulse" />
-          <span className="text-xs font-bold tracking-wider uppercase text-white/90">Premium Video Streaming Gateway</span>
-        </div>
+      {/* Hero Section */}
+      <section className="max-w-7xl mx-auto px-6 md:px-12 py-20 md:py-32 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <div className="lg:col-span-7 flex flex-col items-start gap-6">
+          <div className="flex items-center gap-2 bg-white/5 border border-white/10 py-1.5 px-3.5 rounded-full">
+            <Sparkles className="w-4.5 h-4.5 text-brand-primary animate-pulse" />
+            <span className="text-xs font-bold tracking-wider uppercase text-white/90">Production Ready SaaS</span>
+          </div>
 
-        <div className="flex flex-col gap-3 max-w-2xl">
           <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-white leading-tight">
             Stream TeraBox Videos <br className="hidden md:inline" />
             <span className="text-gradient-pink-purple">Instantly & Securely</span>
           </h1>
-          <p className="text-sm md:text-base text-brand-muted leading-relaxed max-w-xl mx-auto">
-            Say goodbye to app download requirements, slow speeds, and intrusive popups. Paste your link, sit back, and stream or download in high definition instantly.
+
+          <p className="text-base md:text-lg text-brand-muted leading-relaxed max-w-xl">
+            Say goodbye to app download requirements, slow speeds, and intrusive popups. Paste your link, sit back, and stream in our custom media player.
           </p>
-        </div>
 
-        {/* Parser Box */}
-        <div className="w-full max-w-3xl bg-brand-card/50 border border-white/5 p-5 md:p-6 rounded-2xl flex flex-col gap-5 text-left">
-          <div className="flex flex-col gap-4">
-            {/* Paste Input Container with blue highlight border */}
-            <div className="relative flex items-center border border-blue-500/80 rounded-xl bg-black/50 p-1">
-              <input
-                type="text"
-                required
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder="Paste your TeraBox link here..."
-                className="flex-1 bg-transparent px-4 py-3 text-sm text-white focus:outline-none placeholder-brand-muted min-w-0"
-              />
-              <button
-                type="button"
-                onClick={handlePaste}
-                className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 flex-shrink-0 cursor-pointer"
-              >
-                <Clipboard className="w-4 h-4" />
-                <span>PASTE</span>
-              </button>
-            </div>
-
-            {/* Action buttons (Play and Download side-by-side) */}
-            <div className="grid grid-cols-2 gap-4">
-              <button
-                onClick={() => handleAction('play')}
-                disabled={loading}
-                className="py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer text-sm"
-              >
-                {loading ? (
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                ) : (
-                  <>
-                    <Play className="fill-white w-4.5 h-4.5 translate-x-0.5" />
-                    <span>Play</span>
-                  </>
-                )}
-              </button>
-              <button
-                onClick={() => handleAction('download')}
-                disabled={loading}
-                className="py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer text-sm"
-              >
-                {loading ? (
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                ) : (
-                  <>
-                    <Download className="w-4.5 h-4.5" />
-                    <span>Download</span>
-                  </>
-                )}
-              </button>
-            </div>
+          <div className="flex flex-col sm:flex-row items-stretch gap-4 w-full sm:w-auto mt-4">
+            <button onClick={handleWatchNow} className="btn-primary py-4 px-8 text-base">
+              <Play className="fill-white w-5 h-5 translate-x-0.5" />
+              <span>Watch Now (Free)</span>
+            </button>
+            <Link to="/login" className="btn-secondary py-4 px-8 text-base text-center">
+              Login to Save History
+            </Link>
           </div>
-
-          {error && (
-            <div className="p-4 rounded-xl bg-brand-error/10 border border-brand-error/20 text-brand-error text-sm flex items-center gap-2.5">
-              <ShieldAlert className="w-5 h-5 flex-shrink-0" />
-              <p className="leading-relaxed">{error}</p>
-            </div>
-          )}
         </div>
 
-        {/* Secondary Navigation Row */}
-        <div className="flex flex-wrap justify-center items-center gap-4 text-xs font-semibold mt-2">
-          <button 
-            onClick={handleWatchNow} 
-            className="text-brand-primary hover:underline flex items-center gap-1 cursor-pointer bg-transparent border-none"
-          >
-            <span>Browse Dashboard as Guest</span>
-            <span>&rarr;</span>
-          </button>
-          <span className="text-white/10 hidden sm:inline">|</span>
-          <Link to="/login" className="text-brand-muted hover:text-white hover:underline">
-            Sign In for Unlimited Plays
-          </Link>
-          <span className="text-white/10 hidden sm:inline">|</span>
-          <Link to="/register" className="text-brand-muted hover:text-white hover:underline">
-            Register Free
-          </Link>
+        {/* Hero Graphic Card */}
+        <div className="lg:col-span-5 relative flex justify-center">
+          <div className="absolute -inset-1 rounded-2xl bg-gradient-to-tr from-brand-primary to-brand-secondary opacity-30 blur-lg animate-pulse-slow"></div>
+          <GlassCard className="w-full max-w-[400px] border border-white/10 flex flex-col gap-6" hover={false}>
+            <div className="flex items-center justify-between border-b border-white/5 pb-4">
+              <div className="flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-full bg-red-500"></span>
+                <span className="w-3 h-3 rounded-full bg-yellow-500"></span>
+                <span className="w-3 h-3 rounded-full bg-green-500"></span>
+              </div>
+              <span className="text-xs font-bold tracking-wider text-brand-muted">TeraStream Player</span>
+            </div>
+
+            <div className="w-full aspect-video rounded-xl bg-black/40 border border-white/5 flex flex-col items-center justify-center gap-3 relative overflow-hidden group">
+              <div className="absolute inset-0 bg-cover bg-center opacity-40 blur-xs transition-transform duration-500 group-hover:scale-105" style={{ backgroundImage: `url('https://picsum.photos/400/220?grayscale')` }}></div>
+              <div className="relative p-3.5 bg-brand-primary rounded-full shadow-lg shadow-brand-primary/25 cursor-pointer z-10 hover:scale-110 transition-transform duration-200">
+                <Play className="fill-white text-white w-6 h-6 translate-x-0.5" />
+              </div>
+              <span className="relative text-xs text-white/90 font-bold tracking-wide z-10 bg-black/40 px-3 py-1 rounded-full border border-white/5">
+                Ready to stream
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <div className="h-3 w-full bg-white/5 rounded-full overflow-hidden">
+                <div className="h-full bg-gradient-to-r from-brand-primary to-brand-secondary rounded-full" style={{ width: '68%' }}></div>
+              </div>
+              <div className="flex items-center justify-between text-xs text-brand-muted font-bold">
+                <span>02:35</span>
+                <span>05:10</span>
+              </div>
+            </div>
+          </GlassCard>
         </div>
       </section>
 
