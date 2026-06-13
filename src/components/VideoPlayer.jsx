@@ -43,6 +43,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const [hlsQualities, setHlsQualities] = useState([]);
   const [currentQuality, setCurrentQuality] = useState('auto');
   const [showQualityMenu, setShowQualityMenu] = useState(false);
+  const [isHlsActive, setIsHlsActive] = useState(false);
 
   // Set initial seek if resume progress exists
   useEffect(() => {
@@ -101,7 +102,12 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   // Hook HLS.js for Multi-Quality HLS playlists
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !hlsMasterUrl) return;
+    if (!video) return;
+
+    if (!hlsMasterUrl) {
+      setIsHlsActive(false);
+      return;
+    }
 
     // Destroy existing Hls instance
     if (hlsRef.current) {
@@ -111,6 +117,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
     if (Hls.isSupported()) {
       console.log("[VideoPlayer] Initializing HLS.js for:", hlsMasterUrl);
+      setIsHlsActive(true);
       const hls = new Hls({
         enableWorker: true,
         lowLatencyMode: true,
@@ -130,6 +137,19 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         }));
         setHlsQualities(qualities);
         setVideoLoading(false);
+
+        // Autoplay HLS once manifest is ready
+        const playPromise = video.play();
+        if (playPromise !== undefined) {
+          playPromise
+            .then(() => {
+              setIsPlaying(true);
+            })
+            .catch(e => {
+              console.warn("HLS Autoplay prevented:", e);
+              setIsPlaying(false);
+            });
+        }
       });
 
       hls.on(Hls.Events.ERROR, (event, data) => {
@@ -144,7 +164,8 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
               hls.recoverMediaError();
               break;
             default:
-              console.warn("[VideoPlayer] HLS fatal error, falling back to progressive progressive stream...");
+              console.warn("[VideoPlayer] HLS fatal error, falling back to progressive stream...");
+              setIsHlsActive(false);
               setCurrentSrc(src);
               hls.destroy();
               hlsRef.current = null;
@@ -161,10 +182,19 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       };
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
       console.log("[VideoPlayer] Loading HLS natively (Safari)...");
+      setIsHlsActive(true);
       video.src = hlsMasterUrl;
       setVideoLoading(false);
+
+      video.play().then(() => {
+        setIsPlaying(true);
+      }).catch(e => {
+        console.warn("Native HLS Autoplay prevented:", e);
+        setIsPlaying(false);
+      });
     } else {
-      console.log("[VideoPlayer] HLS not supported. Loading progressive progressive stream...");
+      console.log("[VideoPlayer] HLS not supported. Loading progressive stream...");
+      setIsHlsActive(false);
       setCurrentSrc(src);
     }
   }, [hlsMasterUrl, src]);
@@ -509,7 +539,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       >
         <video
           ref={videoRef}
-          src={currentSrc}
+          src={isHlsActive ? undefined : currentSrc}
           className="w-full h-full object-contain cursor-pointer"
           onTimeUpdate={handleTimeUpdate}
           onLoadedMetadata={handleLoadedMetadata}
