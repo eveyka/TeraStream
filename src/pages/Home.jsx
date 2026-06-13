@@ -202,103 +202,35 @@ const Home = () => {
         )}
       </GlassCard>
 
-      {/* Tabs Horizontal Selector */}
-      <div className="flex flex-col gap-4">
-        <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-brand-primary" />
-          <span>Discover</span>
-        </h3>
-        <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-none">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isSelected = selectedCategory === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setSelectedCategory(tab.id)}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl border text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
-                  isSelected 
-                    ? 'bg-gradient-to-r from-brand-primary to-brand-secondary border-transparent text-white shadow-lg shadow-brand-primary/15' 
-                    : 'bg-white/5 border-white/10 text-brand-muted hover:text-white hover:bg-white/10'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{tab.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      {/* Instagram Viral Videos CTA Section */}
+      <GlassCard 
+        className="mt-6 border border-brand-primary/10 relative overflow-hidden group hover:border-brand-primary/25 transition-all duration-300" 
+        hover={false}
+      >
+        {/* Background decorative glow */}
+        <div className="absolute -right-24 -bottom-24 w-80 h-80 rounded-full bg-gradient-to-tr from-brand-primary to-brand-secondary opacity-15 filter blur-3xl group-hover:opacity-20 transition-all duration-300"></div>
 
-      {/* Discover Tab Streams Grid */}
-      <div className="flex flex-col gap-5">
-        <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-          {selectedCategory === 'Trending' && <TrendingUp className="w-4.5 h-4.5 text-brand-accent" />}
-          {selectedCategory === 'For You' && <Compass className="w-4.5 h-4.5 text-brand-primary" />}
-          {selectedCategory === 'Recent' && <History className="w-4.5 h-4.5 text-brand-secondary" />}
-          {selectedCategory === 'Favorite' && <Heart className="w-4.5 h-4.5 text-brand-primary fill-brand-primary" />}
-          <span>{selectedCategory} Streams</span>
-        </h3>
-
-        {selectedCategory === 'Favorite' && isGuest ? (
-          <div className="flex flex-col items-center justify-center p-12 border border-white/5 bg-white/5 rounded-2xl text-center gap-4">
-            <Heart className="w-10 h-10 text-brand-muted" />
-            <div>
-              <h4 className="text-sm font-bold text-white">Create an Account to Save Favorites</h4>
-              <p className="text-xs text-brand-muted mt-1 max-w-sm leading-relaxed">
-                Watch history, favorite bookmarks, and custom API usage stats are only available for registered accounts.
+        <div className="flex flex-col md:flex-row items-center justify-between gap-6 relative z-10 py-4 px-2">
+          <div className="flex items-start gap-4">
+            <div className="p-3.5 rounded-2xl bg-gradient-to-tr from-brand-primary/20 to-brand-secondary/20 border border-brand-primary/20 flex items-center justify-center text-brand-primary shadow-lg shadow-brand-primary/5 group-hover:scale-105 transition-transform duration-300">
+              <Sparkles className="w-6 h-6 animate-pulse" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <h3 className="text-lg font-black text-white leading-snug tracking-tight">Instagram Viral Videos</h3>
+              <p className="text-sm text-brand-muted max-w-xl leading-relaxed">
+                Watch all the trending and viral videos saved and parsed via shared URLs. Accessible instantly across all devices.
               </p>
             </div>
-            <button 
-              onClick={() => navigate('/login')}
-              className="btn-primary py-2.5 px-6 text-xs font-bold"
-            >
-              Sign In / Register
-            </button>
           </div>
-        ) : getActiveTabVideos().length === 0 ? (
-          <div className="flex flex-col items-center justify-center p-12 border border-white/5 bg-white/5 rounded-2xl text-center">
-            <span className="text-brand-muted text-sm font-semibold">
-              {selectedCategory === 'Favorite' 
-                ? 'No favorite videos bookmarked yet.' 
-                : `No videos found in ${selectedCategory}.`}
-            </span>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6">
-            {getActiveTabVideos().map((video) => (
-              <GlassCard 
-                key={video.id} 
-                onClick={() => playVideo(video)}
-                className="flex flex-col gap-2 md:gap-4 border border-white/5 p-2.5 md:p-4 cursor-pointer group"
-              >
-                <div className="aspect-video rounded-lg md:rounded-xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-brand-primary/20">
-                  <img 
-                    src={video.thumbnail || 'https://picsum.photos/300/180'} 
-                    alt={video.title} 
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" 
-                  />
-                  {video.size && (
-                    <div className="absolute top-2 right-2 bg-black/60 px-1.5 py-0.5 rounded text-[8px] md:text-[10px] font-bold text-white border border-white/10">
-                      {video.size}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex flex-col gap-1 min-w-0">
-                  <h4 className="text-xs md:text-sm font-bold text-white truncate leading-tight group-hover:text-brand-primary transition-colors">{video.title}</h4>
-                  <span className="text-[9px] md:text-[10px] font-semibold text-brand-muted truncate">
-                    {selectedCategory === 'Trending' && `${video.viewsCount || 0} Streams`}
-                    {selectedCategory === 'For You' && 'Recommended for you'}
-                    {selectedCategory === 'Recent' && 'Recently resolved'}
-                    {selectedCategory === 'Favorite' && 'Bookmarked'}
-                  </span>
-                </div>
-              </GlassCard>
-            ))}
-          </div>
-        )}
-      </div>
+          <button
+            onClick={() => navigate('/viral-videos')}
+            className="btn-primary py-3.5 px-8 text-sm md:w-56 shadow-lg shadow-brand-primary/15 whitespace-nowrap active:scale-95 transition-all duration-200"
+          >
+            <span>View Viral Videos</span>
+            <Play className="fill-white w-4.5 h-4.5 translate-x-0.5" />
+          </button>
+        </div>
+      </GlassCard>
     </div>
   );
 };

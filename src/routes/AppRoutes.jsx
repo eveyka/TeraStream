@@ -17,6 +17,7 @@ import History from '../pages/History';
 import Profile from '../pages/Profile';
 import Settings from '../pages/Settings';
 import Support from '../pages/Support';
+import ViralVideos from '../pages/ViralVideos';
 import AdminDashboard from '../pages/AdminDashboard';
 import AdminUsers from '../pages/AdminUsers';
 import AdminDevelopers from '../pages/AdminDevelopers';
@@ -58,6 +59,7 @@ const AppRoutes = () => {
       <Route path="/home" element={<Home />} />
       <Route path="/search" element={<Search />} />
       <Route path="/support" element={<Support />} />
+      <Route path="/viral-videos" element={<ViralVideos />} />
 
       {/* Fully Protected Registered User Routes */}
       <Route path="/downloads" element={<UserRoute><Downloads /></UserRoute>} />
