@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
+import Hls from 'hls.js';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { 
@@ -6,7 +7,7 @@ import {
   Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink
 } from 'lucide-react';
 
-const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0 }) => {
+const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl }) => {
   const { isLoggedIn, isGuest } = useAuth();
   const videoRef = useRef(null);
   const abortControllerRef = useRef(null);
@@ -37,6 +38,11 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   // Fallback chain: src (dlink CDN) → proxyUrl (backend proxy) → error
   const [currentSrc, setCurrentSrc] = useState(src);
   const [triedProxy, setTriedProxy] = useState(false);
+
+  const hlsRef = useRef(null);
+  const [hlsQualities, setHlsQualities] = useState([]);
+  const [currentQuality, setCurrentQuality] = useState('auto');
+  const [showQualityMenu, setShowQualityMenu] = useState(false);
 
   // Set initial seek if resume progress exists
   useEffect(() => {
@@ -91,6 +97,91 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       videoRef.current.muted = isMuted;
     }
   }, [volume, isMuted]);
+
+  // Hook HLS.js for Multi-Quality HLS playlists
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !hlsMasterUrl) return;
+
+    // Destroy existing Hls instance
+    if (hlsRef.current) {
+      hlsRef.current.destroy();
+      hlsRef.current = null;
+    }
+
+    if (Hls.isSupported()) {
+      console.log("[VideoPlayer] Initializing HLS.js for:", hlsMasterUrl);
+      const hls = new Hls({
+        enableWorker: true,
+        lowLatencyMode: true,
+        backBufferLength: 90
+      });
+      hlsRef.current = hls;
+
+      hls.loadSource(hlsMasterUrl);
+      hls.attachMedia(video);
+
+      hls.on(Hls.Events.MANIFEST_PARSED, (event, data) => {
+        console.log("[VideoPlayer] Manifest parsed. Levels:", data.levels);
+        const qualities = data.levels.map((level, idx) => ({
+          index: idx,
+          name: level.name || `${level.height}p` || `Quality ${idx}`,
+          height: level.height
+        }));
+        setHlsQualities(qualities);
+        setVideoLoading(false);
+      });
+
+      hls.on(Hls.Events.ERROR, (event, data) => {
+        if (data.fatal) {
+          switch (data.type) {
+            case Hls.ErrorTypes.NETWORK_ERROR:
+              console.log("[VideoPlayer] HLS network error. Retrying...");
+              hls.startLoad();
+              break;
+            case Hls.ErrorTypes.MEDIA_ERROR:
+              console.log("[VideoPlayer] HLS media error. Recovering...");
+              hls.recoverMediaError();
+              break;
+            default:
+              console.warn("[VideoPlayer] HLS fatal error, falling back to progressive progressive stream...");
+              setCurrentSrc(src);
+              hls.destroy();
+              hlsRef.current = null;
+              break;
+          }
+        }
+      });
+
+      return () => {
+        if (hlsRef.current) {
+          hlsRef.current.destroy();
+          hlsRef.current = null;
+        }
+      };
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      console.log("[VideoPlayer] Loading HLS natively (Safari)...");
+      video.src = hlsMasterUrl;
+      setVideoLoading(false);
+    } else {
+      console.log("[VideoPlayer] HLS not supported. Loading progressive progressive stream...");
+      setCurrentSrc(src);
+    }
+  }, [hlsMasterUrl, src]);
+
+  const handleQualityChange = (qualityIndex) => {
+    if (!hlsRef.current) return;
+    
+    if (qualityIndex === 'auto') {
+      hlsRef.current.currentLevel = -1; // -1 = Auto
+      setCurrentQuality('auto');
+    } else {
+      hlsRef.current.currentLevel = parseInt(qualityIndex);
+      const level = hlsRef.current.levels[qualityIndex];
+      setCurrentQuality(level.name || `${level.height}p`);
+    }
+    setShowQualityMenu(false);
+  };
 
   // Verify if video is in favorites
   useEffect(() => {
@@ -520,9 +611,53 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
             </div>
 
             <div className="flex items-center gap-4 relative">
+              {/* Quality resolution selector */}
+              {hlsQualities.length > 0 && (
+                <div className="relative">
+                  <button 
+                    onClick={() => {
+                      setShowQualityMenu(!showQualityMenu);
+                      setShowSpeedMenu(false);
+                    }} 
+                    className="text-white hover:text-brand-primary transition-colors flex items-center gap-1 text-xs font-bold bg-white/10 px-2.5 py-1 rounded-md"
+                  >
+                    <Settings className="w-3.5 h-3.5 opacity-80" />
+                    <span>{currentQuality === 'auto' ? 'Auto' : currentQuality}</span>
+                  </button>
+
+                  {/* Quality Menu */}
+                  {showQualityMenu && (
+                    <div className="absolute bottom-10 right-0 bg-slate-900/95 border border-white/10 rounded-xl p-2 flex flex-col gap-1 w-28 backdrop-blur-md z-30 shadow-2xl">
+                      <button
+                        onClick={() => handleQualityChange('auto')}
+                        className={`text-xs text-left px-2 py-1 rounded-md hover:bg-brand-primary hover:text-white transition-colors ${
+                          currentQuality === 'auto' ? 'bg-brand-primary/20 text-brand-primary font-bold' : 'text-white/80'
+                        }`}
+                      >
+                        Auto (Adapt)
+                      </button>
+                      {hlsQualities.map(q => (
+                        <button
+                          key={q.index}
+                          onClick={() => handleQualityChange(q.index)}
+                          className={`text-xs text-left px-2 py-1 rounded-md hover:bg-brand-primary hover:text-white transition-colors ${
+                            currentQuality === q.name ? 'bg-brand-primary/20 text-brand-primary font-bold' : 'text-white/80'
+                          }`}
+                        >
+                          {q.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Speed Controller */}
               <button 
-                onClick={() => setShowSpeedMenu(!showSpeedMenu)} 
+                onClick={() => {
+                  setShowSpeedMenu(!showSpeedMenu);
+                  setShowQualityMenu(false);
+                }} 
                 className="text-white hover:text-brand-primary transition-colors flex items-center gap-1 text-xs font-bold bg-white/10 px-2 py-1 rounded-md"
               >
                 <Settings className="w-4 h-4" />
