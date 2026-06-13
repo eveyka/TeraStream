@@ -130,7 +130,7 @@ const Home = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-6 md:px-12 py-10 flex flex-col gap-10 relative">
+    <div className="max-w-7xl mx-auto px-4 md:px-12 py-6 md:py-10 flex flex-col gap-6 md:gap-10 relative">
       <div className="absolute top-20 left-10 w-80 h-80 rounded-full glow-overlay-pink filter blur-3xl opacity-10"></div>
 
       {/* Guest Mode Alert Banner */}
@@ -265,29 +265,29 @@ const Home = () => {
             </span>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6">
             {getActiveTabVideos().map((video) => (
               <GlassCard 
                 key={video.id} 
                 onClick={() => playVideo(video)}
-                className="flex flex-col gap-4 border border-white/5 p-4"
+                className="flex flex-col gap-2 md:gap-4 border border-white/5 p-2.5 md:p-4 cursor-pointer group"
               >
-                <div className="aspect-video rounded-xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-brand-primary/20">
+                <div className="aspect-video rounded-lg md:rounded-xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-brand-primary/20">
                   <img 
                     src={video.thumbnail || 'https://picsum.photos/300/180'} 
                     alt={video.title} 
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" 
                   />
                   {video.size && (
-                    <div className="absolute top-2 right-2 bg-black/60 px-2 py-0.5 rounded text-[10px] font-bold text-white border border-white/10">
+                    <div className="absolute top-2 right-2 bg-black/60 px-1.5 py-0.5 rounded text-[8px] md:text-[10px] font-bold text-white border border-white/10">
                       {video.size}
                     </div>
                   )}
                 </div>
 
-                <div className="flex flex-col gap-1">
-                  <h4 className="text-sm font-bold text-white truncate">{video.title}</h4>
-                  <span className="text-[10px] font-semibold text-brand-muted">
+                <div className="flex flex-col gap-1 min-w-0">
+                  <h4 className="text-xs md:text-sm font-bold text-white truncate leading-tight group-hover:text-brand-primary transition-colors">{video.title}</h4>
+                  <span className="text-[9px] md:text-[10px] font-semibold text-brand-muted truncate">
                     {selectedCategory === 'Trending' && `${video.viewsCount || 0} Streams`}
                     {selectedCategory === 'For You' && 'Recommended for you'}
                     {selectedCategory === 'Recent' && 'Recently resolved'}

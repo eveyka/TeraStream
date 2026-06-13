@@ -42,7 +42,7 @@ const Downloads = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-6 py-10 flex flex-col gap-6 relative">
+    <div className="max-w-4xl mx-auto px-4 py-6 md:px-6 md:py-10 flex flex-col gap-6 relative">
       <div className="absolute top-1/4 left-1/4 w-80 h-80 glow-overlay-pink filter blur-3xl opacity-10"></div>
 
       <div className="flex items-center justify-between">
@@ -72,18 +72,18 @@ const Downloads = () => {
             </GlassCard>
           ) : (
             downloads.map((dl) => (
-              <GlassCard key={dl.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-white/5 p-5" hover={false}>
-                <div className="flex items-start gap-4">
-                  <div className={`p-3 rounded-xl ${
+              <GlassCard key={dl.id} className="flex items-center justify-between gap-3 border border-white/5 p-3 md:p-5" hover={false}>
+                <div className="flex items-center gap-2.5 md:gap-4 min-w-0 flex-1">
+                  <div className={`p-2 md:p-3 rounded-xl flex-shrink-0 ${
                     dl.status === 'completed' 
                       ? 'bg-brand-success/10 text-brand-success' 
                       : 'bg-brand-primary/10 text-brand-primary animate-pulse'
                   }`}>
-                    <Download className="w-6 h-6" />
+                    <Download className="w-5 h-5 md:w-6 h-6" />
                   </div>
-                  <div className="flex flex-col">
-                    <h3 className="text-sm font-bold text-white max-w-[250px] sm:max-w-[400px] truncate">{dl.title}</h3>
-                    <div className="flex items-center gap-3 mt-1.5 text-xs text-brand-muted">
+                  <div className="flex flex-col min-w-0">
+                    <h3 className="text-xs md:text-sm font-bold text-white truncate max-w-[140px] sm:max-w-[400px]">{dl.title}</h3>
+                    <div className="flex items-center gap-2 mt-1 text-[10px] md:text-xs text-brand-muted">
                       <span>{dl.size}</span>
                       <span>&bull;</span>
                       <span>{new Date(dl.downloadedAt).toLocaleDateString()}</span>
@@ -91,19 +91,19 @@ const Downloads = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-6">
+                <div className="flex items-center gap-3 md:gap-6 flex-shrink-0">
                   {dl.status === 'completed' ? (
-                    <div className="flex items-center gap-2 text-brand-success text-xs font-bold bg-brand-success/10 border border-brand-success/20 px-3 py-1.5 rounded-lg">
-                      <CheckCircle className="w-4 h-4" />
-                      <span>Completed</span>
+                    <div className="flex items-center gap-1.5 text-brand-success text-[10px] md:text-xs font-bold bg-brand-success/10 border border-brand-success/20 px-2 py-1 md:px-3 md:py-1.5 rounded-lg">
+                      <CheckCircle className="w-3.5 h-3.5 md:w-4 h-4" />
+                      <span className="hidden sm:inline">Completed</span>
                     </div>
                   ) : (
-                    <div className="flex flex-col items-end gap-1.5 w-32">
-                      <div className="flex justify-between w-full text-[10px] font-bold text-brand-primary">
-                        <span>Downloading</span>
+                    <div className="flex flex-col items-end gap-1 w-20 sm:w-32">
+                      <div className="flex justify-between w-full text-[9px] md:text-[10px] font-bold text-brand-primary">
+                        <span>Active</span>
                         <span>{dl.progress}%</span>
                       </div>
-                      <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
+                      <div className="w-full h-1 bg-white/5 rounded-full overflow-hidden">
                         <div className="h-full bg-brand-primary" style={{ width: `${dl.progress}%` }}></div>
                       </div>
                     </div>
@@ -111,9 +111,9 @@ const Downloads = () => {
 
                   <button 
                     onClick={() => handleClear(dl.id)}
-                    className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-brand-muted hover:text-brand-error transition-colors"
+                    className="p-2 rounded-lg md:rounded-xl bg-white/5 hover:bg-white/10 text-brand-muted hover:text-brand-error transition-colors"
                   >
-                    <Trash2 className="w-4.5 h-4.5" />
+                    <Trash2 className="w-4 h-4 md:w-4.5 md:h-4.5" />
                   </button>
                 </div>
               </GlassCard>

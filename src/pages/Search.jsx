@@ -41,7 +41,7 @@ const Search = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-6 md:px-12 py-10 flex flex-col gap-8 relative">
+    <div className="max-w-7xl mx-auto px-4 md:px-12 py-6 md:py-10 flex flex-col gap-6 md:gap-8 relative">
       <div className="absolute top-1/4 right-10 w-96 h-96 glow-overlay-pink filter blur-3xl opacity-10"></div>
 
       {/* Header */}
@@ -96,38 +96,38 @@ const Search = () => {
               No videos matching your query were found. Try searching for different keywords or paste a link.
             </GlassCard>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6">
               {videos.map((vid) => (
                 <GlassCard
                   key={vid.id}
                   onClick={() => handlePlay(vid.id)}
-                  className="flex flex-col gap-4 border border-white/5 p-4 group"
+                  className="flex flex-col gap-2 md:gap-4 border border-white/5 p-2.5 md:p-4 group cursor-pointer"
                 >
                   {/* Thumbnail */}
-                  <div className="aspect-video rounded-xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-brand-primary/20">
+                  <div className="aspect-video rounded-lg md:rounded-xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-brand-primary/20">
                     <img
                       src={vid.thumbnail || 'https://picsum.photos/300/180'}
                       alt={vid.title}
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                       loading="lazy"
                     />
-                    <div className="absolute top-2 right-2 bg-black/60 px-2 py-0.5 rounded text-[10px] font-bold text-white border border-white/10">
+                    <div className="absolute top-2 right-2 bg-black/60 px-1.5 py-0.5 rounded text-[8px] md:text-[10px] font-bold text-white border border-white/10">
                       {vid.size}
                     </div>
                     {/* Hover play button */}
                     <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      <div className="p-3 bg-brand-primary rounded-full shadow-lg text-white">
-                        <Play className="fill-white w-5 h-5 translate-x-0.5" />
+                      <div className="p-2 md:p-3 bg-brand-primary rounded-full shadow-lg text-white">
+                        <Play className="fill-white w-4.5 h-4.5 md:w-5 md:h-5 translate-x-0.5" />
                       </div>
                     </div>
                   </div>
 
                   {/* Title & Stats */}
-                  <div className="flex flex-col gap-1">
-                    <h4 className="text-sm font-bold text-white truncate group-hover:text-brand-primary transition-colors leading-tight">
+                  <div className="flex flex-col gap-1 min-w-0">
+                    <h4 className="text-xs md:text-sm font-bold text-white truncate group-hover:text-brand-primary transition-colors leading-tight">
                       {vid.title}
                     </h4>
-                    <span className="text-[10px] text-brand-muted font-semibold uppercase tracking-wider">
+                    <span className="text-[9px] md:text-[10px] text-brand-muted font-semibold uppercase tracking-wider truncate">
                       {vid.viewsCount || 0} Streams
                     </span>
                   </div>

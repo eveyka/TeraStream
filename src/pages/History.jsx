@@ -47,7 +47,7 @@ const History = () => {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-6 md:px-12 py-10 flex flex-col gap-6 relative">
+    <div className="max-w-5xl mx-auto px-4 md:px-12 py-6 md:py-10 flex flex-col gap-6 relative">
       <div className="absolute top-1/4 left-1/4 w-80 h-80 glow-overlay-pink filter blur-3xl opacity-10"></div>
 
       <div className="flex items-center justify-between">
@@ -84,53 +84,53 @@ const History = () => {
               No watch history found. Parse and play some videos to start logging details.
             </GlassCard>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-6">
               {history.map((item) => {
                 const percent = getProgressPercent(item);
                 return (
                   <GlassCard
                     key={item.id}
                     onClick={() => handlePlay(item.id)}
-                    className="flex flex-col sm:flex-row gap-4 border border-white/5 p-4 group cursor-pointer"
+                    className="flex gap-3 md:gap-4 border border-white/5 p-2.5 md:p-4 group cursor-pointer"
                   >
                     {/* Thumbnail with progress indicator */}
-                    <div className="w-full sm:w-40 aspect-video rounded-xl bg-black/30 overflow-hidden relative border border-white/5 flex-shrink-0">
+                    <div className="w-28 md:w-40 aspect-video rounded-lg md:rounded-xl bg-black/30 overflow-hidden relative border border-white/5 flex-shrink-0">
                       <img
                         src={item.thumbnail || 'https://picsum.photos/300/180'}
                         alt={item.title}
                         className="w-full h-full object-cover"
                       />
                       <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                        <div className="p-2.5 bg-brand-primary rounded-full shadow-lg text-white">
-                          <Play className="fill-white w-4.5 h-4.5 translate-x-0.5" />
+                        <div className="p-2 bg-brand-primary rounded-full shadow-lg text-white">
+                          <Play className="fill-white w-4 h-4 translate-x-0.5" />
                         </div>
                       </div>
                     </div>
-
+ 
                     {/* Meta */}
-                    <div className="flex flex-col justify-between flex-1 py-1 min-w-0">
-                      <div className="flex flex-col gap-1">
-                        <h4 className="text-sm font-bold text-white truncate leading-snug group-hover:text-brand-primary transition-colors">
+                    <div className="flex flex-col justify-between flex-1 py-0.5 min-w-0">
+                      <div className="flex flex-col gap-0.5">
+                        <h4 className="text-xs md:text-sm font-bold text-white truncate leading-snug group-hover:text-brand-primary transition-colors">
                           {item.title}
                         </h4>
-                        <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider">{item.size}</span>
+                        <span className="text-[8px] md:text-[10px] text-brand-muted font-bold uppercase tracking-wider">{item.size}</span>
                       </div>
-
+ 
                       {/* Progress resume bar */}
-                      <div className="flex flex-col gap-2 mt-4 sm:mt-0">
-                        <div className="flex justify-between items-center text-[10px] font-bold">
+                      <div className="flex flex-col gap-1 mt-2 md:mt-0">
+                        <div className="flex justify-between items-center text-[8px] md:text-[10px] font-bold">
                           <span className="text-brand-primary flex items-center gap-1">
-                            <RotateCcw className="w-3 h-3" />
-                            <span>Resume Playback</span>
+                            <RotateCcw className="w-2.5 h-2.5" />
+                            <span>Resume</span>
                           </span>
                           <span className="text-white">{percent}% watched</span>
                         </div>
-                        <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
+                        <div className="w-full h-1 bg-white/5 rounded-full overflow-hidden">
                           <div className="h-full bg-brand-primary" style={{ width: `${percent}%` }}></div>
                         </div>
                       </div>
                     </div>
-
+ 
                   </GlassCard>
                 );
               })}

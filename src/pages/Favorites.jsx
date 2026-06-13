@@ -41,7 +41,7 @@ const Favorites = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-6 md:px-12 py-10 flex flex-col gap-6 relative">
+    <div className="max-w-7xl mx-auto px-4 md:px-12 py-6 md:py-10 flex flex-col gap-6 relative">
       <div className="absolute top-1/4 left-1/4 w-80 h-80 glow-overlay-pink filter blur-3xl opacity-10"></div>
 
       <div className="flex items-center justify-between">
@@ -69,46 +69,46 @@ const Favorites = () => {
               No bookmarked videos found. Click the heart icon on any player to add videos to this list.
             </GlassCard>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6">
               {favorites.map((vid) => (
                 <GlassCard
                   key={vid.id}
                   onClick={() => handlePlay(vid.id)}
-                  className="flex flex-col gap-4 border border-white/5 p-4 group relative"
+                  className="flex flex-col gap-2 md:gap-4 border border-white/5 p-2.5 md:p-4 group relative cursor-pointer"
                 >
                   {/* Remove Button Overlay */}
                   <button
                     onClick={(e) => handleRemove(e, vid.id)}
-                    className="absolute top-6 right-6 z-10 p-2 rounded-xl bg-black/60 border border-white/5 text-brand-muted hover:text-brand-error hover:bg-black/90 transition-all duration-200"
+                    className="absolute top-4 right-4 md:top-6 md:right-6 z-10 p-1.5 md:p-2 rounded-lg md:rounded-xl bg-black/60 border border-white/5 text-brand-muted hover:text-brand-error hover:bg-black/90 transition-all duration-200"
                     title="Remove from favorites"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-3.5 h-3.5 md:w-4 md:h-4" />
                   </button>
 
                   {/* Thumbnail */}
-                  <div className="aspect-video rounded-xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-brand-primary/20">
+                  <div className="aspect-video rounded-lg md:rounded-xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-brand-primary/20">
                     <img
                       src={vid.thumbnail || 'https://picsum.photos/300/180'}
                       alt={vid.title}
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
-                    <div className="absolute top-2 left-2 bg-black/60 px-2 py-0.5 rounded text-[10px] font-bold text-white border border-white/10">
+                    <div className="absolute top-2 left-2 bg-black/60 px-1.5 py-0.5 rounded text-[8px] md:text-[10px] font-bold text-white border border-white/10">
                       {vid.size}
                     </div>
                     {/* Hover play button */}
                     <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      <div className="p-3 bg-brand-primary rounded-full shadow-lg text-white">
-                        <Play className="fill-white w-5 h-5 translate-x-0.5" />
+                      <div className="p-2 md:p-3 bg-brand-primary rounded-full shadow-lg text-white">
+                        <Play className="fill-white w-4.5 h-4.5 md:w-5 md:h-5 translate-x-0.5" />
                       </div>
                     </div>
                   </div>
 
                   {/* Title & Stats */}
-                  <div className="flex flex-col gap-1">
-                    <h4 className="text-sm font-bold text-white truncate group-hover:text-brand-primary transition-colors leading-tight">
+                  <div className="flex flex-col gap-1 min-w-0">
+                    <h4 className="text-xs md:text-sm font-bold text-white truncate group-hover:text-brand-primary transition-colors leading-tight">
                       {vid.title}
                     </h4>
-                    <span className="text-[10px] text-brand-muted font-semibold uppercase tracking-wider">
+                    <span className="text-[9px] md:text-[10px] text-brand-muted font-semibold uppercase tracking-wider truncate">
                       {vid.viewsCount || 0} Streams
                     </span>
                   </div>

@@ -95,7 +95,7 @@ const Playlists = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-6 md:px-12 py-10 flex flex-col gap-6 relative">
+    <div className="max-w-7xl mx-auto px-4 md:px-12 py-6 md:py-10 flex flex-col gap-6 relative">
       <div className="absolute top-1/4 right-1/4 w-80 h-80 glow-overlay-purple filter blur-3xl opacity-10"></div>
 
       <div className="flex items-center justify-between">
@@ -175,18 +175,18 @@ const Playlists = () => {
               No playlists found. Create a new playlist above to begin cataloging.
             </GlassCard>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-6">
               {playlists.map((pl) => (
                 <GlassCard
                   key={pl.id}
                   onClick={() => handleOpenDetail(pl.id)}
-                  className="flex flex-col gap-4 border border-white/5 p-6 group"
+                  className="flex flex-col gap-3 md:gap-4 border border-white/5 p-3 md:p-6 group relative cursor-pointer"
                 >
-                  <div className="flex items-center justify-between border-b border-white/5 pb-3">
-                    <div className="p-2.5 bg-brand-primary/10 border border-brand-primary/20 rounded-xl text-brand-primary">
-                      <Bookmark className="w-5 h-5 fill-brand-primary" />
+                  <div className="flex items-center justify-between border-b border-white/5 pb-2 md:pb-3">
+                    <div className="p-2 md:p-2.5 bg-brand-primary/10 border border-brand-primary/20 rounded-lg md:rounded-xl text-brand-primary">
+                      <Bookmark className="w-4 h-4 md:w-5 md:h-5 fill-brand-primary" />
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1 md:gap-1.5">
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
@@ -194,21 +194,21 @@ const Playlists = () => {
                           setEditName(pl.name);
                           setEditDesc(pl.description);
                         }}
-                        className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-brand-muted hover:text-white transition-colors"
+                        className="p-1.5 md:p-2 rounded-lg bg-white/5 hover:bg-white/10 text-brand-muted hover:text-white transition-colors"
                       >
-                        <Edit2 className="w-4 h-4" />
+                        <Edit2 className="w-3.5 h-3.5 md:w-4 md:h-4" />
                       </button>
                       <button
                         onClick={(e) => handleDelete(e, pl.id)}
-                        className="p-2 rounded-lg bg-brand-error/10 hover:bg-brand-error/25 text-brand-error transition-colors"
+                        className="p-1.5 md:p-2 rounded-lg bg-brand-error/10 hover:bg-brand-error/25 text-brand-error transition-colors"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-3.5 h-3.5 md:w-4 md:h-4" />
                       </button>
                     </div>
                   </div>
 
                   {editId === pl.id ? (
-                    <form onSubmit={(e) => handleUpdate(e, pl.id)} onClick={e => e.stopPropagation()} className="flex flex-col gap-2 mt-2">
+                    <form onSubmit={(e) => handleUpdate(e, pl.id)} onClick={e => e.stopPropagation()} className="flex flex-col gap-2 mt-1 md:mt-2">
                       <input
                         type="text"
                         required
@@ -222,20 +222,20 @@ const Playlists = () => {
                         onChange={(e) => setEditDesc(e.target.value)}
                         className="w-full px-3 py-2 bg-black/40 border border-white/10 rounded-lg text-xs text-white"
                       />
-                      <div className="flex gap-2 mt-2">
+                      <div className="flex gap-2 mt-1 md:mt-2">
                         <button type="submit" className="btn-primary py-1 px-3 text-xs">Save</button>
                         <button type="button" onClick={() => setEditId(null)} className="btn-secondary py-1 px-3 text-xs">Cancel</button>
                       </div>
                     </form>
                   ) : (
-                    <div className="flex flex-col gap-1.5">
-                      <h3 className="text-lg font-bold text-white group-hover:text-brand-primary transition-colors leading-tight">
+                    <div className="flex flex-col gap-1 md:gap-1.5">
+                      <h3 className="text-sm md:text-lg font-bold text-white group-hover:text-brand-primary transition-colors leading-tight truncate">
                         {pl.name}
                       </h3>
-                      <p className="text-xs text-brand-muted line-clamp-2 leading-relaxed">
+                      <p className="text-xs text-brand-muted line-clamp-2 leading-relaxed h-8">
                         {pl.description || 'No description provided.'}
                       </p>
-                      <span className="text-[10px] font-bold text-brand-primary uppercase tracking-wider mt-2">
+                      <span className="text-[9px] md:text-[10px] font-bold text-brand-primary uppercase tracking-wider mt-1 md:mt-2">
                         {pl.videoIds?.length || 0} Videos
                       </span>
                     </div>
@@ -270,8 +270,8 @@ const PlaylistDetail = ({ playlistId, onBack }) => {
   }, [playlistId]);
 
   return (
-    <div className="max-w-4xl mx-auto px-6 py-10 flex flex-col gap-6">
-      <button onClick={onBack} className="text-sm font-semibold text-brand-muted hover:text-white flex items-center gap-1">
+    <div className="max-w-4xl mx-auto px-4 md:px-6 py-6 md:py-10 flex flex-col gap-6">
+      <button onClick={onBack} className="text-xs md:text-sm font-semibold text-brand-muted hover:text-white flex items-center gap-1">
         &larr; Back to Playlists
       </button>
 
@@ -291,22 +291,22 @@ const PlaylistDetail = ({ playlistId, onBack }) => {
               This playlist is currently empty.
             </GlassCard>
           ) : (
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3">
               {playlist.videos?.map((vid) => (
                 <GlassCard
                   key={vid.id}
                   onClick={() => navigate(`/player?id=${vid.id}`)}
-                  className="flex items-center justify-between border border-white/5 p-4"
+                  className="flex items-center justify-between border border-white/5 p-2.5 md:p-4"
                 >
-                  <div className="flex items-center gap-4">
-                    <img src={vid.thumbnail} alt={vid.title} className="w-16 h-12 object-cover rounded bg-black/20" />
+                  <div className="flex items-center gap-3 md:gap-4">
+                    <img src={vid.thumbnail} alt={vid.title} className="w-14 h-10 md:w-16 md:h-12 object-cover rounded bg-black/20" />
                     <div className="flex flex-col">
-                      <h3 className="text-sm font-bold text-white max-w-[200px] sm:max-w-[400px] truncate">{vid.title}</h3>
-                      <span className="text-xs text-brand-muted mt-0.5">{vid.size}</span>
+                      <h3 className="text-xs md:text-sm font-bold text-white max-w-[130px] sm:max-w-[400px] truncate">{vid.title}</h3>
+                      <span className="text-[10px] md:text-xs text-brand-muted mt-0.5">{vid.size}</span>
                     </div>
                   </div>
-                  <div className="p-3 bg-brand-primary/10 border border-brand-primary/20 rounded-full text-brand-primary">
-                    <Play className="fill-brand-primary text-brand-primary w-4.5 h-4.5 translate-x-0.5" />
+                  <div className="p-2 md:p-3 bg-brand-primary/10 border border-brand-primary/20 rounded-full text-brand-primary">
+                    <Play className="fill-brand-primary text-brand-primary w-3.5 h-3.5 md:w-4.5 md:h-4.5 translate-x-0.5" />
                   </div>
                 </GlassCard>
               ))}
