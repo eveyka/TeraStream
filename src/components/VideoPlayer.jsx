@@ -7,7 +7,7 @@ import {
   Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink
 } from 'lucide-react';
 
-const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl }) => {
+const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size }) => {
   const { isLoggedIn, isGuest } = useAuth();
   const videoRef = useRef(null);
   const abortControllerRef = useRef(null);
@@ -45,6 +45,9 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const [showQualityMenu, setShowQualityMenu] = useState(false);
   const [isHlsActive, setIsHlsActive] = useState(false);
 
+  const [streamMode, setStreamMode] = useState(hlsMasterUrl ? 'hls' : 'progressive');
+  const [showPreviewWarning, setShowPreviewWarning] = useState(false);
+
   // Set initial seek if resume progress exists
   useEffect(() => {
     if (videoRef.current && initialProgress > 0) {
@@ -62,9 +65,15 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     }
   }, [src]);
 
+  // Sync stream mode and reset warnings when HLS URL changes
+  useEffect(() => {
+    setStreamMode(hlsMasterUrl ? 'hls' : 'progressive');
+    setShowPreviewWarning(false);
+  }, [hlsMasterUrl]);
+
   // Autoplay video as soon as the source URL loads
   useEffect(() => {
-    if (videoRef.current && currentSrc) {
+    if (videoRef.current && currentSrc && streamMode === 'progressive') {
       const playPromise = videoRef.current.play();
       if (playPromise !== undefined) {
         playPromise
@@ -78,7 +87,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           });
       }
     }
-  }, [currentSrc]);
+  }, [currentSrc, streamMode]);
 
   // Auto-hide controls after 3.5s of playing inactivity (helps on mobile)
   useEffect(() => {
@@ -104,8 +113,12 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     const video = videoRef.current;
     if (!video) return;
 
-    if (!hlsMasterUrl) {
+    if (!hlsMasterUrl || streamMode === 'progressive') {
       setIsHlsActive(false);
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
       return;
     }
 
@@ -166,7 +179,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
             default:
               console.warn("[VideoPlayer] HLS fatal error, falling back to progressive stream...");
               setIsHlsActive(false);
-              setCurrentSrc(src);
+              setStreamMode('progressive');
               hls.destroy();
               hlsRef.current = null;
               break;
@@ -195,9 +208,9 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     } else {
       console.log("[VideoPlayer] HLS not supported. Loading progressive stream...");
       setIsHlsActive(false);
-      setCurrentSrc(src);
+      setStreamMode('progressive');
     }
-  }, [hlsMasterUrl, src]);
+  }, [hlsMasterUrl, src, streamMode]);
 
   const handleQualityChange = (qualityIndex) => {
     if (!hlsRef.current) return;
@@ -283,7 +296,41 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
   const handleLoadedMetadata = () => {
     if (videoRef.current) {
-      setDuration(videoRef.current.duration);
+      const dur = videoRef.current.duration;
+      setDuration(dur);
+      
+      // If HLS duration is <= 35s preview on a large file, show preview warning
+      const isLargeFile = size && (size.includes('MB') || size.includes('GB'));
+      if (isHlsActive && dur > 0 && dur <= 35 && isLargeFile) {
+        setShowPreviewWarning(true);
+      } else {
+        setShowPreviewWarning(false);
+      }
+    }
+  };
+
+  const handleStreamModeChange = (mode) => {
+    if (videoRef.current) {
+      const time = videoRef.current.currentTime;
+      setStreamMode(mode);
+      setShowPreviewWarning(false);
+      
+      // Auto-seek and resume play on next canplay event
+      const onSeekReady = () => {
+        if (videoRef.current) {
+          videoRef.current.currentTime = time;
+          videoRef.current.play().catch(e => console.warn(e));
+          videoRef.current.removeEventListener('canplay', onSeekReady);
+        }
+      };
+      
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.addEventListener('canplay', onSeekReady);
+        }
+      }, 100);
+    } else {
+      setStreamMode(mode);
     }
   };
 
@@ -594,6 +641,22 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           </div>
         )}
 
+        {/* Guest Preview Warning Banner */}
+        {showPreviewWarning && (
+          <div className="absolute top-4 left-4 right-4 bg-amber-500/95 hover:bg-amber-500 text-black font-semibold text-xs py-2.5 px-4 rounded-xl flex items-center justify-between shadow-2xl backdrop-blur-md z-20 transition-all border border-amber-400/30">
+            <div className="flex items-center gap-2">
+              <span className="text-sm">⚠️</span>
+              <span>TeraBox guest preview (30s). Switch to Direct Mode to play full video.</span>
+            </div>
+            <button 
+              onClick={() => handleStreamModeChange('progressive')}
+              className="bg-black text-white font-bold px-3.5 py-1.5 rounded-lg hover:bg-slate-800 transition-colors text-[10px]"
+            >
+              Switch to Direct Mode
+            </button>
+          </div>
+        )}
+
         {/* Video Overlay controls */}
         <div className={`absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/90 via-black/50 to-transparent p-4 flex flex-col gap-3 transition-opacity duration-300 ${
           showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'
@@ -641,8 +704,23 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
             </div>
 
             <div className="flex items-center gap-4 relative">
+              {/* Stream Mode Toggle (Adaptive HLS vs Direct) */}
+              {hlsMasterUrl && (
+                <button
+                  onClick={() => {
+                    const nextMode = streamMode === 'hls' ? 'progressive' : 'hls';
+                    handleStreamModeChange(nextMode);
+                  }}
+                  className="text-white hover:text-brand-primary transition-colors flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/15 px-2.5 py-1 rounded-md"
+                  title={streamMode === 'hls' ? "Switch to Direct Stream (Full File)" : "Switch to Adaptive Stream (HLS)"}
+                >
+                  <Settings className="w-3 h-3 opacity-80" />
+                  <span>{streamMode === 'hls' ? 'Adaptive (HLS)' : 'Direct Stream'}</span>
+                </button>
+              )}
+
               {/* Quality resolution selector */}
-              {hlsQualities.length > 0 && (
+              {isHlsActive && hlsQualities.length > 0 && (
                 <div className="relative">
                   <button 
                     onClick={() => {

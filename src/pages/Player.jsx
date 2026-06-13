@@ -113,6 +113,7 @@ const Player = () => {
             dlink={video.dlink}
             initialProgress={resumeProgress}
             hlsMasterUrl={video.hlsMasterUrl}
+            size={video.size}
           />
 
           {/* Guest Restrictions Info Banner */}
