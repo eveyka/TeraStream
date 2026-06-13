@@ -5,7 +5,7 @@ import GlassCard from '../components/GlassCard';
 import api from '../services/api';
 import { 
   Play, Link2, ShieldAlert, Sparkles, TrendingUp, 
-  History, Compass, Heart
+  History, Compass, Heart, Clipboard, Clock, Download, HardDrive, Send
 } from 'lucide-react';
 
 const Home = () => {
@@ -98,10 +98,8 @@ const Home = () => {
     }
   };
 
-  const handleParse = async (e) => {
-    e.preventDefault();
+  const handleAction = async (type) => {
     if (!url.trim()) return;
-
     setError(null);
     setLoading(true);
 
@@ -110,32 +108,54 @@ const Home = () => {
       if (res.data.status === 'success') {
         const video = res.data.data;
         
-        // Track the video play status to save it in history list asynchronously (non-awaited)
-        api.post('/video/play', { videoId: video.id }).catch(() => {});
-        
-        // Navigate to player page with newly resolved ID, passing the parsed details in state
-        navigate(`/player?id=${video.id}`, { state: { video } });
+        if (isGuest) {
+          const currentCount = parseInt(localStorage.getItem('guest_plays_count') || '0');
+          localStorage.setItem('guest_plays_count', String(currentCount + 1));
+        }
+
+        if (type === 'play') {
+          api.post('/video/play', { videoId: video.id }).catch(() => {});
+          navigate(`/player?id=${video.id}`, { state: { video } });
+        } else {
+          await api.post('/video/download', { videoId: video.id });
+          const downloadUrl = `${video.streamUrl}&download=true`;
+          
+          const linkNode = document.createElement('a');
+          linkNode.href = downloadUrl;
+          linkNode.setAttribute('download', video.title);
+          document.body.appendChild(linkNode);
+          linkNode.click();
+          document.body.removeChild(linkNode);
+        }
       }
     } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Failed to parse TeraBox link. Please check the URL.');
+      setError(err.response?.data?.message || err.message || 'Failed to parse link. Please check the URL.');
     } finally {
       setLoading(false);
     }
   };
 
+  const handlePaste = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      setUrl(text);
+    } catch (err) {
+      console.warn("Failed to read clipboard:", err);
+    }
+  };
+
   const playVideo = (video) => {
-    // Track the video play status asynchronously (no await, so navigation is instant)
     api.post('/video/play', { videoId: video.id }).catch(() => {});
     navigate(`/player?id=${video.id}`, { state: { video } });
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 md:px-12 py-6 md:py-10 flex flex-col gap-6 md:gap-10 relative">
+    <div className="max-w-7xl mx-auto px-4 md:px-12 py-6 md:py-10 flex flex-col gap-6 md:gap-10 relative pb-24">
       <div className="absolute top-20 left-10 w-80 h-80 rounded-full glow-overlay-pink filter blur-3xl opacity-10"></div>
 
       {/* Guest Mode Alert Banner */}
       {isGuest && (
-        <div className="p-4.5 rounded-2xl bg-brand-warning/15 border border-brand-warning/30 text-brand-warning text-sm flex items-center justify-between gap-4">
+        <div className="p-4 rounded-2xl bg-brand-warning/15 border border-brand-warning/30 text-brand-warning text-sm flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <ShieldAlert className="w-5 h-5 flex-shrink-0" />
             <p className="font-semibold leading-relaxed">
@@ -151,56 +171,122 @@ const Home = () => {
         </div>
       )}
 
-      {/* Header welcome banner */}
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl md:text-3xl font-black text-white">
-          Hello, <span className="text-brand-primary">{user?.username || 'Guest'}</span>!
+      {/* Centered header welcome banner */}
+      <div className="text-center flex flex-col items-center gap-3 max-w-2xl mx-auto mt-4">
+        <h1 className="text-3xl md:text-5xl font-black text-white leading-tight">
+          TeraBox Video Player & <span className="text-gradient-pink-purple">Downloader Online</span>
         </h1>
-        <p className="text-sm text-brand-muted">Ready to stream? Paste your public TeraBox share link below.</p>
+        <p className="text-sm text-brand-muted leading-relaxed flex flex-wrap items-center justify-center gap-1.5">
+          <span>Login to enjoy unlimited features and video plays - Free registration available!</span>
+          <span className="inline-flex items-center gap-1 bg-blue-600/20 text-blue-400 border border-blue-500/30 text-[10px] font-bold px-2 py-0.5 rounded-full">
+            <HardDrive className="w-3 h-3" />
+            <span>Cloud Storage</span>
+          </span>
+        </p>
       </div>
 
-      {/* Parser Box */}
-      <GlassCard className="border border-white/10" hover={false}>
-        <form onSubmit={handleParse} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-white uppercase tracking-wider">TeraBox Link URL</label>
-            <div className="relative flex flex-col md:flex-row gap-3">
-              <div className="relative flex-1">
-                <Link2 className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-muted w-5 h-5" />
-                <input
-                  type="text"
-                  required
-                  value={url}
-                  onChange={(e) => setUrl(e.target.value)}
-                  placeholder="Paste shared URL e.g. https://terabox.com/s/1abcdef..."
-                  className="w-full pl-12 pr-4 py-4 bg-black/40 border border-white/10 rounded-xl focus:border-brand-primary focus:outline-none text-sm text-white"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="btn-primary py-4 px-8 text-sm md:w-48 whitespace-nowrap"
-              >
-                {loading ? (
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                ) : (
-                  <>
-                    <Play className="fill-white w-4.5 h-4.5 translate-x-0.5" />
-                    <span>Stream Video</span>
-                  </>
-                )}
-              </button>
-            </div>
+      {/* Parser Box Overhauled */}
+      <div className="w-full max-w-3xl mx-auto bg-brand-card/50 border border-white/5 p-5 md:p-6 rounded-2xl flex flex-col gap-5">
+        <div className="flex flex-col gap-4">
+          {/* Paste Input Container with blue highlight border */}
+          <div className="relative flex items-center border border-blue-500/80 rounded-xl bg-black/50 p-1">
+            <input
+              type="text"
+              required
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="Paste your TeraBox link here..."
+              className="flex-1 bg-transparent px-4 py-3 text-sm text-white focus:outline-none placeholder-brand-muted min-w-0"
+            />
+            <button
+              type="button"
+              onClick={handlePaste}
+              className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 flex-shrink-0 cursor-pointer"
+            >
+              <Clipboard className="w-4 h-4" />
+              <span>PASTE</span>
+            </button>
           </div>
-        </form>
+
+          {/* Action buttons (Play and Download side-by-side) */}
+          <div className="grid grid-cols-2 gap-4">
+            <button
+              onClick={() => handleAction('play')}
+              disabled={loading}
+              className="py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer text-sm"
+            >
+              {loading ? (
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+              ) : (
+                <>
+                  <Play className="fill-white w-4.5 h-4.5 translate-x-0.5" />
+                  <span>Play</span>
+                </>
+              )}
+            </button>
+            <button
+              onClick={() => handleAction('download')}
+              disabled={loading}
+              className="py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer text-sm"
+            >
+              {loading ? (
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+              ) : (
+                <>
+                  <Download className="w-4.5 h-4.5" />
+                  <span>Download</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
 
         {error && (
-          <div className="mt-5 p-4 rounded-xl bg-brand-error/10 border border-brand-error/20 text-brand-error text-sm flex items-center gap-2.5">
+          <div className="p-4 rounded-xl bg-brand-error/10 border border-brand-error/20 text-brand-error text-sm flex items-center gap-2.5">
             <ShieldAlert className="w-5 h-5 flex-shrink-0" />
             <p className="leading-relaxed">{error}</p>
           </div>
         )}
-      </GlassCard>
+      </div>
+
+      {/* Guest Limit Status Bar */}
+      {isGuest && (
+        <div className="max-w-3xl mx-auto w-full p-4 bg-brand-card/30 border border-white/5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 bg-brand-secondary/15 border border-brand-secondary/30 text-brand-secondary rounded-xl">
+              <Clock className="w-5 h-5" />
+            </div>
+            <span className="text-sm text-white font-semibold">
+              Guest Limit: {localStorage.getItem('guest_plays_count') || 0}/5 plays or downloads
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <button 
+              onClick={() => navigate('/login')}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer"
+            >
+              Login for Unlimited
+            </button>
+            <button 
+              onClick={() => navigate('/register')}
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition-colors cursor-pointer"
+            >
+              Free Alternative
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Telegram Support Icon */}
+      <a 
+        href="https://t.me/your_telegram_channel"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="fixed bottom-6 right-6 z-40 p-4 bg-sky-500 hover:bg-sky-600 text-white rounded-full shadow-2xl transition-all duration-300 hover:scale-110 active:scale-95 shadow-sky-500/20"
+        title="Join our Telegram Channel"
+      >
+        <Send className="w-6 h-6 fill-white text-sky-500 -translate-x-0.5 translate-y-0.5 rotate-[15deg]" />
+      </a>
 
       {/* Tabs Horizontal Selector */}
       <div className="flex flex-col gap-4">

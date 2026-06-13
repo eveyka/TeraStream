@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { 
@@ -12,6 +12,7 @@ const Navbar = () => {
   const { theme, toggleTheme } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleLogout = async () => {
     await logout();
@@ -43,34 +44,50 @@ const Navbar = () => {
   }
 
   return (
-    <nav className="sticky top-0 z-50 w-full glass-panel border-b border-white/5 py-4 px-6 md:px-12 flex items-center justify-between transition-all duration-300">
-      {/* Logo */}
-      <Link to={isLoggedIn ? '/home' : '/'} className="flex items-center gap-2 font-extrabold text-2xl tracking-wider text-white">
-        <div className="bg-gradient-to-tr from-brand-primary to-brand-secondary p-1.5 rounded-lg flex items-center justify-center">
-          <Play className="fill-white text-white w-5 h-5" />
-        </div>
-        <span>Tera<span className="text-brand-primary">Stream</span></span>
-      </Link>
+    <nav className="sticky top-0 z-50 w-full glass-panel border-b border-white/5 py-3.5 px-4 md:px-12 flex items-center justify-between transition-all duration-300">
+      
+      {/* Left Menu Icon & Logo */}
+      <div className="flex items-center gap-3">
+        <button 
+          onClick={() => setIsOpen(!isOpen)} 
+          className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-brand-muted hover:text-white transition-colors"
+          title="Toggle Menu"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
 
-      {/* Desktop Links */}
-      <div className="hidden md:flex items-center gap-8">
+        <Link to={isLoggedIn ? '/home' : '/'} className="flex items-center gap-2 font-extrabold text-xl tracking-wider text-white">
+          <div className="bg-gradient-to-tr from-brand-primary to-brand-secondary p-1.5 rounded-lg flex items-center justify-center">
+            <Play className="fill-white text-white w-4 h-4" />
+          </div>
+          <span>Tera<span className="text-brand-primary">Stream</span></span>
+        </Link>
+      </div>
+
+      {/* Desktop Centered Pill Links */}
+      <div className="hidden lg:flex items-center gap-1.5 bg-black/40 border border-white/5 px-2 py-1.5 rounded-full">
         {navLinks.map((link) => {
           const Icon = link.icon;
+          const isActive = location.pathname === link.path;
           return (
             <Link 
               key={link.path} 
               to={link.path} 
-              className="flex items-center gap-1.5 text-sm font-semibold text-brand-muted hover:text-white transition-colors duration-200"
+              className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all duration-200 ${
+                isActive 
+                  ? 'bg-white/10 text-white shadow-md' 
+                  : 'text-brand-muted hover:text-white hover:bg-white/5'
+              }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="w-3.5 h-3.5" />
               <span>{link.label}</span>
             </Link>
           );
         })}
       </div>
 
-      {/* Desktop Controls */}
-      <div className="hidden md:flex items-center gap-6">
+      {/* Desktop Controls (Right) */}
+      <div className="hidden lg:flex items-center gap-6">
         <button 
           onClick={toggleTheme} 
           className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-brand-muted hover:text-white transition-colors duration-200"
@@ -111,25 +128,18 @@ const Navbar = () => {
       </div>
 
       {/* Mobile Actions */}
-      <div className="flex items-center gap-4 md:hidden">
+      <div className="flex items-center gap-3 lg:hidden">
         <button 
           onClick={toggleTheme} 
           className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-brand-muted hover:text-white transition-colors"
         >
           {theme === 'dark' ? <Sun className="w-4.5 h-4.5" /> : <Moon className="w-4.5 h-4.5" />}
         </button>
-
-        <button 
-          onClick={() => setIsOpen(!isOpen)} 
-          className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-brand-muted hover:text-white transition-colors"
-        >
-          {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
       </div>
 
       {/* Mobile Drawer menu */}
       {isOpen && (
-        <div className="absolute top-[73px] left-0 w-full glass-panel border-b border-white/5 py-6 px-8 flex flex-col gap-6 md:hidden z-40 transition-all duration-300">
+        <div className="absolute top-[73px] left-0 w-full glass-panel border-b border-white/5 py-6 px-8 flex flex-col gap-6 lg:hidden z-40 transition-all duration-300">
           <div className="flex flex-col gap-4">
             {navLinks.map((link) => {
               const Icon = link.icon;
