@@ -792,26 +792,27 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           <span className="text-xs text-brand-muted">TeraStream Secure Proxy Playback</span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto">
           {/* Favorites Button */}
           {isLoggedIn && !isGuest && (
             <button
               onClick={toggleFavorite}
-              className={`p-3 rounded-xl border transition-all duration-200 ${
+              className={`p-3 rounded-xl border flex items-center justify-center gap-2 text-sm font-semibold transition-all duration-200 w-full sm:w-auto ${
                 isFavorited 
                   ? 'bg-brand-primary/10 border-brand-primary/30 text-brand-primary hover:bg-brand-primary/20' 
                   : 'bg-white/5 border-white/10 text-brand-muted hover:text-white hover:bg-white/10'
               }`}
               title={isFavorited ? "Remove from Favorites" : "Add to Favorites"}
             >
-              {isFavorited ? <Heart className="w-5 h-5 fill-brand-primary" /> : <Heart className="w-5 h-5" />}
+              {isFavorited ? <Heart className="w-5 h-5 fill-brand-primary text-brand-primary" /> : <Heart className="w-5 h-5" />}
+              <span className="sm:hidden">Favorite</span>
             </button>
           )}
 
           {/* Share Button */}
           <button
             onClick={handleShare}
-            className={`p-3 rounded-xl border flex items-center justify-center gap-2 text-sm font-semibold transition-all duration-200 ${
+            className={`p-3 rounded-xl border flex items-center justify-center gap-2 text-sm font-semibold transition-all duration-200 w-full sm:w-auto ${
               copiedLink 
                 ? 'bg-brand-success/15 border-brand-success/30 text-brand-success' 
                 : 'bg-white/5 border-white/10 text-brand-muted hover:text-white hover:bg-white/10'
@@ -822,13 +823,13 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           </button>
 
           {/* External Media Player Selector dropdown */}
-          <div className="relative">
+          <div className="relative w-full sm:w-auto">
             <button
               onClick={() => {
                 setShowPlayerMenu(!showPlayerMenu);
                 setShowDlMenu(false);
               }}
-              className="p-3 rounded-xl border flex items-center justify-center gap-2 text-sm font-semibold transition-all duration-200 bg-white/5 border-white/10 text-brand-muted hover:text-white hover:bg-white/10"
+              className="p-3 rounded-xl border flex items-center justify-center gap-2 text-sm font-semibold transition-all duration-200 bg-white/5 border-white/10 text-brand-muted hover:text-white hover:bg-white/10 w-full"
               title="Play in External Media Player"
             >
               <ExternalLink className="w-5 h-5" />
@@ -836,7 +837,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
             </button>
 
             {showPlayerMenu && (
-              <div className="absolute bottom-full right-0 mb-2 z-30 bg-slate-900 border border-white/10 rounded-2xl p-2.5 flex flex-col gap-1.5 w-64 backdrop-blur-lg shadow-2xl">
+              <div className="absolute bottom-full left-1/2 -translate-x-1/2 sm:left-auto sm:right-0 sm:translate-x-0 mb-2 z-30 bg-slate-900 border border-white/10 rounded-2xl p-2.5 flex flex-col gap-1.5 w-64 backdrop-blur-lg shadow-2xl">
                 <div className="text-[10px] font-bold text-brand-muted uppercase tracking-wider px-2 py-1">Open in External Player</div>
                 
                 <a
@@ -891,14 +892,14 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           </div>
 
           {/* Download Button with Dropdown Options */}
-          <div className="relative">
+          <div className={`relative w-full sm:w-auto ${isLoggedIn && !isGuest ? 'col-span-1' : 'col-span-2'} sm:col-span-1`}>
             <button
               onClick={() => {
                 setShowDlMenu(!showDlMenu);
                 setShowPlayerMenu(false);
               }}
               disabled={downloading}
-              className="btn-primary py-3 px-5 text-sm font-semibold shadow-brand-primary/10 flex items-center gap-2"
+              className="btn-primary py-3 px-5 text-sm font-semibold shadow-brand-primary/10 flex items-center justify-center gap-2 w-full"
             >
               <Download className="w-5 h-5" />
               <span>{downloading ? 'Downloading...' : 'Download'}</span>
@@ -906,7 +907,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
             {/* Dropdown Menu */}
             {showDlMenu && (
-              <div className="absolute bottom-full right-0 mb-2 z-30 bg-slate-900 border border-white/10 rounded-2xl p-2.5 flex flex-col gap-1.5 w-64 backdrop-blur-lg shadow-2xl">
+              <div className="absolute bottom-full left-1/2 -translate-x-1/2 sm:left-auto sm:right-0 sm:translate-x-0 mb-2 z-30 bg-slate-900 border border-white/10 rounded-2xl p-2.5 flex flex-col gap-1.5 w-64 backdrop-blur-lg shadow-2xl">
                 <div className="text-[10px] font-bold text-brand-muted uppercase tracking-wider px-2 py-1">Select Download Mode</div>
                 
                 <button
