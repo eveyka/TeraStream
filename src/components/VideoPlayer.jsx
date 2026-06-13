@@ -45,7 +45,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const [showQualityMenu, setShowQualityMenu] = useState(false);
   const [isHlsActive, setIsHlsActive] = useState(false);
 
-  const [streamMode, setStreamMode] = useState(hlsMasterUrl ? 'hls' : 'progressive');
+  const [streamMode, setStreamMode] = useState('progressive');
   const [showPreviewWarning, setShowPreviewWarning] = useState(false);
 
   // Set initial seek if resume progress exists
@@ -67,7 +67,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
   // Sync stream mode and reset warnings when HLS URL changes
   useEffect(() => {
-    setStreamMode(hlsMasterUrl ? 'hls' : 'progressive');
+    setStreamMode('progressive');
     setShowPreviewWarning(false);
   }, [hlsMasterUrl]);
 
@@ -704,20 +704,6 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
             </div>
 
             <div className="flex items-center gap-4 relative">
-              {/* Stream Mode Toggle (Adaptive HLS vs Direct) */}
-              {hlsMasterUrl && (
-                <button
-                  onClick={() => {
-                    const nextMode = streamMode === 'hls' ? 'progressive' : 'hls';
-                    handleStreamModeChange(nextMode);
-                  }}
-                  className="text-white hover:text-brand-primary transition-colors flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/15 px-2.5 py-1 rounded-md"
-                  title={streamMode === 'hls' ? "Switch to Direct Stream (Full File)" : "Switch to Adaptive Stream (HLS)"}
-                >
-                  <Settings className="w-3 h-3 opacity-80" />
-                  <span>{streamMode === 'hls' ? 'Adaptive (HLS)' : 'Direct Stream'}</span>
-                </button>
-              )}
 
               {/* Quality resolution selector */}
               {isHlsActive && hlsQualities.length > 0 && (
