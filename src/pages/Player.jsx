@@ -41,21 +41,6 @@ const Player = () => {
     const loadVideoAndHistory = async () => {
       setError(null);
 
-      // Instantly load video if pre-resolved details are present in state (saves an API call)
-      if (stateVideo && stateVideo.id === videoId) {
-        // Use proxy URL as primary for instant bypass and secure Cloudflare Worker speeds
-        setVideo({ 
-          ...stateVideo, 
-          streamUrl: stateVideo.streamUrl || stateVideo.dlink,
-          proxyUrl: stateVideo.dlink || stateVideo.streamUrl
-        });
-        setLoading(false);
-        if (isLoggedIn && !isGuest) {
-          loadHistoryOnly();
-        }
-        return;
-      }
-
       setLoading(true);
       try {
         // Fetch Video details
