@@ -400,17 +400,37 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       // 1. Call download route on backend
       await api.post('/video/download', { videoId });
 
-      // 2. Fetch HEAD to verify range support and get size
-      const sizeRes = await fetch(src, {
-        headers: { Range: 'bytes=0-0' },
-        signal
-      });
+      // 2. Fetch HEAD to verify range support and get size (with retry logic)
+      let sizeRes = null;
+      let sizeAttempts = 3;
+      let sizeDelay = 1000;
+
+      while (sizeAttempts > 0) {
+        try {
+          sizeRes = await fetch(src, {
+            headers: { Range: 'bytes=0-0' },
+            signal
+          });
+          if (sizeRes.ok || sizeRes.status === 206) {
+            break;
+          }
+          throw new Error(`Server status ${sizeRes.status}`);
+        } catch (err) {
+          sizeAttempts--;
+          if (sizeAttempts === 0) {
+            throw new Error(`Size query failed: ${err.message}`);
+          }
+          console.warn(`Parallel download size query failed. Retrying in ${sizeDelay}ms...`, err);
+          await new Promise(resolve => setTimeout(resolve, sizeDelay));
+          sizeDelay *= 2;
+        }
+      }
 
       if (!sizeRes.ok && sizeRes.status !== 206) {
         throw new Error("Parallel download not supported by this server.");
       }
 
-      const contentRange = sizeRes.headers.get('Content-Range');
+      const contentRange = sizeRes.headers.get('Content-Range') || sizeRes.headers.get('content-range');
       if (!contentRange) {
         throw new Error("Connection does not support range requests.");
       }
@@ -454,31 +474,46 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         const startByte = index * chunkSize;
         const endByte = Math.min(totalSize - 1, (index + 1) * chunkSize - 1);
 
-        const res = await fetch(src, {
-          headers: { Range: `bytes=${startByte}-${endByte}` },
-          signal
-        });
+        let attempts = 3;
+        let delay = 1000;
 
-        if (!res.ok && res.status !== 206 && res.status !== 200) {
-          throw new Error(`Thread ${index + 1} connection failed.`);
+        while (attempts > 0) {
+          try {
+            const res = await fetch(src, {
+              headers: { Range: `bytes=${startByte}-${endByte}` },
+              signal
+            });
+
+            if (!res.ok && res.status !== 206 && res.status !== 200) {
+              throw new Error(`Server status ${res.status}`);
+            }
+
+            const reader = res.body.getReader();
+            const chunkBuffer = new Uint8Array(endByte - startByte + 1);
+            let offset = 0;
+
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+
+              chunkBuffer.set(value, offset);
+              offset += value.length;
+              
+              threadProgress[index] = offset;
+              updateProgress();
+            }
+
+            return chunkBuffer;
+          } catch (err) {
+            attempts--;
+            if (attempts === 0) {
+              throw new Error(`Thread ${index + 1} failed: ${err.message}`);
+            }
+            console.warn(`Thread ${index + 1} connection dropped. Retrying in ${delay}ms...`, err);
+            await new Promise(resolve => setTimeout(resolve, delay));
+            delay *= 2;
+          }
         }
-
-        const reader = res.body.getReader();
-        const chunkBuffer = new Uint8Array(endByte - startByte + 1);
-        let offset = 0;
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-
-          chunkBuffer.set(value, offset);
-          offset += value.length;
-          
-          threadProgress[index] = offset;
-          updateProgress();
-        }
-
-        return chunkBuffer;
       };
 
       // Run parallel requests
@@ -540,9 +575,9 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     try {
       await api.post('/video/download', { videoId });
       const linkNode = document.createElement('a');
-      linkNode.href = src;
+      // Append download=true query parameter to trigger Content-Disposition attachment headers on backend proxy
+      linkNode.href = `${src}&download=true`;
       linkNode.setAttribute('download', title);
-      linkNode.setAttribute('target', '_blank');
       document.body.appendChild(linkNode);
       linkNode.click();
       document.body.removeChild(linkNode);
