@@ -329,6 +329,8 @@ const Player = () => {
                   hlsMasterUrl={video.hlsMasterUrl}
                   size={video.size}
                   hideActions={true}
+                  autoPlay={false}
+                  poster={video.thumbnail || 'https://picsum.photos/300/400'}
                 />
                 
                 {/* Quality Badge Overlay */}

@@ -7,7 +7,7 @@ import {
   Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink
 } from 'lucide-react';
 
-const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false }) => {
+const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "" }) => {
   const { isLoggedIn, isGuest } = useAuth();
   const defaultVideoRef = useRef(null);
   const videoRef = externalVideoRef || defaultVideoRef;
@@ -72,23 +72,28 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     setShowPreviewWarning(false);
   }, [hlsMasterUrl]);
 
-  // Autoplay video as soon as the source URL loads
+  // Autoplay video as soon as the source URL loads (if autoPlay prop is true)
   useEffect(() => {
     if (videoRef.current && currentSrc && streamMode === 'progressive') {
-      const playPromise = videoRef.current.play();
-      if (playPromise !== undefined) {
-        playPromise
-          .then(() => {
-            setIsPlaying(true);
-            setVideoLoading(false);
-          })
-          .catch(e => {
-            console.warn("Autoplay was prevented by browser security permissions:", e);
-            setIsPlaying(false);
-          });
+      if (autoPlay) {
+        const playPromise = videoRef.current.play();
+        if (playPromise !== undefined) {
+          playPromise
+            .then(() => {
+              setIsPlaying(true);
+              setVideoLoading(false);
+            })
+            .catch(e => {
+              console.warn("Autoplay was prevented by browser security permissions:", e);
+              setIsPlaying(false);
+              setVideoLoading(false);
+            });
+        }
+      } else {
+        setVideoLoading(false);
       }
     }
-  }, [currentSrc, streamMode]);
+  }, [currentSrc, streamMode, autoPlay]);
 
   // Auto-hide controls after 3.5s of playing inactivity (helps on mobile)
   useEffect(() => {
@@ -153,16 +158,20 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         setVideoLoading(false);
 
         // Autoplay HLS once manifest is ready
-        const playPromise = video.play();
-        if (playPromise !== undefined) {
-          playPromise
-            .then(() => {
-              setIsPlaying(true);
-            })
-            .catch(e => {
-              console.warn("HLS Autoplay prevented:", e);
-              setIsPlaying(false);
-            });
+        if (autoPlay) {
+          const playPromise = video.play();
+          if (playPromise !== undefined) {
+            playPromise
+              .then(() => {
+                setIsPlaying(true);
+              })
+              .catch(e => {
+                console.warn("HLS Autoplay prevented:", e);
+                setIsPlaying(false);
+              });
+          }
+        } else {
+          setIsPlaying(false);
         }
       });
 
@@ -200,12 +209,16 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       video.src = hlsMasterUrl;
       setVideoLoading(false);
 
-      video.play().then(() => {
-        setIsPlaying(true);
-      }).catch(e => {
-        console.warn("Native HLS Autoplay prevented:", e);
+      if (autoPlay) {
+        video.play().then(() => {
+          setIsPlaying(true);
+        }).catch(e => {
+          console.warn("Native HLS Autoplay prevented:", e);
+          setIsPlaying(false);
+        });
+      } else {
         setIsPlaying(false);
-      });
+      }
     } else {
       console.log("[VideoPlayer] HLS not supported. Loading progressive stream...");
       setIsHlsActive(false);
@@ -630,6 +643,8 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           onCanPlay={() => { setVideoLoading(false); setVideoError(null); }}
           onWaiting={() => setVideoLoading(true)}
           onPlaying={() => setVideoLoading(false)}
+          onPlay={() => setIsPlaying(true)}
+          onPause={() => setIsPlaying(false)}
           onError={(e) => {
             const vid = e.target;
             const errCode = vid.error?.code;
@@ -648,7 +663,8 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
             }
           }}
           preload="auto"
-          autoPlay
+          autoPlay={autoPlay}
+          poster={poster}
           playsInline
         />
 
