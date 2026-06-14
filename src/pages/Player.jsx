@@ -280,8 +280,8 @@ const Player = () => {
             </div>
 
             {/* Right Column: Metadata & Actions Panel */}
-            <div className="lg:col-span-5 flex flex-col justify-between gap-6">
-              <div className="flex flex-col gap-4.5">
+            <div className="lg:col-span-5 flex flex-col justify-between gap-6 min-w-0">
+              <div className="flex flex-col gap-4.5 min-w-0">
                 
                 {/* Subtitle */}
                 <span className="text-[10px] font-black text-[#94a3b8] uppercase tracking-wider">
@@ -296,7 +296,7 @@ const Player = () => {
                     <div className="h-5 bg-white/10 rounded-full w-3/4"></div>
                   </div>
                 ) : (
-                  <h1 className="text-lg md:text-xl font-black text-white leading-snug break-words">
+                  <h1 className="text-lg md:text-xl font-black text-white leading-snug break-all">
                     {video?.title || 'Video details loaded'}
                   </h1>
                 )}

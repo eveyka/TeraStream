@@ -469,8 +469,8 @@ const Home = () => {
           </div>
 
           {/* Title and metadata / action buttons */}
-          <div className="flex flex-col gap-3 text-left">
-            <h3 className="text-sm md:text-base font-extrabold text-white leading-snug">
+          <div className="flex flex-col gap-3 text-left min-w-0">
+            <h3 className="text-sm md:text-base font-extrabold text-white leading-snug break-all">
               {video.title}
             </h3>
 

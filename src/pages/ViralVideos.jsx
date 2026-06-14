@@ -357,7 +357,7 @@ const ViralVideos = () => {
 
                 {/* Info and Buttons below */}
                 <div className="flex flex-col gap-1 px-1 min-w-0">
-                  <h4 className="text-[11px] font-extrabold text-white line-clamp-2 leading-snug group-hover:text-[#2563eb] transition-colors">
+                  <h4 className="text-[11px] font-extrabold text-white line-clamp-2 break-all leading-snug group-hover:text-[#2563eb] transition-colors">
                     👑 {video.title}
                   </h4>
                   {video.parsedAt && (
