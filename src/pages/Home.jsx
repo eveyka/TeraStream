@@ -161,6 +161,7 @@ const Home = () => {
         }, { replace: true });
       }, 100);
       return () => clearTimeout(timer);
+    }
   }, [video, autoplay, setSearchParams]);
 
   // Monitor scroll behavior to toggle the floating mini player when the main player goes out of screen
