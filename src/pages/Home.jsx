@@ -195,8 +195,18 @@ const Home = () => {
       if (res.data.status === 'success') {
         const video = res.data.data;
         
-        // Track the video play status asynchronously
-        api.post('/video/play', { videoId: video.id }).catch(() => {});
+        // Track the video play status asynchronously only when playing
+        if (actionType === 'play') {
+          api.post('/video/play', { 
+            videoId: video.id,
+            title: video.title,
+            size: video.size,
+            rawUrl: video.rawUrl,
+            shortUrl: video.shortUrl,
+            fs_id: video.fs_id,
+            thumbnail: video.thumbnail
+          }).catch(() => {});
+        }
         
         if (actionType === 'play') {
           setVideo({

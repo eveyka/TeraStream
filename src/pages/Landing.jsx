@@ -35,8 +35,18 @@ const Landing = () => {
       if (res.data.status === 'success') {
         const video = res.data.data;
         
-        // Track the video play status
-        api.post('/video/play', { videoId: video.id }).catch(() => {});
+        // Track the video play status only when playing
+        if (actionType === 'play') {
+          api.post('/video/play', { 
+            videoId: video.id,
+            title: video.title,
+            size: video.size,
+            rawUrl: video.rawUrl,
+            shortUrl: video.shortUrl,
+            fs_id: video.fs_id,
+            thumbnail: video.thumbnail
+          }).catch(() => {});
+        }
         
         if (actionType === 'play') {
           navigate(`/home?id=${video.id}&autoplay=true`);
