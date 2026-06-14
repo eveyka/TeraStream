@@ -138,13 +138,20 @@ const Home = () => {
   }, [videoId, user, isGuest]);
 
   useEffect(() => {
-    if (video) {
+    if (video && autoplay) {
       const timer = setTimeout(() => {
         playerCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        
+        // Remove autoplay parameter from URL search parameters to prevent scrolling on page refresh/state updates
+        setSearchParams(prev => {
+          const params = new URLSearchParams(prev);
+          params.delete('autoplay');
+          return params;
+        }, { replace: true });
       }, 100);
       return () => clearTimeout(timer);
     }
-  }, [video]);
+  }, [video, autoplay, setSearchParams]);
 
   const handleToggleFavoriteActive = async () => {
     if (!user || isGuest) {
@@ -197,7 +204,7 @@ const Home = () => {
             streamUrl: video.streamUrl || video.dlink,
             proxyUrl: video.dlink || video.streamUrl
           });
-          setSearchParams({ id: video.id });
+          setSearchParams({ id: video.id, autoplay: 'true' });
         } else {
           const dlink = video.dlink || video.streamUrl;
           if (dlink) {
@@ -216,7 +223,7 @@ const Home = () => {
   };
 
   const playVideo = (videoId) => {
-    setSearchParams({ id: videoId });
+    setSearchParams({ id: videoId, autoplay: 'true' });
   };
 
   const handlePasteFromClipboard = async () => {
