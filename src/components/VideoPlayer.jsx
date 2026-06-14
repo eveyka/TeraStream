@@ -7,9 +7,10 @@ import {
   Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink
 } from 'lucide-react';
 
-const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size }) => {
+const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false }) => {
   const { isLoggedIn, isGuest } = useAuth();
-  const videoRef = useRef(null);
+  const defaultVideoRef = useRef(null);
+  const videoRef = externalVideoRef || defaultVideoRef;
   const abortControllerRef = useRef(null);
   
   const [isPlaying, setIsPlaying] = useState(false);
@@ -821,7 +822,8 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       </div>
 
       {/* Under-player Actions Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 glass-panel rounded-2xl border border-white/5">
+      {!hideActions && (
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 glass-panel rounded-2xl border border-white/5">
         <div className="flex flex-col">
           <h2 className="text-lg font-bold text-white line-clamp-1">{title || 'Resolving video file...'}</h2>
           <span className="text-xs text-brand-muted">TeraStream Secure Proxy Playback</span>
@@ -968,6 +970,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           </div>
         </div>
       </div>
+      )}
 
       {/* Parallel Download Overlay Modal */}
       {isParallelActive && (
