@@ -39,6 +39,10 @@ const Home = () => {
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [historyLimit, setHistoryLimit] = useState(4); // local pagination
 
+  const [posts, setPosts] = useState([]);
+  const [loadingPosts, setLoadingPosts] = useState(false);
+  const [selectedPost, setSelectedPost] = useState(null);
+
   const fetchFavorites = async () => {
     if (!user || isGuest) return;
     setLoadingFavorites(true);
@@ -63,9 +67,23 @@ const Home = () => {
     setLoadingHistory(false);
   };
 
+  const fetchPosts = async () => {
+    setLoadingPosts(true);
+    try {
+      const res = await api.get('/notifications');
+      if (res.data.status === 'success') {
+        setPosts(res.data.data || []);
+      }
+    } catch (err) {
+      console.error('Failed to fetch announcements:', err.message);
+    }
+    setLoadingPosts(false);
+  };
+
   useEffect(() => {
     fetchFavorites();
     fetchHistory();
+    fetchPosts();
   }, [user, isGuest]);
 
   useEffect(() => {
@@ -273,32 +291,6 @@ const Home = () => {
     return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) + ' • ' + date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   };
 
-  const latestPosts = [
-    {
-      id: 'post_1',
-      title: 'iTeraPlay Official Website Notice',
-      date: 'Jun 10, 2026',
-      image: 'https://picsum.photos/400/220?seed=official'
-    },
-    {
-      id: 'post_2',
-      title: 'TeraBox Storage Full? How to get more space',
-      date: 'Jun 08, 2026',
-      image: 'https://picsum.photos/400/220?seed=storage'
-    },
-    {
-      id: 'post_3',
-      title: 'Best TeraBox Alternatives for Free Cloud Storage',
-      date: 'Jun 05, 2026',
-      image: 'https://picsum.photos/400/220?seed=alt'
-    },
-    {
-      id: 'post_4',
-      title: 'How to Stream TeraBox Videos without App Limits',
-      date: 'Jun 02, 2026',
-      image: 'https://picsum.photos/400/220?seed=limits'
-    }
-  ];
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 md:py-12 flex flex-col gap-6 md:gap-8 relative">
@@ -712,23 +704,87 @@ const Home = () => {
           <div className="flex items-center gap-2 border-l-3 border-[#2563eb] pl-2.5">
             <h3 className="text-sm font-black text-white uppercase tracking-wider">Latest Posts</h3>
           </div>
-          <span className="text-xs font-bold text-[#2563eb] hover:underline cursor-pointer select-none">View All &gt;</span>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {latestPosts.map((post) => (
-            <div key={post.id} className="flex flex-col gap-2 p-2.5 bg-[#16181d] border border-white/5 rounded-2xl hover:border-zinc-700 transition-all select-none">
-              <div className="aspect-video rounded-xl bg-black/30 overflow-hidden relative border border-white/5">
-                <img src={post.image} alt={post.title} className="w-full h-full object-cover" />
-              </div>
-              <h4 className="text-[11px] font-extrabold text-white leading-snug line-clamp-2 mt-1 px-1">
-                {post.title}
-              </h4>
-              <span className="text-[9px] text-[#94a3b8] font-bold px-1">{post.date}</span>
-            </div>
-          ))}
-        </div>
+        {loadingPosts ? (
+          <div className="text-center py-6 text-brand-muted text-xs font-semibold">Loading latest announcements...</div>
+        ) : posts.length === 0 ? (
+          <div className="text-center py-6 text-brand-muted text-xs font-semibold border border-white/5 bg-[#16181d] rounded-2xl">
+            No announcements found.
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {posts.slice(0, 4).map((post) => {
+              const seed = encodeURIComponent(post.title || post.id || 'announcement');
+              const image = post.image || `https://picsum.photos/400/220?seed=${seed}`;
+              const dateStr = post.createdAt ? formatDateWithTime(post.createdAt).split(' • ')[0] : '';
+              return (
+                <div 
+                  key={post.id} 
+                  onClick={() => setSelectedPost(post)}
+                  className="flex flex-col gap-2 p-2.5 bg-[#16181d] border border-white/5 rounded-2xl hover:border-zinc-700 transition-all cursor-pointer select-none"
+                >
+                  <div className="aspect-video rounded-xl bg-black/30 overflow-hidden relative border border-white/5">
+                    <img src={image} alt={post.title} className="w-full h-full object-cover" />
+                  </div>
+                  <h4 className="text-[11px] font-extrabold text-white leading-snug line-clamp-2 mt-1 px-1 text-left">
+                    {post.title}
+                  </h4>
+                  <span className="text-[9px] text-[#94a3b8] font-bold px-1 text-left">{dateStr}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
+
+      {/* Announcement Detail Modal */}
+      {selectedPost && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
+          <div className="absolute inset-0" onClick={() => setSelectedPost(null)}></div>
+          <GlassCard className="border border-white/10 bg-[#16181d] p-6 rounded-3xl max-w-lg w-full flex flex-col gap-4 relative z-10" hover={false}>
+            {/* Close Button */}
+            <button 
+              onClick={() => setSelectedPost(null)}
+              className="absolute top-4 right-4 p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-[#94a3b8] hover:text-white cursor-pointer"
+              aria-label="Close modal"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex flex-col gap-1 text-left">
+              <span className={`text-[8px] font-black uppercase tracking-wider px-2 py-0.5 rounded w-fit ${
+                selectedPost.type === 'alert' ? 'bg-red-500/10 text-[#ef4444] border border-red-500/20' :
+                selectedPost.type === 'news' ? 'bg-emerald-500/10 text-[#10b981] border border-emerald-500/20' :
+                'bg-blue-500/10 text-[#3b82f6] border border-blue-500/20'
+              }`}>
+                {selectedPost.type || 'Announcement'}
+              </span>
+              
+              <h3 className="text-base font-extrabold text-white mt-2 leading-snug break-all">
+                {selectedPost.title}
+              </h3>
+              
+              <span className="text-[9px] text-[#94a3b8] font-bold mt-1">
+                {selectedPost.createdAt ? formatDateWithTime(selectedPost.createdAt) : ''}
+              </span>
+            </div>
+
+            <hr className="border-white/5" />
+
+            <div className="text-xs text-[#94a3b8] font-semibold leading-relaxed text-left max-h-60 overflow-y-auto pr-1 whitespace-pre-wrap">
+              {selectedPost.message}
+            </div>
+
+            <button 
+              onClick={() => setSelectedPost(null)}
+              className="btn-primary py-2.5 px-6 text-xs font-black uppercase tracking-wider mt-2 cursor-pointer w-full"
+            >
+              Close
+            </button>
+          </GlassCard>
+        </div>
+      )}
 
     </div>
   );
