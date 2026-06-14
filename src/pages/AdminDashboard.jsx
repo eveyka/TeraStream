@@ -478,6 +478,22 @@ const AdminDashboard = () => {
                             </div>
                           </div>
 
+                          {/* Stats Grid */}
+                          <div className="grid grid-cols-3 gap-2 p-2.5 bg-black/25 border border-white/5 rounded-xl text-center text-[9px] font-bold">
+                            <div className="flex flex-col">
+                              <span className="text-[#94a3b8] uppercase tracking-wider">Requests</span>
+                              <span className="text-white text-xs font-black mt-0.5">{cookie.requestCount || 0}</span>
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="text-brand-success uppercase tracking-wider">Success</span>
+                              <span className="text-white text-xs font-black mt-0.5">{cookie.successCount || 0}</span>
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="text-brand-error uppercase tracking-wider">Failed</span>
+                              <span className="text-white text-xs font-black mt-0.5">{cookie.unsuccessCount || 0}</span>
+                            </div>
+                          </div>
+
                           <div className="flex items-center justify-end gap-2 border-t border-white/5 pt-2 mt-1">
                             <button
                               type="button"
@@ -532,6 +548,22 @@ const AdminDashboard = () => {
                               <span className="text-[9px] bg-brand-error/10 border border-brand-error/20 text-brand-error px-1.5 py-0.5 rounded font-bold uppercase">
                                 Expired
                               </span>
+                            </div>
+                          </div>
+
+                          {/* Stats Grid */}
+                          <div className="grid grid-cols-3 gap-2 p-2.5 bg-black/45 border border-white/5 rounded-xl text-center text-[9px] font-bold">
+                            <div className="flex flex-col">
+                              <span className="text-[#94a3b8] uppercase tracking-wider">Requests</span>
+                              <span className="text-white text-xs font-black mt-0.5">{cookie.requestCount || 0}</span>
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="text-brand-success uppercase tracking-wider">Success</span>
+                              <span className="text-white text-xs font-black mt-0.5">{cookie.successCount || 0}</span>
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="text-brand-error uppercase tracking-wider">Failed</span>
+                              <span className="text-white text-xs font-black mt-0.5">{cookie.unsuccessCount || 0}</span>
                             </div>
                           </div>
 
