@@ -71,6 +71,20 @@ const Player = () => {
     const loadVideoAndHistory = async () => {
       setError(null);
 
+      // Instant Play: Use pre-resolved streamUrl if passed from HomeView/HistoryView
+      if (stateVideo && stateVideo.id === videoId && (stateVideo.streamUrl || stateVideo.dlink)) {
+        setVideo({
+          ...stateVideo,
+          streamUrl: stateVideo.streamUrl || stateVideo.dlink,
+          proxyUrl: stateVideo.dlink || stateVideo.streamUrl
+        });
+        setLoading(false);
+        if (isLoggedIn && !isGuest) {
+          loadHistoryOnly();
+        }
+        return;
+      }
+
       setLoading(true);
       try {
         // Fetch Video details
