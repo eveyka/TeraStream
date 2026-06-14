@@ -23,17 +23,25 @@ const AdminDashboard = () => {
   const [broadcastSuccess, setBroadcastSuccess] = useState(false);
 
   // Cookie Manager States
-  const [cookieStatus, setCookieStatus] = useState(null);
-  const [newCookie, setNewCookie] = useState('');
-  const [showCookie, setShowCookie] = useState(false);
+  const [cookies, setCookies] = useState([]);
+  const [loadingCookies, setLoadingCookies] = useState(false);
+  const [newCookieName, setNewCookieName] = useState('');
+  const [newCookieValue, setNewCookieValue] = useState('');
+  const [editingCookieId, setEditingCookieId] = useState(null);
+  const [editingValue, setEditingValue] = useState('');
   const [cookieSaving, setCookieSaving] = useState(false);
   const [cookieMsg, setCookieMsg] = useState(null);
 
-  // Multiple Cookies Lists
-  const [premiumCookies, setPremiumCookies] = useState([]);
-  const [normalCookies, setNormalCookies] = useState([]);
-  const [newPremiumCookie, setNewPremiumCookie] = useState('');
-  const [newNormalCookie, setNewNormalCookie] = useState('');
+  const fetchCookies = async () => {
+    setLoadingCookies(true);
+    try {
+      const res = await api.get('/admin/cookies');
+      if (res.data.status === 'success') {
+        setCookies(res.data.data || []);
+      }
+    } catch (_) {}
+    setLoadingCookies(false);
+  };
 
   useEffect(() => {
     const fetchAdminStats = async () => {
@@ -49,18 +57,8 @@ const AdminDashboard = () => {
         setLoading(false);
       }
     };
-    const fetchCookieStatus = async () => {
-      try {
-        const res = await api.get('/admin/system/cookie');
-        if (res.data.status === 'success') {
-          setCookieStatus(res.data.data);
-          setPremiumCookies(res.data.data.premiumCookies || []);
-          setNormalCookies(res.data.data.normalCookies || []);
-        }
-      } catch (_) {}
-    };
     fetchAdminStats();
-    fetchCookieStatus();
+    fetchCookies();
   }, []);
 
   const handleBroadcast = async (e) => {
@@ -85,21 +83,56 @@ const AdminDashboard = () => {
     setBroadcastLoading(false);
   };
 
-  const handleCookieUpdate = async (e) => {
+  const handleAddCookie = async (e) => {
     e.preventDefault();
-    if (!newCookie.trim()) return;
+    if (!newCookieName.trim() || !newCookieValue.trim()) return;
     setCookieSaving(true);
     setCookieMsg(null);
     try {
-      const res = await api.put('/admin/system/cookie', { ndusCookie: newCookie.trim() });
+      const res = await api.post('/admin/cookies', {
+        name: newCookieName.trim(),
+        value: newCookieValue.trim()
+      });
       if (res.data.status === 'success') {
-        setCookieMsg({ type: 'success', text: 'Fallback system cookie updated successfully!' });
-        setNewCookie('');
-        // Refresh status
-        const statusRes = await api.get('/admin/system/cookie');
-        if (statusRes.data.status === 'success') {
-          setCookieStatus(statusRes.data.data);
-        }
+        setCookieMsg({ type: 'success', text: 'Cookie added successfully!' });
+        setNewCookieName('');
+        setNewCookieValue('');
+        fetchCookies();
+      }
+    } catch (err) {
+      setCookieMsg({ type: 'error', text: err.response?.data?.message || 'Failed to add cookie.' });
+    } finally {
+      setCookieSaving(false);
+    }
+  };
+
+  const handleDeleteCookie = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this cookie?')) return;
+    setCookieMsg(null);
+    try {
+      const res = await api.delete(`/admin/cookies/${id}`);
+      if (res.data.status === 'success') {
+        setCookieMsg({ type: 'success', text: 'Cookie deleted successfully!' });
+        fetchCookies();
+      }
+    } catch (err) {
+      setCookieMsg({ type: 'error', text: 'Failed to delete cookie.' });
+    }
+  };
+
+  const handleUpdateCookieValue = async (id, newValue) => {
+    if (!newValue.trim()) return;
+    setCookieSaving(true);
+    setCookieMsg(null);
+    try {
+      const res = await api.put(`/admin/cookies/${id}`, {
+        value: newValue.trim()
+      });
+      if (res.data.status === 'success') {
+        setCookieMsg({ type: 'success', text: 'Cookie updated and reactivated successfully!' });
+        setEditingCookieId(null);
+        setEditingValue('');
+        fetchCookies();
       }
     } catch (err) {
       setCookieMsg({ type: 'error', text: err.response?.data?.message || 'Failed to update cookie.' });
@@ -108,60 +141,19 @@ const AdminDashboard = () => {
     }
   };
 
-  const addPremiumCookie = () => {
-    if (!newPremiumCookie.trim()) return;
-    if (premiumCookies.includes(newPremiumCookie.trim())) {
-      setCookieMsg({ type: 'error', text: 'This premium cookie is already in the list.' });
-      return;
-    }
-    setPremiumCookies([...premiumCookies, newPremiumCookie.trim()]);
-    setNewPremiumCookie('');
-    setCookieMsg(null);
-  };
-
-  const removePremiumCookie = (index) => {
-    setPremiumCookies(premiumCookies.filter((_, i) => i !== index));
-    setCookieMsg(null);
-  };
-
-  const addNormalCookie = () => {
-    if (!newNormalCookie.trim()) return;
-    if (normalCookies.includes(newNormalCookie.trim())) {
-      setCookieMsg({ type: 'error', text: 'This normal cookie is already in the list.' });
-      return;
-    }
-    setNormalCookies([...normalCookies, newNormalCookie.trim()]);
-    setNewNormalCookie('');
-    setCookieMsg(null);
-  };
-
-  const removeNormalCookie = (index) => {
-    setNormalCookies(normalCookies.filter((_, i) => i !== index));
-    setCookieMsg(null);
-  };
-
-  const saveCookieLists = async () => {
-    setCookieSaving(true);
+  const handleToggleStatus = async (id, currentStatus) => {
+    const newStatus = currentStatus === 'active' ? 'expired' : 'active';
     setCookieMsg(null);
     try {
-      const res = await api.put('/admin/system/cookie', {
-        premiumCookies,
-        normalCookies
+      const res = await api.put(`/admin/cookies/${id}`, {
+        status: newStatus
       });
       if (res.data.status === 'success') {
-        setCookieMsg({ type: 'success', text: 'Premium and Normal cookie lists updated and saved to system config!' });
-        // Refresh status
-        const statusRes = await api.get('/admin/system/cookie');
-        if (statusRes.data.status === 'success') {
-          setCookieStatus(statusRes.data.data);
-          setPremiumCookies(statusRes.data.data.premiumCookies || []);
-          setNormalCookies(statusRes.data.data.normalCookies || []);
-        }
+        setCookieMsg({ type: 'success', text: `Cookie status marked as ${newStatus}!` });
+        fetchCookies();
       }
     } catch (err) {
-      setCookieMsg({ type: 'error', text: err.response?.data?.message || 'Failed to update cookie lists.' });
-    } finally {
-      setCookieSaving(false);
+      setCookieMsg({ type: 'error', text: 'Failed to toggle status.' });
     }
   };
 
@@ -387,195 +379,219 @@ const AdminDashboard = () => {
                 <Cookie className="w-5 h-5 text-brand-warning" />
                 <div>
                   <h3 className="text-sm font-bold text-white uppercase tracking-wider">TeraBox Cookie Manager</h3>
-                  <p className="text-xs text-brand-muted mt-0.5">Update the system ndus cookie live — no redeployment required</p>
+                  <p className="text-xs text-brand-muted mt-0.5">Manage live cookie rotation pools and auto-expired accounts</p>
                 </div>
               </div>
-              {/* Current cookie status badge */}
-              {cookieStatus && (
-                <div className={`flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg border ${
-                  cookieStatus.hasSystemCookie
-                    ? 'bg-brand-success/10 border-brand-success/20 text-brand-success'
-                    : 'bg-brand-error/10 border-brand-error/20 text-brand-error'
-                }`}>
-                  <div className={`w-2 h-2 rounded-full ${cookieStatus.hasSystemCookie ? 'bg-brand-success animate-pulse' : 'bg-brand-error'}`} />
-                  <span>{cookieStatus.hasSystemCookie ? `Active: ${cookieStatus.cookiePreview}` : 'No Cookie Set'}</span>
-                </div>
-              )}
+              
+              {/* Pool Status Badge */}
+              <div className="flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg border bg-brand-primary/10 border-brand-primary/20 text-brand-primary">
+                <Activity className="w-4 h-4 text-brand-primary animate-pulse" />
+                <span>Pool: {cookies.filter(c => c.status === 'active').length} Active</span>
+              </div>
             </div>
 
             {cookieMsg && (
-              <div className={`mb-4 p-3.5 rounded-xl text-xs font-semibold border ${
+              <div className={`mb-5 p-3.5 rounded-xl text-xs font-semibold border ${
                 cookieMsg.type === 'success'
-                  ? 'bg-brand-success/10 border-brand-success/20 text-brand-success'
-                  : 'bg-brand-error/10 border-brand-error/20 text-brand-error'
+                  ? 'bg-brand-success/15 border-brand-success/30 text-brand-success'
+                  : 'bg-brand-error/15 border-brand-error/30 text-brand-error'
               }`}>
                 {cookieMsg.text}
               </div>
             )}
 
-            {/* Fallback System Cookie Form */}
-            <form onSubmit={handleCookieUpdate} className="flex flex-col gap-4 border-b border-white/5 pb-6 mb-6">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold text-white uppercase tracking-wider">
-                  Fallback System Cookie (ndus)
-                </label>
-                <div className="relative flex items-center">
-                  <input
-                    type={showCookie ? 'text' : 'password'}
-                    value={newCookie}
-                    onChange={(e) => setNewCookie(e.target.value)}
-                    placeholder="Paste fallback TeraBox ndus cookie here..."
-                    className="w-full pl-4 pr-12 py-3 bg-black/40 border border-white/10 rounded-xl text-xs text-white font-mono focus:outline-none focus:border-brand-warning/50 transition-colors"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowCookie(!showCookie)}
-                    className="absolute right-3 p-1.5 text-brand-muted hover:text-white transition-colors"
-                  >
-                    {showCookie ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-                <p className="text-[10px] text-brand-muted">
-                  Used as default fallback if premium or normal cookie lists are empty.
-                </p>
+            {/* Add New Cookie Form */}
+            <form onSubmit={handleAddCookie} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end border-b border-white/5 pb-6 mb-6">
+              <div className="md:col-span-4 flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold text-white uppercase tracking-wider">Account/Cookie Name</label>
+                <input
+                  type="text"
+                  required
+                  value={newCookieName}
+                  onChange={(e) => setNewCookieName(e.target.value)}
+                  placeholder="e.g. TeraBox Pro 1"
+                  className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-brand-warning/50 transition-colors"
+                />
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="md:col-span-6 flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold text-white uppercase tracking-wider">Cookie Value (ndus)</label>
+                <input
+                  type="password"
+                  required
+                  value={newCookieValue}
+                  onChange={(e) => setNewCookieValue(e.target.value)}
+                  placeholder="Paste ndus cookie value..."
+                  className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white font-mono focus:outline-none focus:border-brand-warning/50 transition-colors"
+                />
+              </div>
+
+              <div className="md:col-span-2">
                 <button
                   type="submit"
-                  disabled={cookieSaving || !newCookie.trim()}
-                  className="bg-brand-warning/20 hover:bg-brand-warning/35 border border-brand-warning/30 text-brand-warning py-2.5 px-6 rounded-xl text-xs font-black flex items-center gap-2 transition-all duration-200"
+                  disabled={cookieSaving}
+                  className="w-full bg-brand-warning hover:bg-brand-warning/85 border border-brand-warning/30 text-black py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all duration-200"
                 >
-                  {cookieSaving
-                    ? <><RefreshCw className="w-4 h-4 animate-spin" /> Updating...</>
-                    : <><Cookie className="w-4 h-4" /> Update Fallback Cookie</>
-                  }
+                  {cookieSaving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Cookie className="w-4 h-4" />}
+                  <span>Add Cookie</span>
                 </button>
-                {cookieStatus?.source && (
-                  <span className="text-[10px] text-brand-muted font-semibold">
-                    Source: {cookieStatus.source}
-                  </span>
-                )}
               </div>
             </form>
 
-            {/* Premium vs Normal Multi-Cookie Manager */}
-            <div className="flex flex-col gap-6">
-              <div>
-                <h4 className="text-xs font-extrabold text-white uppercase tracking-wider mb-1">Multi-Cookie Rotation Pool</h4>
-                <p className="text-[10px] text-brand-muted">Configure distinct premium and normal cookie pools. System will rotate requests randomly within the corresponding list to avoid verification challenges.</p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Premium Cookies Pool */}
-                <div className="flex flex-col gap-3 p-4 rounded-xl border border-purple-500/10 bg-purple-500/5">
-                  <div className="flex items-center justify-between border-b border-purple-500/10 pb-2">
-                    <span className="text-xs font-bold text-purple-300">Premium Cookies ({premiumCookies.length})</span>
-                    <span className="text-[9px] text-purple-400 font-semibold uppercase tracking-wider">Used for registered users</span>
-                  </div>
+            {/* Active & Expired Pool Lists */}
+            {loadingCookies ? (
+              <div className="text-center py-10 text-brand-muted text-xs">Loading cookies pool...</div>
+            ) : (
+              <div className="flex flex-col gap-8">
+                
+                {/* Active Pool */}
+                <div className="flex flex-col gap-3">
+                  <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-brand-success animate-ping"></span>
+                    <span>Active Rotation Pool ({cookies.filter(c => c.status === 'active').length})</span>
+                  </h4>
                   
-                  <div className="flex gap-2">
-                    <input
-                      type="password"
-                      value={newPremiumCookie}
-                      onChange={(e) => setNewPremiumCookie(e.target.value)}
-                      placeholder="Add premium cookie..."
-                      className="flex-1 px-3 py-2 bg-black/40 border border-white/10 rounded-lg text-xs text-white font-mono focus:outline-none focus:border-purple-500/40"
-                    />
-                    <button
-                      type="button"
-                      onClick={addPremiumCookie}
-                      className="bg-purple-600 hover:bg-purple-500 text-white px-3 py-2 rounded-lg text-xs font-bold transition-colors"
-                    >
-                      Add
-                    </button>
-                  </div>
-
-                  <div className="flex flex-col gap-2 max-h-48 overflow-y-auto mt-2 pr-1">
-                    {premiumCookies.length === 0 ? (
-                      <span className="text-[10px] text-brand-muted italic text-center py-4">No premium cookies added. Fallbacks will apply.</span>
-                    ) : (
-                      premiumCookies.map((c, i) => (
-                        <div key={i} className="flex items-center justify-between gap-2 p-2 bg-black/30 border border-white/5 rounded-lg animate-fadeIn">
-                          <span className="text-[10px] text-purple-200 font-mono select-all truncate max-w-[180px]">
-                            {c.length > 20 ? `${c.substring(0, 8)}...${c.slice(-8)}` : c}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => removePremiumCookie(i)}
-                            className="text-[9px] text-brand-error hover:underline font-bold px-2 py-0.5 rounded bg-brand-error/10 hover:bg-brand-error/20 transition-all"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-
-                {/* Normal Cookies Pool */}
-                <div className="flex flex-col gap-3 p-4 rounded-xl border border-blue-500/10 bg-blue-500/5">
-                  <div className="flex items-center justify-between border-b border-blue-500/10 pb-2">
-                    <span className="text-xs font-bold text-blue-300">Normal Cookies ({normalCookies.length})</span>
-                    <span className="text-[9px] text-blue-400 font-semibold uppercase tracking-wider">Used for guest/anonymous</span>
-                  </div>
-
-                  <div className="flex gap-2">
-                    <input
-                      type="password"
-                      value={newNormalCookie}
-                      onChange={(e) => setNewNormalCookie(e.target.value)}
-                      placeholder="Add normal cookie..."
-                      className="flex-1 px-3 py-2 bg-black/40 border border-white/10 rounded-lg text-xs text-white font-mono focus:outline-none focus:border-blue-500/40"
-                    />
-                    <button
-                      type="button"
-                      onClick={addNormalCookie}
-                      className="bg-blue-600 hover:bg-blue-500 text-white px-3 py-2 rounded-lg text-xs font-bold transition-colors"
-                    >
-                      Add
-                    </button>
-                  </div>
-
-                  <div className="flex flex-col gap-2 max-h-48 overflow-y-auto mt-2 pr-1">
-                    {normalCookies.length === 0 ? (
-                      <span className="text-[10px] text-brand-muted italic text-center py-4">No normal cookies added. Fallbacks will apply.</span>
-                    ) : (
-                      normalCookies.map((c, i) => (
-                        <div key={i} className="flex items-center justify-between gap-2 p-2 bg-black/30 border border-white/5 rounded-lg animate-fadeIn">
-                          <span className="text-[10px] text-blue-200 font-mono select-all truncate max-w-[180px]">
-                            {c.length > 20 ? `${c.substring(0, 8)}...${c.slice(-8)}` : c}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => removeNormalCookie(i)}
-                            className="text-[9px] text-brand-error hover:underline font-bold px-2 py-0.5 rounded bg-brand-error/10 hover:bg-brand-error/20 transition-all"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Save Lists Button */}
-              <div className="flex items-center justify-end border-t border-white/5 pt-4 mt-2">
-                <button
-                  type="button"
-                  onClick={saveCookieLists}
-                  disabled={cookieSaving}
-                  className="btn-primary py-2.5 px-6 text-xs font-black flex items-center gap-2"
-                >
-                  {cookieSaving ? (
-                    <><RefreshCw className="w-4 h-4 animate-spin" /> Saving pools...</>
+                  {cookies.filter(c => c.status === 'active').length === 0 ? (
+                    <div className="p-6 text-center text-xs text-brand-muted italic bg-black/20 rounded-xl border border-white/5">
+                      No active cookies available. Video parsing will fallback to anonymous proxies.
+                    </div>
                   ) : (
-                    <><CheckCircle2 className="w-4 h-4" /> Save Cookie Pools</>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {cookies.filter(c => c.status === 'active').map((cookie) => (
+                        <div key={cookie.id} className="flex flex-col gap-3 p-4 bg-white/5 border border-white/5 rounded-xl hover:border-white/10 transition-all duration-200">
+                          <div className="flex items-center justify-between">
+                            <div className="flex flex-col">
+                              <span className="text-xs font-bold text-white">{cookie.name}</span>
+                              <span className="text-[10px] text-brand-muted font-mono mt-0.5">
+                                ndus: {cookie.value.substring(0, 8)}...{cookie.value.slice(-4)}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              {cookie.failCount > 0 && (
+                                <span className="text-[9px] bg-brand-warning/10 border border-brand-warning/20 text-brand-warning px-1.5 py-0.5 rounded font-bold">
+                                  Fails: {cookie.failCount}/5
+                                </span>
+                              )}
+                              <span className="text-[9px] bg-brand-success/10 border border-brand-success/20 text-brand-success px-1.5 py-0.5 rounded font-bold uppercase">
+                                Active
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-end gap-2 border-t border-white/5 pt-2 mt-1">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleStatus(cookie.id, 'active')}
+                              className="text-[9px] text-brand-warning hover:underline font-bold px-2.5 py-1 rounded bg-brand-warning/5 border border-brand-warning/10 hover:bg-brand-warning/10 transition-all"
+                            >
+                              Expire
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCookie(cookie.id)}
+                              className="text-[9px] text-brand-error hover:underline font-bold px-2.5 py-1 rounded bg-brand-error/5 border border-brand-error/10 hover:bg-brand-error/10 transition-all"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   )}
-                </button>
+                </div>
+
+                {/* Expired Section */}
+                <div className="flex flex-col gap-3 p-5 rounded-xl border border-brand-error/10 bg-brand-error/5">
+                  <h4 className="text-xs font-black text-brand-error uppercase tracking-wider flex items-center gap-1.5">
+                    <ShieldAlert className="w-4 h-4 text-brand-error animate-pulse" />
+                    <span>Expired / Defective Cookies ({cookies.filter(c => c.status === 'expired').length})</span>
+                  </h4>
+                  <p className="text-[10px] text-brand-muted leading-relaxed">
+                    Cookies automatically move here after 5 consecutive failures. Expired cookies will not be used in rotation. Admin can replace the ndus value below to fix and re-activate.
+                  </p>
+
+                  {cookies.filter(c => c.status === 'expired').length === 0 ? (
+                    <div className="p-6 text-center text-xs text-brand-muted italic bg-black/20 rounded-xl border border-white/5">
+                      No expired cookies. System is running healthy!
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-3">
+                      {cookies.filter(c => c.status === 'expired').map((cookie) => (
+                        <div key={cookie.id} className="flex flex-col gap-3 p-4 bg-black/40 border border-brand-error/15 rounded-xl">
+                          <div className="flex items-center justify-between">
+                            <div className="flex flex-col">
+                              <span className="text-xs font-bold text-white">{cookie.name}</span>
+                              <span className="text-[10px] text-brand-muted font-mono mt-0.5">
+                                Old ndus: {cookie.value.substring(0, 8)}...{cookie.value.slice(-4)}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[9px] bg-brand-error/15 border border-brand-error/30 text-brand-error px-1.5 py-0.5 rounded font-bold">
+                                Fails: {cookie.failCount}
+                              </span>
+                              <span className="text-[9px] bg-brand-error/10 border border-brand-error/20 text-brand-error px-1.5 py-0.5 rounded font-bold uppercase">
+                                Expired
+                              </span>
+                            </div>
+                          </div>
+
+                          {editingCookieId === cookie.id ? (
+                            <div className="flex gap-2 items-center bg-black/20 p-2 rounded-lg border border-white/5 animate-fadeIn">
+                              <input
+                                type="password"
+                                value={editingValue}
+                                onChange={(e) => setEditingValue(e.target.value)}
+                                placeholder="Paste new ndus cookie value..."
+                                className="flex-1 px-3 py-1.5 bg-black/40 border border-white/10 rounded-lg text-xs text-white font-mono focus:outline-none"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateCookieValue(cookie.id, editingValue)}
+                                className="bg-brand-success hover:bg-brand-success/80 text-black px-3 py-1.5 rounded-lg text-xs font-bold"
+                              >
+                                Save
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => { setEditingCookieId(null); setEditingValue(''); }}
+                                className="bg-white/5 border border-white/10 text-white px-3 py-1.5 rounded-lg text-xs"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-end gap-2 border-t border-white/5 pt-2 mt-1">
+                              <button
+                                type="button"
+                                onClick={() => { setEditingCookieId(cookie.id); setEditingValue(''); }}
+                                className="text-[9px] text-brand-success hover:underline font-bold px-2.5 py-1 rounded bg-brand-success/5 border border-brand-success/10 hover:bg-brand-success/10 transition-all"
+                              >
+                                Update & Reactivate
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleStatus(cookie.id, 'expired')}
+                                className="text-[9px] text-purple-400 hover:underline font-bold px-2.5 py-1 rounded bg-purple-500/5 border border-purple-500/10 hover:bg-purple-500/10 transition-all"
+                              >
+                                Force Reactivate
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteCookie(cookie.id)}
+                                className="text-[9px] text-brand-error hover:underline font-bold px-2.5 py-1 rounded bg-brand-error/5 border border-brand-error/10 hover:bg-brand-error/10 transition-all"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
               </div>
-            </div>
+            )}
           </GlassCard>
 
         </div>
