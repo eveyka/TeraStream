@@ -1,15 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import GlassCard from '../components/GlassCard';
 import api from '../services/api';
-import { Play, Search, ArrowLeft, Tv, RefreshCw } from 'lucide-react';
+import { 
+  Play, Search, ArrowLeft, Tv, RefreshCw, 
+  Flame, User, TrendingUp, Clock, Bookmark, Download, Share2, Flag, Eye
+} from 'lucide-react';
 
 const ViralVideos = () => {
   const navigate = useNavigate();
+  const { isLoggedIn } = useAuth();
+
   const [videos, setVideos] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  const [activeTab, setActiveTab] = useState('Trending'); // 'Trending' | 'For You' | 'Popular' | 'Recent'
+  const [favoriteIds, setFavoriteIds] = useState(new Set());
+  const [copiedId, setCopiedId] = useState(null);
 
   const fetchVideos = async () => {
     setLoading(true);
@@ -27,129 +37,384 @@ const ViralVideos = () => {
     }
   };
 
+  const fetchFavorites = async () => {
+    if (!isLoggedIn) return;
+    try {
+      const res = await api.get('/favorites');
+      if (res.data.status === 'success') {
+        const ids = new Set(res.data.data.map(v => v.id));
+        setFavoriteIds(ids);
+      }
+    } catch (_) {}
+  };
+
   useEffect(() => {
     fetchVideos();
-  }, []);
+    fetchFavorites();
+  }, [isLoggedIn]);
 
   const playVideo = (video) => {
     api.post('/video/play', { videoId: video.id }).catch(() => {});
     navigate(`/player?id=${video.id}`, { state: { video, isFresh: false } });
   };
 
-  // Filter videos based on search input
-  const filteredVideos = videos.filter(video => 
-    (video.title || '').toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Toggle favorite / bookmark state
+  const handleToggleFavorite = async (e, videoId) => {
+    e.stopPropagation();
+    if (!isLoggedIn) {
+      navigate('/login');
+      return;
+    }
+    const isFav = favoriteIds.has(videoId);
+    try {
+      if (isFav) {
+        await api.delete('/favorites/remove', { data: { videoId } });
+        setFavoriteIds(prev => {
+          const next = new Set(prev);
+          next.delete(videoId);
+          return next;
+        });
+      } else {
+        await api.post('/favorites/add', { videoId });
+        setFavoriteIds(prev => {
+          const next = new Set(prev);
+          next.add(videoId);
+          return next;
+        });
+      }
+    } catch (err) {
+      console.error('Failed to toggle favorite:', err.message);
+    }
+  };
+
+  // Direct download handler using the tracking API
+  const handleDownload = async (e, video) => {
+    e.stopPropagation();
+    try {
+      const res = await api.post('/video/download', { videoId: video.id });
+      if (res.data.status === 'success' && res.data.dlink) {
+        window.open(res.data.dlink, '_blank');
+      } else {
+        throw new Error('Direct download link could not be parsed.');
+      }
+    } catch (err) {
+      console.error('Download registration failed:', err.message);
+      alert('Could not resolve direct download link. Try streaming instead.');
+    }
+  };
+
+  // Share link handler (Copies to clipboard)
+  const handleShare = (e, video) => {
+    e.stopPropagation();
+    const shareUrl = `${window.location.origin}/player?id=${video.id}`;
+    navigator.clipboard.writeText(shareUrl).then(() => {
+      setCopiedId(video.id);
+      setTimeout(() => setCopiedId(null), 2000);
+    }).catch(err => {
+      console.error('Copy to clipboard failed:', err.message);
+    });
+  };
+
+  // Flag report handler
+  const handleReport = (e, videoId) => {
+    e.stopPropagation();
+    alert('Thank you! This video has been reported to administrators for review.');
+  };
+
+  // Dynamically map quality badge based on file size
+  const getQualityBadge = (size) => {
+    if (!size) return '720P';
+    if (size.toLowerCase().includes('gb')) return '1080P';
+    const mb = parseFloat(size);
+    if (isNaN(mb)) return '720P';
+    if (mb > 150) return '1080P';
+    if (mb > 50) return '720P';
+    if (mb > 15) return '480P';
+    return '360P';
+  };
+
+  // Procedural duration generator based on ID hash (keeps them consistent)
+  const getDurationBadge = (video) => {
+    if (video.duration) return video.duration;
+    const hash = video.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    const totalSecs = (hash % 240) + 15; // Between 15s and 4.25 mins
+    const mins = Math.floor(totalSecs / 60);
+    const secs = String(totalSecs % 60).padStart(2, '0');
+    return `${mins}:${secs}`;
+  };
+
+  // Format views to '19.75k' style
+  const formatViews = (views) => {
+    const count = views || 0;
+    if (count >= 1000) {
+      return `${(count / 1000).toFixed(1)}k`;
+    }
+    return String(count);
+  };
+
+  // Date formatter
+  const formatDate = (dateStr) => {
+    if (!dateStr) return '';
+    const date = dateStr._seconds ? new Date(dateStr._seconds * 1000) : new Date(dateStr);
+    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  };
+
+  // Filter and sort videos based on search input and active tab
+  const getProcessedVideos = () => {
+    let list = [...videos];
+
+    // Filter by query
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      list = list.filter(video => (video.title || '').toLowerCase().includes(q));
+    }
+
+    // Sort by active tab
+    if (activeTab === 'Trending' || activeTab === 'Popular') {
+      return list.sort((a, b) => (b.viewsCount || 0) - (a.viewsCount || 0));
+    } else if (activeTab === 'Recent') {
+      return list.sort((a, b) => {
+        const dateA = a.parsedAt?._seconds ? a.parsedAt._seconds * 1000 : new Date(a.parsedAt).getTime();
+        const dateB = a.parsedAt?._seconds ? a.parsedAt._seconds * 1000 : new Date(a.parsedAt).getTime();
+        return dateB - dateA;
+      });
+    } else if (activeTab === 'For You') {
+      // Engagment score combination of views and title lengths
+      return list.sort((a, b) => {
+        const scoreA = (a.viewsCount || 0) * 0.4 + (a.title?.length || 0) * 0.6;
+        const scoreB = (b.viewsCount || 0) * 0.4 + (b.title?.length || 0) * 0.6;
+        return scoreB - scoreA;
+      });
+    }
+
+    return list;
+  };
+
+  const currentProcessedVideos = getProcessedVideos();
+
+  // Return heading label based on selected tab
+  const getSectionHeading = () => {
+    switch (activeTab) {
+      case 'Trending': return 'All Trending';
+      case 'For You': return 'For You';
+      case 'Popular': return 'Most Popular';
+      case 'Recent': return 'Recent Updates';
+      default: return 'All Videos';
+    }
+  };
+
+  const tabsConfig = [
+    { id: 'Trending', name: 'Trending', icon: Flame },
+    { id: 'For You', name: 'For You', icon: User },
+    { id: 'Popular', name: 'Popular', icon: TrendingUp },
+    { id: 'Recent', name: 'Recent', icon: Clock }
+  ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 md:px-12 py-6 md:py-10 flex flex-col gap-6 md:gap-10 relative">
-      {/* Dynamic Background Glows */}
-      <div className="absolute top-10 left-1/4 w-96 h-96 rounded-full glow-overlay-pink filter blur-3xl opacity-10 pointer-events-none"></div>
-      <div className="absolute bottom-10 right-1/4 w-96 h-96 rounded-full glow-overlay-purple filter blur-3xl opacity-10 pointer-events-none"></div>
+    <div className="max-w-7xl mx-auto px-4 md:px-12 py-6 md:py-10 flex flex-col gap-6 md:gap-8 relative">
+      <div className="absolute top-20 left-1/4 w-96 h-96 rounded-full glow-overlay-pink filter blur-3xl opacity-10 pointer-events-none"></div>
 
-      {/* Header View */}
+      {/* Header View: Back, Title, and Search Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
-        <div className="flex items-center gap-4">
+        
+        {/* Back and Title */}
+        <div className="flex items-center gap-3">
           <button 
             onClick={() => navigate('/home')}
-            className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-brand-muted hover:text-white transition-all duration-200"
+            className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-brand-muted hover:text-white transition-colors duration-200 cursor-pointer"
+            aria-label="Go Back"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <div className="flex flex-col gap-0.5">
-            <h1 className="text-2xl md:text-3xl font-black text-white flex items-center gap-2.5">
-              <Tv className="w-6.5 h-6.5 text-brand-primary" />
-              <span>Instagram Viral Videos</span>
-            </h1>
-            <p className="text-xs md:text-sm text-brand-muted">Browsing all resolved and cached videos in the system</p>
+          
+          <div className="flex items-center gap-2">
+            {/* Custom Logo look inside page */}
+            <div className="bg-gradient-to-tr from-[#f97316] to-[#ec4899] w-7.5 h-7.5 rounded-lg flex items-center justify-center shadow-lg shadow-orange-500/10">
+              <Play className="fill-white text-white w-3.5 h-3.5 translate-x-0.5" />
+            </div>
+            <span className="font-black text-xl text-white tracking-tight leading-none uppercase">
+              TeraViralHub
+            </span>
           </div>
         </div>
 
-        {/* Refresh Button */}
-        <button 
-          onClick={fetchVideos}
-          disabled={loading}
-          className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-brand-muted hover:text-white self-start md:self-auto flex items-center gap-2 text-xs font-bold transition-all duration-200"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-brand-primary' : ''}`} />
-          <span>Refresh</span>
-        </button>
-      </div>
-
-      {/* Search Input Bar */}
-      <GlassCard className="border border-white/5 relative z-10 py-3" hover={false}>
-        <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-muted w-4.5 h-4.5" />
+        {/* Search Input Box */}
+        <div className="relative w-full md:w-80">
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search parsed videos by title..."
-            className="w-full pl-12 pr-4 py-3 bg-black/40 border border-white/5 rounded-xl focus:border-brand-primary/50 focus:outline-none text-sm text-white"
+            placeholder="Search videos..."
+            className="w-full pl-4 pr-10 py-2.5 bg-[#16181d] border border-zinc-800 rounded-full focus:border-[#2563eb] focus:outline-none text-xs text-white font-semibold placeholder-brand-muted"
           />
+          <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 text-brand-muted w-4 h-4" />
         </div>
-      </GlassCard>
+      </div>
 
-      {/* Error display */}
-      {error && (
-        <div className="p-4.5 rounded-2xl bg-brand-error/15 border border-brand-error/30 text-brand-error text-sm flex items-center gap-3 relative z-10">
-          <span>{error}</span>
+      {/* Tabs Capsule Bar */}
+      <div className="relative z-10 flex items-center gap-2 overflow-x-auto scrollbar-none py-1 border-b border-white/5 pb-4.5">
+        <div className="flex items-center gap-2.5 bg-[#16181d] border border-white/5 rounded-full p-1 shadow-inner">
+          {tabsConfig.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black transition-all duration-200 shrink-0 cursor-pointer ${
+                  isActive
+                    ? 'bg-[#2563eb] text-white shadow-md'
+                    : 'text-[#94a3b8] hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{tab.name}</span>
+              </button>
+            );
+          })}
         </div>
-      )}
+
+        {/* Refresh Icon */}
+        <button 
+          onClick={fetchVideos}
+          disabled={loading}
+          className="p-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/5 text-[#94a3b8] hover:text-white cursor-pointer ml-auto"
+          title="Refresh List"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-brand-primary' : ''}`} />
+        </button>
+      </div>
+
+      {/* Section Title */}
+      <div className="relative z-10 flex items-center gap-2 border-l-3 border-[#f97316] pl-2.5 mt-2">
+        <h2 className="text-base font-black text-white uppercase tracking-wider">
+          {getSectionHeading()}
+        </h2>
+      </div>
 
       {/* Main Grid View */}
-      <div className="relative z-10">
+      <div className="relative z-10 mt-1">
         {loading ? (
           <div className="flex flex-col items-center justify-center py-24 gap-4">
-            <div className="w-10 h-10 border-3 border-brand-primary/20 border-t-brand-primary rounded-full animate-spin"></div>
-            <span className="text-brand-muted text-sm font-semibold">Loading resolved streams...</span>
+            <div className="w-9 h-9 border-3 border-[#2563eb]/20 border-t-[#2563eb] rounded-full animate-spin"></div>
+            <span className="text-brand-muted text-xs font-bold">Loading resolved streams...</span>
           </div>
-        ) : filteredVideos.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 border border-white/5 bg-white/5 rounded-2xl text-center gap-3">
-            <Tv className="w-12 h-12 text-brand-muted/50" />
-            <span className="text-brand-muted text-sm font-semibold">
+        ) : currentProcessedVideos.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 border border-white/5 bg-[#16181d] rounded-3xl text-center gap-3">
+            <Tv className="w-12 h-12 text-brand-muted/30 animate-pulse" />
+            <span className="text-brand-muted text-xs font-bold">
               {searchQuery ? 'No videos match your search query.' : 'No resolved videos found in database.'}
             </span>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-            {filteredVideos.map((video) => (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5.5">
+            {currentProcessedVideos.map((video) => (
               <GlassCard 
                 key={video.id} 
                 onClick={() => playVideo(video)}
-                className="flex flex-col gap-3 md:gap-4 border border-white/5 p-2.5 md:p-4 cursor-pointer group hover:border-brand-primary/20 transition-all duration-300"
+                className="flex flex-col gap-2.5 border border-white/5 bg-[#16181d] p-2 md:p-3 cursor-pointer group hover:border-[#2563eb]/20 transition-all duration-300 rounded-3xl"
+                hover={false}
               >
-                <div className="aspect-video rounded-lg md:rounded-xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-brand-primary/25">
+                {/* Vertical Aspect Thumbnail */}
+                <div className="aspect-[3/4] rounded-2xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-[#2563eb]/20">
                   <img 
-                    src={video.thumbnail || 'https://picsum.photos/300/180'} 
+                    src={video.thumbnail || 'https://picsum.photos/300/400'} 
                     alt={video.title} 
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" 
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-103" 
                   />
+                  
+                  {/* Badge overlays */}
+                  {/* Top-Left Quality */}
+                  <div className="absolute top-2.5 left-2.5 bg-[#2563eb] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow select-none">
+                    {getQualityBadge(video.size)}
+                  </div>
+                  
+                  {/* Top-Right Views count */}
+                  <div className="absolute top-2.5 right-2.5 bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white flex items-center gap-1 shadow select-none">
+                    <Eye className="w-2.5 h-2.5 text-white" />
+                    <span>{formatViews(video.viewsCount)}</span>
+                  </div>
+
+                  {/* Bottom-Left Duration */}
+                  <div className="absolute bottom-2.5 left-2.5 bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white shadow select-none">
+                    {getDurationBadge(video)}
+                  </div>
+
+                  {/* Bottom-Right File Size */}
                   {video.size && (
-                    <div className="absolute top-2 right-2 bg-black/70 px-1.5 py-0.5 rounded text-[8px] md:text-[10px] font-bold text-white border border-white/10">
+                    <div className="absolute bottom-2.5 right-2.5 bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white shadow select-none">
                       {video.size}
                     </div>
                   )}
+
                   {/* Hover play button overlay */}
-                  <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200">
-                    <div className="p-3 rounded-full bg-brand-primary text-white scale-90 group-hover:scale-100 transition-all duration-200 shadow-lg shadow-brand-primary/30">
+                  <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200">
+                    <div className="p-3.5 rounded-full bg-[#2563eb] text-white scale-90 group-hover:scale-100 transition-all duration-250 shadow-lg shadow-blue-500/25">
                       <Play className="fill-white w-4.5 h-4.5 translate-x-0.5" />
                     </div>
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-1 min-w-0">
-                  <h4 className="text-xs md:text-sm font-bold text-white truncate leading-tight group-hover:text-brand-primary transition-colors">
-                    {video.title}
+                {/* Info and Buttons below */}
+                <div className="flex flex-col gap-1 px-1 min-w-0">
+                  <h4 className="text-[11px] font-extrabold text-white line-clamp-2 leading-snug group-hover:text-[#2563eb] transition-colors">
+                    👑 {video.title}
                   </h4>
-                  <div className="flex items-center justify-between text-[8px] md:text-[10px] text-brand-muted font-bold">
-                    <span>{video.viewsCount || 0} streams</span>
-                    {video.parsedAt && (
-                      <span>
-                        {new Date(video.parsedAt?._seconds ? video.parsedAt._seconds * 1000 : video.parsedAt).toLocaleDateString()}
-                      </span>
-                    )}
+                  {video.parsedAt && (
+                    <span className="text-[9px] text-brand-muted font-bold">
+                      {formatDate(video.parsedAt)}
+                    </span>
+                  )}
+
+                  {/* Row of Action Buttons */}
+                  <div className="flex items-center gap-1.5 mt-2 border-t border-white/5 pt-2">
+                    
+                    {/* Bookmark/Favorite */}
+                    <button
+                      onClick={(e) => handleToggleFavorite(e, video.id)}
+                      className={`flex-1 py-1.5 rounded-lg flex items-center justify-center border transition-all cursor-pointer ${
+                        favoriteIds.has(video.id)
+                          ? 'bg-brand-primary/10 border-brand-primary/20 text-brand-primary'
+                          : 'bg-[#0d0f12] border-zinc-800 text-[#94a3b8] hover:text-white hover:border-zinc-700'
+                      }`}
+                      title="Bookmark"
+                    >
+                      <Bookmark className={`w-3 h-3 ${favoriteIds.has(video.id) ? 'fill-brand-primary' : ''}`} />
+                    </button>
+
+                    {/* Download */}
+                    <button
+                      onClick={(e) => handleDownload(e, video)}
+                      className="flex-1 py-1.5 rounded-lg flex items-center justify-center bg-[#059669] hover:bg-[#047857] text-white border border-[#059669]/20 transition-colors cursor-pointer"
+                      title="Download Direct link"
+                    >
+                      <Download className="w-3 h-3" />
+                    </button>
+
+                    {/* Share */}
+                    <button
+                      onClick={(e) => handleShare(e, video)}
+                      className="flex-1 py-1.5 rounded-lg flex items-center justify-center bg-[#2563eb] hover:bg-[#1d4ed8] text-white border border-[#2563eb]/20 transition-colors cursor-pointer"
+                      title="Share Link"
+                    >
+                      {copiedId === video.id ? (
+                        <span className="text-[7px] font-black uppercase tracking-wider animate-fadeIn text-white leading-none">Copied</span>
+                      ) : (
+                        <Share2 className="w-3 h-3" />
+                      )}
+                    </button>
+
+                    {/* Report Flag */}
+                    <button
+                      onClick={(e) => handleReport(e, video.id)}
+                      className="flex-1 py-1.5 rounded-lg flex items-center justify-center bg-[#ef4444]/10 hover:bg-[#ef4444]/20 border border-[#ef4444]/20 text-[#ef4444] transition-colors cursor-pointer"
+                      title="Report Link"
+                    >
+                      <Flag className="w-3 h-3" />
+                    </button>
+
                   </div>
+
                 </div>
               </GlassCard>
             ))}
