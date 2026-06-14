@@ -120,16 +120,10 @@ const ViralVideos = () => {
                 className="flex flex-col gap-3 md:gap-4 border border-white/5 p-2.5 md:p-4 cursor-pointer group hover:border-brand-primary/20 transition-all duration-300"
               >
                 <div className="aspect-video rounded-lg md:rounded-xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-brand-primary/25">
-                  {/* Shimmer skeleton shown while image loads */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-white/5 via-white/10 to-white/5 animate-pulse" />
                   <img 
                     src={video.thumbnail || 'https://picsum.photos/300/180'} 
                     alt={video.title} 
-                    loading="lazy"
-                    decoding="async"
-                    onError={(e) => { e.currentTarget.src = 'https://picsum.photos/300/180'; }}
-                    onLoad={(e) => { e.currentTarget.previousSibling.style.display = 'none'; }}
-                    className="relative w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" 
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" 
                   />
                   {video.size && (
                     <div className="absolute top-2 right-2 bg-black/70 px-1.5 py-0.5 rounded text-[8px] md:text-[10px] font-bold text-white border border-white/10">
