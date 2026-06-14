@@ -12,26 +12,55 @@ const ViralVideos = () => {
   const navigate = useNavigate();
   const { isLoggedIn } = useAuth();
 
-  const [videos, setVideos] = useState([]);
+  // Load from sessionStorage if available to prevent page loading flicker when returning back
+  const [videos, setVideos] = useState(() => {
+    try {
+      const cached = sessionStorage.getItem('teraviral_videos');
+      return cached ? JSON.parse(cached) : [];
+    } catch (_) {
+      return [];
+    }
+  });
   const [searchQuery, setSearchQuery] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => {
+    try {
+      const cached = sessionStorage.getItem('teraviral_videos');
+      return cached ? false : true; // only show initial full-screen loader if no cache is available
+    } catch (_) {
+      return true;
+    }
+  });
   const [error, setError] = useState(null);
 
   const [activeTab, setActiveTab] = useState('Trending'); // 'Trending' | 'For You' | 'Popular' | 'Recent'
-  const [favoriteIds, setFavoriteIds] = useState(new Set());
+  const [favoriteIds, setFavoriteIds] = useState(() => {
+    try {
+      const cached = sessionStorage.getItem('teraviral_favorite_ids');
+      return cached ? new Set(JSON.parse(cached)) : new Set();
+    } catch (_) {
+      return new Set();
+    }
+  });
   const [copiedId, setCopiedId] = useState(null);
 
-  const fetchVideos = async () => {
-    setLoading(true);
+  const fetchVideos = async (forceLoader = false) => {
+    if (forceLoader) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const res = await api.get('/video/search?order=parsedAt');
       if (res.data.status === 'success') {
-        setVideos(res.data.data);
+        const data = res.data.data || [];
+        setVideos(data);
+        sessionStorage.setItem('teraviral_videos', JSON.stringify(data));
       }
     } catch (err) {
       console.error('Failed to fetch viral videos:', err.message);
-      setError('Failed to load viral videos. Please try again.');
+      // Only show error on screen if we have no cached videos to display
+      if (videos.length === 0) {
+        setError('Failed to load viral videos. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -42,14 +71,17 @@ const ViralVideos = () => {
     try {
       const res = await api.get('/favorites');
       if (res.data.status === 'success') {
-        const ids = new Set(res.data.data.map(v => v.id));
-        setFavoriteIds(ids);
+        const idsArray = res.data.data.map(v => v.id);
+        setFavoriteIds(new Set(idsArray));
+        sessionStorage.setItem('teraviral_favorite_ids', JSON.stringify(idsArray));
       }
     } catch (_) {}
   };
 
   useEffect(() => {
-    fetchVideos();
+    // If cache is empty, show loading state. If cached, fetch silently in the background
+    const hasCache = videos.length > 0;
+    fetchVideos(!hasCache);
     fetchFavorites();
   }, [isLoggedIn]);
 
@@ -72,6 +104,7 @@ const ViralVideos = () => {
         setFavoriteIds(prev => {
           const next = new Set(prev);
           next.delete(videoId);
+          sessionStorage.setItem('teraviral_favorite_ids', JSON.stringify(Array.from(next)));
           return next;
         });
       } else {
@@ -79,6 +112,7 @@ const ViralVideos = () => {
         setFavoriteIds(prev => {
           const next = new Set(prev);
           next.add(videoId);
+          sessionStorage.setItem('teraviral_favorite_ids', JSON.stringify(Array.from(next)));
           return next;
         });
       }
