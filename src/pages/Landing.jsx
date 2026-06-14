@@ -17,10 +17,6 @@ const Landing = () => {
   const [activeAction, setActiveAction] = useState(null); // 'play' or 'download'
   const [error, setError] = useState(null);
 
-  const [showPromo, setShowPromo] = useState(() => {
-    return localStorage.getItem('hide_promo') !== 'true';
-  });
-
   const handleAction = async (e, actionType) => {
     e?.preventDefault();
     if (!url.trim()) return;
@@ -73,11 +69,6 @@ const Landing = () => {
     }
   };
 
-  const handleClosePromo = (e) => {
-    e.stopPropagation();
-    setShowPromo(false);
-    localStorage.setItem('hide_promo', 'true');
-  };
 
   const features = [
     {
@@ -213,34 +204,25 @@ const Landing = () => {
         </GlassCard>
 
         {/* Promo Banner Card */}
-        {showPromo && (
-          <div className="relative border border-[#059669]/30 bg-[#059669]/5 rounded-2xl py-3 px-4 flex items-center justify-between text-xs text-white">
-            <div className="absolute left-3 top-0 bg-[#059669] text-white text-[8px] font-black px-1.5 py-0.5 rounded-b-md uppercase tracking-wider scale-90 select-none">
-              PROMO
-            </div>
-            <div 
-              onClick={() => navigate('/viral-videos')}
-              className="flex items-center gap-1.5 pl-12 pr-4 font-bold text-[#34d399] hover:underline cursor-pointer select-none text-left"
-            >
-              <span>Watch Insta Viral Trending Videos Click Here 👉</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button 
-                onClick={() => navigate('/viral-videos')}
-                className="w-6 h-6 rounded-full bg-[#059669] hover:bg-[#047857] flex items-center justify-center text-white cursor-pointer"
-              >
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-              <button 
-                onClick={handleClosePromo}
-                className="text-[#94a3b8] hover:text-white p-1 cursor-pointer"
-                aria-label="Dismiss promo"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+        <div className="relative border border-[#059669]/30 bg-[#059669]/5 rounded-2xl py-3 px-4 flex items-center justify-between text-xs text-white">
+          <div className="absolute left-3 top-0 bg-[#059669] text-white text-[8px] font-black px-1.5 py-0.5 rounded-b-md uppercase tracking-wider scale-90 select-none">
+            PROMO
           </div>
-        )}
+          <div 
+            onClick={() => navigate('/viral-videos')}
+            className="flex items-center gap-1.5 pl-12 pr-4 font-bold text-[#34d399] hover:underline cursor-pointer select-none text-left"
+          >
+            <span>Watch Insta Viral Trending Videos Click Here 👉</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button 
+              onClick={() => navigate('/viral-videos')}
+              className="w-6 h-6 rounded-full bg-[#059669] hover:bg-[#047857] flex items-center justify-center text-white cursor-pointer"
+            >
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
 
         {/* Premium Trial Banner Card */}
         <div className="border border-[#fbbf24]/30 bg-[#fbbf24]/5 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
