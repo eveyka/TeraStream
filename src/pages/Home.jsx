@@ -216,6 +216,17 @@ const Home = () => {
           });
           setSearchParams({ id: video.id, autoplay: 'true' });
         } else {
+          // Track and register download status on the backend
+          api.post('/video/download', {
+            videoId: video.id,
+            title: video.title,
+            size: video.size,
+            rawUrl: video.rawUrl,
+            shortUrl: video.shortUrl,
+            fs_id: video.fs_id,
+            thumbnail: video.thumbnail
+          }).catch((err) => console.error("Failed to track download:", err));
+
           const dlink = video.dlink || video.streamUrl;
           if (dlink) {
             window.open(dlink, '_blank');
