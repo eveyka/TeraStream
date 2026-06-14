@@ -71,8 +71,8 @@ const Player = () => {
     const loadVideoAndHistory = async () => {
       setError(null);
 
-      // Instant Play: Use pre-resolved streamUrl if passed from HomeView/HistoryView
-      if (stateVideo && stateVideo.id === videoId && (stateVideo.streamUrl || stateVideo.dlink)) {
+      // Instant Play: Use pre-resolved streamUrl if passed from HomeView/HistoryView and marked isFresh
+      if (stateVideo && stateVideo.id === videoId && stateVideo.isFresh && (stateVideo.streamUrl || stateVideo.dlink)) {
         setVideo({
           ...stateVideo,
           streamUrl: stateVideo.streamUrl || stateVideo.dlink,

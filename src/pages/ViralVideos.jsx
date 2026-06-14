@@ -33,7 +33,7 @@ const ViralVideos = () => {
 
   const playVideo = (video) => {
     api.post('/video/play', { videoId: video.id }).catch(() => {});
-    navigate(`/player?id=${video.id}`, { state: { video } });
+    navigate(`/player?id=${video.id}`, { state: { video, isFresh: false } });
   };
 
   // Filter videos based on search input

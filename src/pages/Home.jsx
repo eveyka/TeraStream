@@ -114,7 +114,7 @@ const Home = () => {
         api.post('/video/play', { videoId: video.id }).catch(() => {});
         
         // Navigate to player page with newly resolved ID, passing the parsed details in state
-        navigate(`/player?id=${video.id}`, { state: { video } });
+        navigate(`/player?id=${video.id}`, { state: { video, isFresh: true } });
       }
     } catch (err) {
       setError(err.response?.data?.message || err.message || 'Failed to parse TeraBox link. Please check the URL.');
@@ -126,7 +126,7 @@ const Home = () => {
   const playVideo = (video) => {
     // Track the video play status asynchronously (no await, so navigation is instant)
     api.post('/video/play', { videoId: video.id }).catch(() => {});
-    navigate(`/player?id=${video.id}`, { state: { video } });
+    navigate(`/player?id=${video.id}`, { state: { video, isFresh: false } });
   };
 
   return (
