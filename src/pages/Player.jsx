@@ -19,6 +19,36 @@ const Player = () => {
   const [video, setVideo] = useState(null);
   const [resumeProgress, setResumeProgress] = useState(0);
 
+  const [anotherUrl, setAnotherUrl] = useState('');
+  const [parseLoading, setParseLoading] = useState(false);
+  const [parseError, setParseError] = useState(null);
+
+  const handlePlayAnother = async () => {
+    const url = anotherUrl.trim();
+    if (!url) return;
+
+    setParseLoading(true);
+    setParseError(null);
+
+    try {
+      const res = await api.post('/video/parse', { url });
+      if (res.data.status === 'success') {
+        const newVideo = res.data.data;
+        // Track play count
+        await api.post('/video/play', { videoId: newVideo.id }).catch(() => {});
+        setAnotherUrl('');
+        // Navigate/reload page with new video ID
+        navigate(`/player?id=${newVideo.id}`);
+      } else {
+        throw new Error('Parsing failed.');
+      }
+    } catch (err) {
+      setParseError(err.response?.data?.message || err.message || 'Failed to parse TeraBox link.');
+    } finally {
+      setParseLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (!videoId) {
       setError('Invalid video ID. Please check the link.');
@@ -115,6 +145,44 @@ const Player = () => {
             hlsMasterUrl={video.hlsMasterUrl}
             size={video.size}
           />
+
+          {/* Play Another Video Card */}
+          <GlassCard className="flex flex-col gap-4 border-white/5 bg-white/5" hover={false}>
+            <div className="flex flex-col gap-1.5">
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider">Play Another Video</h3>
+              <p className="text-xs text-brand-muted">Paste another TeraBox share link to stream instantly on this page.</p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <input
+                type="text"
+                placeholder="https://terabox.com/s/..."
+                value={anotherUrl}
+                onChange={(e) => setAnotherUrl(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handlePlayAnother()}
+                className="flex-1 bg-black/40 text-sm text-white px-4 py-3 rounded-xl border border-white/10 focus:border-brand-primary/50 focus:outline-none transition-all duration-200"
+              />
+              <button
+                onClick={handlePlayAnother}
+                disabled={parseLoading}
+                className="btn-primary py-3 px-6 rounded-xl flex items-center justify-center gap-2 font-bold text-sm min-w-[130px] disabled:opacity-50"
+              >
+                {parseLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Parsing...</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-4 h-4 fill-white" />
+                    <span>Stream</span>
+                  </>
+                )}
+              </button>
+            </div>
+            {parseError && (
+              <span className="text-xs text-brand-error font-semibold mt-1 bg-brand-error/10 border border-brand-error/20 p-3 rounded-lg">{parseError}</span>
+            )}
+          </GlassCard>
 
           {/* Guest Restrictions Info Banner */}
           {isGuest && (
