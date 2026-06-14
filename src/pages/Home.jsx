@@ -29,6 +29,7 @@ const Home = () => {
   const [isFavorited, setIsFavorited] = useState(false);
   const [copied, setCopied] = useState(false);
   const [resumeProgress, setResumeProgress] = useState(0);
+  const [isMiniPlayer, setIsMiniPlayer] = useState(false);
   const videoRef = useRef(null);
   const playerCardRef = useRef(null);
   const lastLoadedRef = useRef({ videoId: null, uid: null });
@@ -160,8 +161,31 @@ const Home = () => {
         }, { replace: true });
       }, 100);
       return () => clearTimeout(timer);
-    }
   }, [video, autoplay, setSearchParams]);
+
+  // Monitor scroll behavior to toggle the floating mini player when the main player goes out of screen
+  useEffect(() => {
+    if (!video) {
+      setIsMiniPlayer(false);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsMiniPlayer(!entry.isIntersecting);
+      },
+      { threshold: 0.1 }
+    );
+
+    if (playerCardRef.current) {
+      observer.observe(playerCardRef.current);
+    }
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [video]);
+
 
   const handleToggleFavoriteActive = async () => {
     if (!user || isGuest) {
@@ -500,22 +524,56 @@ const Home = () => {
       {!loadingVideo && !videoError && video && (
         <div ref={playerCardRef} className="scroll-mt-20">
           <GlassCard className="border border-white/5 bg-[#16181d] p-4 md:p-6 rounded-3xl flex flex-col gap-4 relative" hover={false}>
-            {/* Video Player wrapper */}
-            <div className="relative rounded-2xl overflow-hidden border border-white/5 bg-black">
-              <VideoPlayer
-                videoRef={videoRef}
-                videoId={video.id}
-                src={video.streamUrl}
-                proxyUrl={video.proxyUrl}
-                title={video.title}
-                dlink={video.dlink}
-                initialProgress={resumeProgress}
-                hlsMasterUrl={video.hlsMasterUrl}
-                size={video.size}
-                hideActions={true}
-                autoPlay={autoplay}
-                poster={video.thumbnail || 'https://picsum.photos/300/400'}
-              />
+            {/* Video Player wrapper with built-in mini player support */}
+            <div className="relative aspect-video w-full rounded-2xl overflow-hidden border border-white/5 bg-black">
+              {isMiniPlayer && (
+                <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center text-xs text-[#94a3b8] font-bold select-none z-10">
+                  <span className="animate-pulse text-white">📺 Video playing in Mini Player</span>
+                  <button 
+                    onClick={() => {
+                      playerCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                    className="mt-2 text-[10px] bg-brand-primary text-white px-3.5 py-1.5 rounded-full hover:bg-blue-600 transition-colors cursor-pointer select-none font-black"
+                  >
+                    Scroll back to top
+                  </button>
+                </div>
+              )}
+              
+              <div className={
+                isMiniPlayer 
+                  ? "fixed bottom-6 right-6 w-[280px] sm:w-[320px] aspect-video z-50 shadow-2xl rounded-2xl overflow-hidden border border-white/10 bg-black animate-mini-player"
+                  : "w-full h-full"
+              }>
+                {isMiniPlayer && (
+                  /* Close button for Mini Player */
+                  <button 
+                    onClick={() => {
+                      if (videoRef.current) videoRef.current.pause();
+                      setVideo(null);
+                    }}
+                    className="absolute top-2.5 right-2.5 z-50 p-1.5 rounded-full bg-black/60 hover:bg-black/80 text-white cursor-pointer transition-colors"
+                    title="Close Video"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                
+                <VideoPlayer
+                  videoRef={videoRef}
+                  videoId={video.id}
+                  src={video.streamUrl}
+                  proxyUrl={video.proxyUrl}
+                  title={video.title}
+                  dlink={video.dlink}
+                  initialProgress={resumeProgress}
+                  hlsMasterUrl={video.hlsMasterUrl}
+                  size={video.size}
+                  hideActions={true}
+                  autoPlay={autoplay}
+                  poster={video.thumbnail || 'https://picsum.photos/300/400'}
+                />
+              </div>
             </div>
 
             {/* Title and metadata / action buttons */}
