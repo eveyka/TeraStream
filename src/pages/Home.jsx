@@ -31,6 +31,7 @@ const Home = () => {
   const [resumeProgress, setResumeProgress] = useState(0);
   const videoRef = useRef(null);
   const playerCardRef = useRef(null);
+  const lastLoadedRef = useRef({ videoId: null, uid: null });
   
   // Bookmarks & History lists
   const [favorites, setFavorites] = useState([]);
@@ -92,6 +93,11 @@ const Home = () => {
       return;
     }
 
+    const currentUid = user ? user.uid : 'guest';
+    if (video && video.id === videoId && lastLoadedRef.current.videoId === videoId && lastLoadedRef.current.uid === currentUid) {
+      return;
+    }
+
     const loadVideoDetails = async () => {
       setLoadingVideo(true);
       setVideoError(null);
@@ -99,6 +105,7 @@ const Home = () => {
         const resDetail = await api.get(`/video/details?id=${videoId}`);
         if (resDetail.data.status === 'success') {
           const data = resDetail.data.data;
+          lastLoadedRef.current = { videoId, uid: currentUid };
           setVideo({
             ...data,
             streamUrl: data.streamUrl || data.dlink,
@@ -195,9 +202,9 @@ const Home = () => {
       if (res.data.status === 'success') {
         const video = res.data.data;
         
-        // Track the video play status asynchronously only when playing
+        // Track the video play/download status and await to avoid race conditions
         if (actionType === 'play') {
-          api.post('/video/play', { 
+          await api.post('/video/play', { 
             videoId: video.id,
             title: video.title,
             size: video.size,
@@ -205,19 +212,9 @@ const Home = () => {
             shortUrl: video.shortUrl,
             fs_id: video.fs_id,
             thumbnail: video.thumbnail
-          }).catch(() => {});
-        }
-        
-        if (actionType === 'play') {
-          setVideo({
-            ...video,
-            streamUrl: video.streamUrl || video.dlink,
-            proxyUrl: video.dlink || video.streamUrl
-          });
-          setSearchParams({ id: video.id, autoplay: 'true' });
+          }).catch((err) => console.error("Failed to track play:", err));
         } else {
-          // Track and register download status on the backend
-          api.post('/video/download', {
+          await api.post('/video/download', {
             videoId: video.id,
             title: video.title,
             size: video.size,
@@ -226,7 +223,18 @@ const Home = () => {
             fs_id: video.fs_id,
             thumbnail: video.thumbnail
           }).catch((err) => console.error("Failed to track download:", err));
-
+        }
+        
+        if (actionType === 'play') {
+          const currentUid = user ? user.uid : 'guest';
+          lastLoadedRef.current = { videoId: video.id, uid: currentUid };
+          setVideo({
+            ...video,
+            streamUrl: video.streamUrl || video.dlink,
+            proxyUrl: video.dlink || video.streamUrl
+          });
+          setSearchParams({ id: video.id, autoplay: 'true' });
+        } else {
           const dlink = video.dlink || video.streamUrl;
           if (dlink) {
             window.open(dlink, '_blank');
