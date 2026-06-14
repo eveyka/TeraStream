@@ -464,28 +464,28 @@ const Home = () => {
       {loadingVideo && (
         <GlassCard className="border border-white/5 bg-[#16181d] p-4 md:p-6 rounded-3xl flex flex-col gap-4 relative" hover={false}>
           {/* Mock Video Player Box (Skeleton) */}
-          <div className="relative rounded-2xl overflow-hidden border border-white/5 bg-black/40 aspect-video flex flex-col items-center justify-center gap-3">
+          <div className="relative rounded-2xl overflow-hidden border border-white/5 animate-shimmer aspect-video flex flex-col items-center justify-center gap-3">
             {/* Pulsing loading spinner in the center */}
-            <div className="relative flex items-center justify-center">
+            <div className="relative flex items-center justify-center bg-black/40 p-6 rounded-2xl">
               <div className="w-12 h-12 rounded-full border-4 border-brand-primary/20 border-t-brand-primary animate-spin" />
               <div className="absolute w-8 h-8 rounded-full bg-brand-primary/10 animate-ping" />
             </div>
-            <span className="text-brand-muted text-xs font-bold tracking-wide animate-pulse">
+            <span className="text-white text-xs font-black tracking-wide bg-black/40 px-3 py-1.5 rounded-full select-none">
               Resolving video stream details...
             </span>
           </div>
 
           {/* Mock Title (Skeleton) */}
           <div className="flex flex-col gap-2 mt-1">
-            <div className="h-4 bg-white/5 rounded-lg w-11/12 animate-pulse"></div>
-            <div className="h-4 bg-white/5 rounded-lg w-2/3 animate-pulse"></div>
+            <div className="h-4 rounded-lg w-11/12 animate-shimmer"></div>
+            <div className="h-4 rounded-lg w-2/3 animate-shimmer"></div>
           </div>
 
           {/* Mock Badges (Skeleton) */}
           <div className="flex flex-wrap items-center gap-3 mt-2">
-            <div className="h-9 bg-white/5 rounded-full w-20 animate-pulse"></div>
-            <div className="h-9 bg-white/5 rounded-full w-24 animate-pulse"></div>
-            <div className="h-9 bg-white/5 rounded-full w-28 animate-pulse"></div>
+            <div className="h-9 rounded-full w-20 animate-shimmer"></div>
+            <div className="h-9 rounded-full w-24 animate-shimmer"></div>
+            <div className="h-9 rounded-full w-28 animate-shimmer"></div>
           </div>
         </GlassCard>
       )}
@@ -619,57 +619,50 @@ const Home = () => {
                 <p className="text-xs text-[#94a3b8] font-semibold mt-2 max-w-sm leading-relaxed">
                   Paste a link above and click play to save your first video. Your bookmarks will appear here.
                 </p>
-                <div 
-                  onClick={() => navigate('/viral-videos')}
-                  className="mt-4 flex items-center gap-1.5 bg-[#2563eb]/20 border border-[#2563eb]/30 py-1.5 px-3.5 rounded-full text-[10px] font-black text-white hover:bg-[#2563eb]/35 cursor-pointer active:scale-95 transition-all shadow"
-                >
-                  <Tv className="w-3.5 h-3.5" />
-                  <span>📺 TV & Video</span>
-                </div>
-              </div>
             ) : (
-              /* Bookmarks list grid */
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {favorites.slice(0, 4).map((vid) => (
-                  <GlassCard
-                    key={vid.id}
-                    onClick={() => playVideo(vid.id)}
-                    className="flex flex-col gap-2.5 border border-white/5 bg-[#16181d] p-2 cursor-pointer group hover:border-[#2563eb]/20 transition-all rounded-3xl"
-                    hover={false}
-                  >
-                    <div className="aspect-[3/4] rounded-2xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-[#2563eb]/20">
-                      <img src={vid.thumbnail || 'https://picsum.photos/300/400'} alt={vid.title} className="w-full h-full object-cover" />
-                      <div className="absolute top-2.5 left-2.5 bg-[#2563eb] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow select-none">
-                        {getQualityBadge(vid.size)}
-                      </div>
-                      {vid.size && (
-                        <div className="absolute bottom-2.5 right-2.5 bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white shadow select-none">
-                          {vid.size}
+              /* Bookmarks list horizontal carousel */
+              <div className="flex gap-4 overflow-x-auto pb-3.5 scrollbar-none snap-x snap-mandatory">
+                {favorites.map((vid) => (
+                  <div key={vid.id} className="w-[160px] sm:w-[180px] md:w-[200px] shrink-0 snap-start">
+                    <GlassCard
+                      onClick={() => playVideo(vid.id)}
+                      className="flex flex-col gap-2.5 border border-white/5 bg-[#16181d] p-2 cursor-pointer group hover:border-[#2563eb]/20 transition-all rounded-3xl h-full"
+                      hover={false}
+                    >
+                      <div className="aspect-[3/4] rounded-2xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-[#2563eb]/20">
+                        <img src={vid.thumbnail || 'https://picsum.photos/300/400'} alt={vid.title} className="w-full h-full object-cover" />
+                        <div className="absolute top-2.5 left-2.5 bg-[#2563eb] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow select-none">
+                          {getQualityBadge(vid.size)}
                         </div>
-                      )}
-                      <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200">
-                        <div className="p-3 rounded-full bg-[#2563eb] text-white scale-90 group-hover:scale-100 transition-all shadow shadow-blue-500/25">
-                          <Play className="fill-white w-4 h-4 translate-x-0.5" />
+                        {vid.size && (
+                          <div className="absolute bottom-2.5 right-2.5 bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white shadow select-none">
+                            {vid.size}
+                          </div>
+                        )}
+                        <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200">
+                          <div className="p-3 rounded-full bg-[#2563eb] text-white scale-90 group-hover:scale-100 transition-all shadow shadow-blue-500/25">
+                            <Play className="fill-white w-4 h-4 translate-x-0.5" />
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <div className="flex flex-col gap-1 px-1 min-w-0">
-                      <h4 className="text-[11px] font-extrabold text-white truncate leading-snug group-hover:text-[#2563eb] transition-colors">
-                        👑 {vid.title}
-                      </h4>
-                      <button 
-                        onClick={(e) => handleRemoveFavorite(e, vid.id)}
-                        className="text-[9px] text-[#ef4444] font-bold text-left hover:underline w-fit select-none"
-                      >
-                        Remove Bookmark
-                      </button>
-                    </div>
-                  </GlassCard>
+                      <div className="flex flex-col gap-1 px-1 min-w-0">
+                        <h4 className="text-[11px] font-extrabold text-white truncate leading-snug group-hover:text-[#2563eb] transition-colors">
+                          👑 {vid.title}
+                        </h4>
+                        <button 
+                          onClick={(e) => handleRemoveFavorite(e, vid.id)}
+                          className="text-[9px] text-[#ef4444] font-bold text-left hover:underline w-fit select-none"
+                        >
+                          Remove Bookmark
+                        </button>
+                      </div>
+                    </GlassCard>
+                  </div>
                 ))}
               </div>
             )}
           </div>
-
+ 
           {/* Recent History */}
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between border-b border-white/5 pb-3">
@@ -678,7 +671,7 @@ const Home = () => {
               </div>
               <span onClick={() => navigate('/history')} className="text-xs font-bold text-[#2563eb] hover:underline cursor-pointer select-none">View All &gt;</span>
             </div>
-
+ 
             {loadingHistory ? (
               <div className="text-center py-6 text-brand-muted text-xs font-semibold">Loading watch logs...</div>
             ) : history.length === 0 ? (
@@ -686,13 +679,13 @@ const Home = () => {
                 No history logs found. Stream some shared links to record plays.
               </GlassCard>
             ) : (
-              <div className="flex flex-col gap-4">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {history.slice(0, historyLimit).map((item) => (
+              /* History list horizontal carousel */
+              <div className="flex gap-4 overflow-x-auto pb-3.5 scrollbar-none snap-x snap-mandatory">
+                {history.map((item) => (
+                  <div key={item.id || item.videoId} className="w-[160px] sm:w-[180px] md:w-[200px] shrink-0 snap-start">
                     <GlassCard
-                      key={item.id || item.videoId}
                       onClick={() => playVideo(item.videoId || item.id)}
-                      className="flex flex-col gap-2.5 border border-white/5 bg-[#16181d] p-2 cursor-pointer group hover:border-[#2563eb]/20 transition-all rounded-3xl"
+                      className="flex flex-col gap-2.5 border border-white/5 bg-[#16181d] p-2 cursor-pointer group hover:border-[#2563eb]/20 transition-all rounded-3xl h-full"
                       hover={false}
                     >
                       {/* Thumbnail Wrapper */}
@@ -744,25 +737,14 @@ const Home = () => {
                         </div>
                       </div>
                     </GlassCard>
-                  ))}
-                </div>
-
-                {/* Load More Pagination Button */}
-                {history.length > historyLimit && (
-                  <button 
-                    onClick={() => setHistoryLimit(prev => prev + 4)}
-                    className="border border-white/10 hover:border-white/20 text-white text-xs font-black px-5 py-2.5 rounded-full flex items-center gap-1.5 mx-auto bg-transparent transition-all cursor-pointer select-none active:scale-95 mt-2 shadow"
-                  >
-                    <ChevronDown className="w-4 h-4 text-[#94a3b8]" />
-                    <span>Load More History</span>
-                  </button>
-                )}
+                  </div>
+                ))}
               </div>
             )}
           </div>
         </div>
       )}
-
+ 
       {/* Latest Posts */}
       <div className="flex flex-col gap-4 mt-4">
         <div className="flex items-center justify-between border-b border-white/5 pb-3">
@@ -770,7 +752,7 @@ const Home = () => {
             <h3 className="text-sm font-black text-white uppercase tracking-wider">Latest Posts</h3>
           </div>
         </div>
-
+ 
         {loadingPosts ? (
           <div className="text-center py-6 text-brand-muted text-xs font-semibold">Loading latest announcements...</div>
         ) : posts.length === 0 ? (
@@ -778,8 +760,9 @@ const Home = () => {
             No announcements found.
           </div>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            {posts.slice(0, 4).map((post) => {
+          /* Latest posts horizontal carousel */
+          <div className="flex gap-4 overflow-x-auto pb-3.5 scrollbar-none snap-x snap-mandatory">
+            {posts.map((post) => {
               const seed = encodeURIComponent(post.title || post.id || 'announcement');
               const image = post.image || `https://picsum.photos/400/220?seed=${seed}`;
               const dateStr = post.createdAt ? formatDateWithTime(post.createdAt).split(' • ')[0] : '';
@@ -787,7 +770,7 @@ const Home = () => {
                 <div 
                   key={post.id} 
                   onClick={() => setSelectedPost(post)}
-                  className="flex flex-col gap-2 p-2.5 bg-[#16181d] border border-white/5 rounded-2xl hover:border-zinc-700 transition-all cursor-pointer select-none"
+                  className="w-[200px] sm:w-[220px] md:w-[250px] shrink-0 snap-start flex flex-col gap-2 p-2.5 bg-[#16181d] border border-white/5 rounded-2xl hover:border-zinc-700 transition-all cursor-pointer select-none"
                 >
                   <div className="aspect-video rounded-xl bg-black/30 overflow-hidden relative border border-white/5">
                     <img src={image} alt={post.title} className="w-full h-full object-cover" />
