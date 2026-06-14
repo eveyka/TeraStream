@@ -22,6 +22,7 @@ const Player = () => {
 
   const [isFavorited, setIsFavorited] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
 
   // Recommendations State
   const [recommendations, setRecommendations] = useState([]);
@@ -63,11 +64,13 @@ const Player = () => {
       return;
     }
 
+    setImgLoaded(false);
+
     const loadVideoDetails = async () => {
       setLoading(true);
       setError(null);
       try {
-        const resDetail = await api.get(`/video/details?id=${videoId}`);
+        const resDetail = await api.get(`/video/details?id=${videoId}&preview=true`);
         if (resDetail.data.status === 'success') {
           setVideo(resDetail.data.data);
         } else {
@@ -153,6 +156,7 @@ const Player = () => {
   };
 
   const getDurationBadge = (v) => {
+    if (!v) return '00:00';
     if (v.duration) return v.duration;
     const hash = v.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
     const totalSecs = (hash % 240) + 15;
@@ -211,13 +215,6 @@ const Player = () => {
         <span>Go Back</span>
       </button>
 
-      {loading && (
-        <div className="flex flex-col items-center justify-center gap-4 py-20">
-          <Loader2 className="w-12 h-12 text-brand-primary animate-spin" />
-          <span className="text-sm text-brand-muted font-semibold">Loading details...</span>
-        </div>
-      )}
-
       {error && (
         <GlassCard className="border-brand-error/20 bg-brand-error/5 py-12 flex flex-col items-center text-center gap-4" hover={false}>
           <ShieldAlert className="w-12 h-12 text-brand-error animate-bounce" />
@@ -229,7 +226,7 @@ const Player = () => {
         </GlassCard>
       )}
 
-      {!loading && !error && video && (
+      {!error && (
         <div className="flex flex-col gap-8">
           
           {/* Split Screen Container */}
@@ -238,28 +235,48 @@ const Player = () => {
 
             {/* Left Column: Thumbnail Placeholder Container */}
             <div className="lg:col-span-7 flex flex-col gap-4 relative">
-              <div 
-                onClick={handlePlayFullVideo}
-                className="relative rounded-2xl overflow-hidden border border-white/5 bg-black aspect-video flex items-center justify-center cursor-pointer group shadow-inner"
-              >
-                <img 
-                  src={video.thumbnail || 'https://picsum.photos/600/400'} 
-                  alt={video.title} 
-                  className="w-full h-full object-cover opacity-85 transition-transform duration-300 group-hover:scale-102"
-                />
+              {loading ? (
+                /* Thumbnail Skeleton Loader - instantly loaded */
+                <div className="relative rounded-2xl overflow-hidden border border-white/5 bg-black/60 aspect-video flex flex-col items-center justify-center text-center select-none animate-pulse">
+                  <Loader2 className="w-8 h-8 text-brand-primary animate-spin" />
+                  <span className="text-[#94a3b8] text-[10px] font-bold mt-2">Loading preview thumbnail...</span>
+                </div>
+              ) : video ? (
+                /* Resolved Thumbnail View */
+                <div 
+                  onClick={handlePlayFullVideo}
+                  className="relative rounded-2xl overflow-hidden border border-white/5 bg-black aspect-video flex items-center justify-center cursor-pointer group shadow-inner"
+                >
+                  <img 
+                    src={video.thumbnail || 'https://picsum.photos/600/400'} 
+                    alt={video.title} 
+                    onLoad={() => setImgLoaded(true)}
+                    className={`w-full h-full object-cover opacity-85 transition-transform duration-300 group-hover:scale-102 ${imgLoaded ? 'block' : 'hidden'}`}
+                  />
 
-                {/* Big play button icon overlay */}
-                <div className="absolute inset-0 flex items-center justify-center bg-black/40 group-hover:bg-black/50 transition-colors">
-                  <div className="p-5 rounded-full bg-[#2563eb] text-white scale-100 group-hover:scale-105 transition-all duration-300 shadow-xl shadow-blue-500/30">
-                    <Play className="fill-white w-8 h-8 translate-x-0.5" />
+                  {/* Big play button icon overlay */}
+                  {imgLoaded && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/40 group-hover:bg-black/50 transition-colors">
+                      <div className="p-5 rounded-full bg-[#2563eb] text-white scale-100 group-hover:scale-105 transition-all duration-300 shadow-xl shadow-blue-500/30">
+                        <Play className="fill-white w-8 h-8 translate-x-0.5" />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Loader spinner inside the container while image is downloading in background */}
+                  {!imgLoaded && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60">
+                      <Loader2 className="w-8 h-8 text-brand-primary animate-spin" />
+                      <span className="text-[#94a3b8] text-[10px] font-bold mt-2">Loading preview thumbnail...</span>
+                    </div>
+                  )}
+                  
+                  {/* Quality Badge Overlay */}
+                  <div className="absolute top-4 left-4 bg-[#2563eb] px-2.5 py-1 rounded text-[10px] font-black text-white leading-none shadow select-none uppercase">
+                    {getQualityBadge(video.size)}
                   </div>
                 </div>
-                
-                {/* Quality Badge Overlay */}
-                <div className="absolute top-4 left-4 bg-[#2563eb] px-2.5 py-1 rounded text-[10px] font-black text-white leading-none shadow select-none uppercase">
-                  {getQualityBadge(video.size)}
-                </div>
-              </div>
+              ) : null}
             </div>
 
             {/* Right Column: Metadata & Actions Panel */}
@@ -272,27 +289,51 @@ const Player = () => {
                 </span>
 
                 {/* Video Title */}
-                <h1 className="text-lg md:text-xl font-black text-white leading-snug break-words">
-                  {video.title}
-                </h1>
+                {loading ? (
+                  /* Title Skeleton */
+                  <div className="flex flex-col gap-2 animate-pulse mt-1">
+                    <div className="h-5 bg-white/10 rounded-full w-full"></div>
+                    <div className="h-5 bg-white/10 rounded-full w-3/4"></div>
+                  </div>
+                ) : (
+                  <h1 className="text-lg md:text-xl font-black text-white leading-snug break-words">
+                    {video?.title || 'Video details loaded'}
+                  </h1>
+                )}
 
                 {/* 2x2 Grid of details boxes */}
                 <div className="grid grid-cols-2 gap-3 mt-1.5">
                   <div className="flex flex-col items-center justify-center p-3.5 bg-[#0d0f12] border border-white/5 rounded-2xl text-center min-h-[72px]">
                     <span className="text-[9px] font-black text-[#94a3b8] uppercase tracking-wider">File Size</span>
-                    <span className="text-white font-extrabold text-sm mt-1">{video.size || '1.16 MB'}</span>
+                    {loading ? (
+                      <div className="h-4 bg-white/10 rounded w-12 mt-2 animate-pulse"></div>
+                    ) : (
+                      <span className="text-white font-extrabold text-sm mt-1">{video?.size || '1.16 MB'}</span>
+                    )}
                   </div>
                   <div className="flex flex-col items-center justify-center p-3.5 bg-[#0d0f12] border border-white/5 rounded-2xl text-center min-h-[72px]">
                     <span className="text-[9px] font-black text-[#94a3b8] uppercase tracking-wider">Duration</span>
-                    <span className="text-white font-extrabold text-sm mt-1">{getDurationBadge(video)}</span>
+                    {loading ? (
+                      <div className="h-4 bg-white/10 rounded w-12 mt-2 animate-pulse"></div>
+                    ) : (
+                      <span className="text-white font-extrabold text-sm mt-1">{getDurationBadge(video)}</span>
+                    )}
                   </div>
                   <div className="flex flex-col items-center justify-center p-3.5 bg-[#0d0f12] border border-white/5 rounded-2xl text-center min-h-[72px]">
                     <span className="text-[9px] font-black text-[#94a3b8] uppercase tracking-wider">Views</span>
-                    <span className="text-white font-extrabold text-sm mt-1">{formatViews(video.viewsCount)}</span>
+                    {loading ? (
+                      <div className="h-4 bg-white/10 rounded w-12 mt-2 animate-pulse"></div>
+                    ) : (
+                      <span className="text-white font-extrabold text-sm mt-1">{formatViews(video?.viewsCount)}</span>
+                    )}
                   </div>
                   <div className="flex flex-col items-center justify-center p-3.5 bg-[#0d0f12] border border-white/5 rounded-2xl text-center min-h-[72px]">
                     <span className="text-[9px] font-black text-[#94a3b8] uppercase tracking-wider">Upload Date</span>
-                    <span className="text-white font-extrabold text-sm mt-1">{formatDate(video.parsedAt)}</span>
+                    {loading ? (
+                      <div className="h-4 bg-white/10 rounded w-18 mt-2 animate-pulse"></div>
+                    ) : (
+                      <span className="text-white font-extrabold text-sm mt-1">{formatDate(video?.parsedAt)}</span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -302,7 +343,8 @@ const Player = () => {
                 {/* PLAY FULL VIDEO button */}
                 <button
                   onClick={handlePlayFullVideo}
-                  className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white py-3.5 rounded-xl font-black text-xs uppercase tracking-wider shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 cursor-pointer transition-all duration-200"
+                  disabled={loading}
+                  className="w-full bg-[#2563eb] hover:bg-[#1d4ed8] text-white py-3.5 rounded-xl font-black text-xs uppercase tracking-wider shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 cursor-pointer transition-all duration-200 disabled:opacity-50"
                 >
                   <Play className="fill-white w-4 h-4 translate-x-0.5" />
                   <span>Play Full Video</span>
@@ -312,7 +354,8 @@ const Player = () => {
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     onClick={handleToggleFavorite}
-                    className={`py-3 px-4 rounded-xl border text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                    disabled={loading}
+                    className={`py-3 px-4 rounded-xl border text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 ${
                       isFavorited
                         ? 'bg-brand-primary/10 border-brand-primary/20 text-brand-primary'
                         : 'bg-[#0d0f12] border-zinc-800 text-[#94a3b8] hover:text-white hover:border-zinc-700'
@@ -324,7 +367,8 @@ const Player = () => {
 
                   <button
                     onClick={handleDownload}
-                    className="py-3 px-4 rounded-xl bg-[#059669] hover:bg-[#047857] text-white border border-[#059669]/20 text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer"
+                    disabled={loading}
+                    className="py-3 px-4 rounded-xl bg-[#059669] hover:bg-[#047857] text-white border border-[#059669]/20 text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Download</span>
@@ -335,7 +379,8 @@ const Player = () => {
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     onClick={handleShare}
-                    className="py-3 px-4 rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] text-white border border-[#2563eb]/20 text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer"
+                    disabled={loading}
+                    className="py-3 px-4 rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] text-white border border-[#2563eb]/20 text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
                   >
                     <Share2 className="w-3.5 h-3.5" />
                     <span>{copied ? 'Copied!' : 'Share'}</span>
@@ -343,7 +388,8 @@ const Player = () => {
 
                   <button
                     onClick={handleReport}
-                    className="py-3 px-4 rounded-xl bg-[#ef4444]/10 hover:bg-[#ef4444]/20 border border-[#ef4444]/20 text-[#ef4444] text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer"
+                    disabled={loading}
+                    className="py-3 px-4 rounded-xl bg-[#ef4444]/10 hover:bg-[#ef4444]/20 border border-[#ef4444]/20 text-[#ef4444] text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
                   >
                     <Flag className="w-3.5 h-3.5" />
                     <span>Report</span>
