@@ -49,6 +49,37 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const [streamMode, setStreamMode] = useState('progressive');
   const [showPreviewWarning, setShowPreviewWarning] = useState(false);
 
+  // Cleanly reset player states and unload the previous video stream when videoId changes
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video) {
+      try {
+        video.pause();
+        // Clear src attribute and trigger load() to force the browser to discard media buffers immediately
+        video.removeAttribute('src');
+        video.load();
+      } catch (err) {
+        console.warn('[VideoPlayer] Error unloading previous stream:', err.message);
+      }
+    }
+
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+    setPlaybackSpeed(1);
+    setTriedProxy(false);
+    setVideoLoading(true);
+    setVideoError(null);
+    setShowQualityMenu(false);
+    setShowSpeedMenu(false);
+    setHlsQualities([]);
+    setCurrentQuality('auto');
+    
+    if (src) {
+      setCurrentSrc(src);
+    }
+  }, [videoId]);
+
   // Set initial seek if resume progress exists
   useEffect(() => {
     if (videoRef.current && initialProgress > 0) {

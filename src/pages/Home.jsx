@@ -98,6 +98,9 @@ const Home = () => {
       return;
     }
 
+    // Immediately unload the previous video stream to release browser resources and prevent playback overlap
+    setVideo(null);
+
     const loadVideoDetails = async () => {
       setLoadingVideo(true);
       setVideoError(null);
@@ -197,14 +200,19 @@ const Home = () => {
     setLoading(true);
     setActiveAction(actionType);
 
+    // Immediately stop old video stream and show loading state if playing a new URL
+    if (actionType === 'play') {
+      setVideo(null);
+    }
+
     try {
       const res = await api.post('/video/parse', { url });
       if (res.data.status === 'success') {
         const video = res.data.data;
         
-        // Track the video play/download status and await to avoid race conditions
+        // Track play/download status in background (non-blocking) to avoid delay in starting playback
         if (actionType === 'play') {
-          await api.post('/video/play', { 
+          api.post('/video/play', { 
             videoId: video.id,
             title: video.title,
             size: video.size,
@@ -214,7 +222,7 @@ const Home = () => {
             thumbnail: video.thumbnail
           }).catch((err) => console.error("Failed to track play:", err));
         } else {
-          await api.post('/video/download', {
+          api.post('/video/download', {
             videoId: video.id,
             title: video.title,
             size: video.size,
