@@ -15,6 +15,7 @@ const Home = () => {
   const { id: pathId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const videoId = pathId || searchParams.get('id');
+  const autoplay = searchParams.get('autoplay') === 'true';
 
   const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);
@@ -462,7 +463,7 @@ const Home = () => {
               hlsMasterUrl={video.hlsMasterUrl}
               size={video.size}
               hideActions={true}
-              autoPlay={false}
+              autoPlay={autoplay}
               poster={video.thumbnail || 'https://picsum.photos/300/400'}
             />
           </div>
