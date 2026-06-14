@@ -30,6 +30,7 @@ const Home = () => {
   const [copied, setCopied] = useState(false);
   const [resumeProgress, setResumeProgress] = useState(0);
   const videoRef = useRef(null);
+  const playerCardRef = useRef(null);
   
   // Bookmarks & History lists
   const [favorites, setFavorites] = useState([]);
@@ -117,6 +118,15 @@ const Home = () => {
 
     loadVideoDetails();
   }, [videoId, user, isGuest]);
+
+  useEffect(() => {
+    if (video) {
+      const timer = setTimeout(() => {
+        playerCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [video]);
 
   const handleToggleFavoriteActive = async () => {
     if (!user || isGuest) {
@@ -431,62 +441,64 @@ const Home = () => {
       )}
 
       {!loadingVideo && !videoError && video && (
-        <GlassCard className="border border-white/5 bg-[#16181d] p-4 md:p-6 rounded-3xl flex flex-col gap-4 relative" hover={false}>
-          {/* Video Player wrapper */}
-          <div className="relative rounded-2xl overflow-hidden border border-white/5 bg-black">
-            <VideoPlayer
-              videoRef={videoRef}
-              videoId={video.id}
-              src={video.streamUrl}
-              proxyUrl={video.proxyUrl}
-              title={video.title}
-              dlink={video.dlink}
-              initialProgress={resumeProgress}
-              hlsMasterUrl={video.hlsMasterUrl}
-              size={video.size}
-              hideActions={true}
-              autoPlay={autoplay}
-              poster={video.thumbnail || 'https://picsum.photos/300/400'}
-            />
-          </div>
-
-          {/* Title and metadata / action buttons */}
-          <div className="flex flex-col gap-3 text-left min-w-0">
-            <h3 className="text-sm md:text-base font-extrabold text-white leading-snug break-all">
-              {video.title}
-            </h3>
-
-            {/* Row of Size, Share, Bookmark */}
-            <div className="flex flex-wrap items-center gap-3 mt-1">
-              {/* File Size Badge */}
-              <span className="bg-[#272930] text-[#94a3b8] text-[10px] md:text-xs font-black px-4 py-2.5 rounded-full leading-none">
-                {video.size || '720P'}
-              </span>
-
-              {/* Share Button */}
-              <button
-                onClick={handleShareActive}
-                className="bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-[10px] md:text-xs font-black px-4.5 py-2.5 rounded-full flex items-center gap-1.5 transition-colors cursor-pointer select-none"
-              >
-                <Share2 className="w-3.5 h-3.5" />
-                <span>{copied ? 'Copied!' : 'Share'}</span>
-              </button>
-
-              {/* Bookmark Button */}
-              <button
-                onClick={handleToggleFavoriteActive}
-                className={`text-[10px] md:text-xs font-black px-4.5 py-2.5 rounded-full flex items-center gap-1.5 border transition-all cursor-pointer select-none ${
-                  isFavorited
-                    ? 'bg-brand-primary/10 border-brand-primary/20 text-brand-primary'
-                    : 'bg-transparent border-[#059669]/30 text-[#059669] hover:bg-[#059669]/5'
-                }`}
-              >
-                <Bookmark className={`w-3.5 h-3.5 ${isFavorited ? 'fill-brand-primary' : ''}`} />
-                <span>Bookmark</span>
-              </button>
+        <div ref={playerCardRef} className="scroll-mt-20">
+          <GlassCard className="border border-white/5 bg-[#16181d] p-4 md:p-6 rounded-3xl flex flex-col gap-4 relative" hover={false}>
+            {/* Video Player wrapper */}
+            <div className="relative rounded-2xl overflow-hidden border border-white/5 bg-black">
+              <VideoPlayer
+                videoRef={videoRef}
+                videoId={video.id}
+                src={video.streamUrl}
+                proxyUrl={video.proxyUrl}
+                title={video.title}
+                dlink={video.dlink}
+                initialProgress={resumeProgress}
+                hlsMasterUrl={video.hlsMasterUrl}
+                size={video.size}
+                hideActions={true}
+                autoPlay={autoplay}
+                poster={video.thumbnail || 'https://picsum.photos/300/400'}
+              />
             </div>
-          </div>
-        </GlassCard>
+
+            {/* Title and metadata / action buttons */}
+            <div className="flex flex-col gap-3 text-left min-w-0">
+              <h3 className="text-sm md:text-base font-extrabold text-white leading-snug break-all">
+                {video.title}
+              </h3>
+
+              {/* Row of Size, Share, Bookmark */}
+              <div className="flex flex-wrap items-center gap-3 mt-1">
+                {/* File Size Badge */}
+                <span className="bg-[#272930] text-[#94a3b8] text-[10px] md:text-xs font-black px-4 py-2.5 rounded-full leading-none">
+                  {video.size || '720P'}
+                </span>
+
+                {/* Share Button */}
+                <button
+                  onClick={handleShareActive}
+                  className="bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-[10px] md:text-xs font-black px-4.5 py-2.5 rounded-full flex items-center gap-1.5 transition-colors cursor-pointer select-none"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>{copied ? 'Copied!' : 'Share'}</span>
+                </button>
+
+                {/* Bookmark Button */}
+                <button
+                  onClick={handleToggleFavoriteActive}
+                  className={`text-[10px] md:text-xs font-black px-4.5 py-2.5 rounded-full flex items-center gap-1.5 border transition-all cursor-pointer select-none ${
+                    isFavorited
+                      ? 'bg-brand-primary/10 border-brand-primary/20 text-brand-primary'
+                      : 'bg-transparent border-[#059669]/30 text-[#059669] hover:bg-[#059669]/5'
+                  }`}
+                >
+                  <Bookmark className={`w-3.5 h-3.5 ${isFavorited ? 'fill-brand-primary' : ''}`} />
+                  <span>Bookmark</span>
+                </button>
+              </div>
+            </div>
+          </GlassCard>
+        </div>
       )}
 
       {/* Premium Trial Banner Card */}
