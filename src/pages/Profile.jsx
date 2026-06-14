@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import GlassCard from '../components/GlassCard';
 import api from '../services/api';
-import { User, Calendar, ShieldCheck, Play, Download, Save, CheckCircle } from 'lucide-react';
+import { User, Calendar, ShieldCheck, Play, Download, Save, CheckCircle, Crown } from 'lucide-react';
 
 const Profile = () => {
   const { user, updateProfileState, isGuest } = useAuth();
@@ -71,11 +71,47 @@ const Profile = () => {
               <span className="text-xs text-brand-muted">{user?.email}</span>
             </div>
             
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-primary/10 border border-brand-primary/20 text-brand-primary text-[10px] font-bold uppercase tracking-wider">
+            <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+              user?.role === 'premium'
+                ? 'bg-[#fbbf24]/10 border border-[#fbbf24]/20 text-[#fbbf24]'
+                : 'bg-brand-primary/10 border border-brand-primary/20 text-brand-primary'
+            }`}>
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>{user?.role}</span>
             </div>
           </GlassCard>
+
+          {/* Premium Subscription Card */}
+          {user?.role === 'premium' && user?.premiumPlan && (
+            <GlassCard className="flex flex-col gap-3 border border-[#fbbf24]/20 bg-[#1a150b]/40 text-sm" hover={false}>
+              <div className="flex items-start gap-3">
+                <Crown className="w-5 h-5 text-[#fbbf24] mt-0.5 fill-[#fbbf24]" />
+                <div className="flex flex-col text-left w-full">
+                  <span className="text-[10px] text-[#fbbf24] font-extrabold uppercase tracking-wider">Active Premium Plan</span>
+                  <span className="text-white font-bold text-sm mt-0.5">{user.premiumPlan.planName || 'Premium Membership'}</span>
+                  
+                  <div className="flex flex-col gap-1.5 mt-3 text-xs text-zinc-400">
+                    <div className="flex justify-between">
+                      <span>Status:</span>
+                      <span className="text-emerald-400 font-bold uppercase tracking-wider text-[10px]">{user.premiumPlan.status || 'Active'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Price Paid:</span>
+                      <span className="text-white font-semibold">₹{user.premiumPlan.pricePaid || 0}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Expires At:</span>
+                      <span className="text-white font-semibold">
+                        {user.premiumPlan.expiresAt 
+                          ? new Date(user.premiumPlan.expiresAt._seconds ? user.premiumPlan.expiresAt._seconds * 1000 : user.premiumPlan.expiresAt).toLocaleDateString()
+                          : 'N/A'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </GlassCard>
+          )}
 
           {/* Account Milestones */}
           <GlassCard className="flex flex-col gap-3 border border-white/5 text-sm" hover={false}>

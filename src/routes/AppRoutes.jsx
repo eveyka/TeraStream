@@ -22,6 +22,7 @@ import AdminDashboard from '../pages/AdminDashboard';
 import AdminUsers from '../pages/AdminUsers';
 import AdminDevelopers from '../pages/AdminDevelopers';
 import DeveloperDashboard from '../pages/DeveloperDashboard';
+import BuyPremium from '../pages/BuyPremium';
 
 // Route guard for normal registered users
 const UserRoute = ({ children }) => {
@@ -69,6 +70,7 @@ const AppRoutes = () => {
       <Route path="/history" element={<UserRoute><History /></UserRoute>} />
       <Route path="/profile" element={<UserRoute><Profile /></UserRoute>} />
       <Route path="/settings" element={<UserRoute><Settings /></UserRoute>} />
+      <Route path="/buy-premium" element={<UserRoute><BuyPremium /></UserRoute>} />
 
       {/* Developer Portal - Logged in users only */}
       <Route path="/developer" element={<UserRoute><DeveloperDashboard /></UserRoute>} />

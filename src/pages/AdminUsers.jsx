@@ -3,9 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import GlassCard from '../components/GlassCard';
 import api from '../services/api';
 import { ShieldAlert, Users, Search, Ban, Trash2, ArrowLeft, Loader2 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 const AdminUsers = () => {
   const navigate = useNavigate();
+  const { user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -50,6 +52,37 @@ const AdminUsers = () => {
           setUsers(prev => prev.filter(u => u.uid !== uid));
         }
       } catch (_) {}
+    }
+  };
+
+  const handleRoleChange = async (uid, newRole) => {
+    if (window.confirm(`Are you sure you want to update this user's role to ${newRole.toUpperCase()}?`)) {
+      try {
+        const res = await api.put('/admin/users/role', { uid, role: newRole });
+        if (res.data.status === 'success') {
+          setUsers(prev => prev.map(u => {
+            if (u.uid === uid) {
+              const updated = { ...u, role: newRole };
+              if (newRole === 'premium') {
+                const expiresAt = new Date();
+                expiresAt.setDate(expiresAt.getDate() + 30);
+                updated.premiumPlan = {
+                  planName: 'Admin Granted Premium',
+                  status: 'active',
+                  pricePaid: 0,
+                  expiresAt: expiresAt
+                };
+              } else if (newRole === 'user') {
+                updated.premiumPlan = null;
+              }
+              return updated;
+            }
+            return u;
+          }));
+        }
+      } catch (err) {
+        alert(err.response?.data?.message || 'Failed to update user role.');
+      }
     }
   };
 
@@ -139,13 +172,21 @@ const AdminUsers = () => {
                         </td>
                         <td className="py-4 px-6 text-brand-muted">{u.email}</td>
                         <td className="py-4 px-6">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                            isSysAdmin 
-                              ? 'bg-brand-primary/10 border border-brand-primary/20 text-brand-primary' 
-                              : 'bg-white/5 border border-white/10 text-brand-muted'
-                          }`}>
-                            {u.role}
-                          </span>
+                          {isSysAdmin || u.uid === currentUser?.uid ? (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-brand-primary/10 border border-brand-primary/20 text-brand-primary">
+                              {u.role}
+                            </span>
+                          ) : (
+                            <select
+                              value={u.role}
+                              onChange={(e) => handleRoleChange(u.uid, e.target.value)}
+                              className="bg-black/50 border border-white/10 rounded-lg px-2.5 py-1 text-[11px] font-bold text-white focus:outline-none focus:border-brand-primary cursor-pointer uppercase"
+                            >
+                              <option value="user">User</option>
+                              <option value="premium">Premium</option>
+                              <option value="admin">Admin</option>
+                            </select>
+                          )}
                         </td>
                         <td className="py-4 px-6 text-brand-muted">{formatJoinedDate(u.joinedAt)}</td>
                         <td className="py-4 px-6">

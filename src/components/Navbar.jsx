@@ -22,7 +22,7 @@ const Navbar = () => {
 
   const navLinks = [
     { label: 'Home', path: isLoggedIn ? '/home' : '/landing', icon: Home },
-    { label: 'Buy Premium', path: '/profile', icon: Crown, isPremium: true },
+    { label: 'Buy Premium', path: '/buy-premium', icon: Crown, isPremium: true },
     { label: 'TeraBox Videos', path: '/viral-videos', icon: Tv },
     { label: 'Bookmarks', path: '/favorites', icon: Bookmark },
     { label: 'Support', path: '/support', icon: HelpCircle },
@@ -107,7 +107,7 @@ const Navbar = () => {
                     {user.username?.split(' ')[0] || 'Guest'}
                   </span>
                   <span className="text-[8px] text-[#94a3b8] font-bold tracking-wider leading-none uppercase mt-0.5 select-none">
-                    {isAdmin ? 'ADMIN PLAN' : isGuest ? 'FREE PLAN' : 'FREE PLAN'}
+                    {isAdmin ? 'ADMIN PLAN' : user.role === 'premium' ? 'PREMIUM PLAN' : 'FREE PLAN'}
                   </span>
                 </div>
                 <svg className="hidden sm:block w-3 h-3 text-[#94a3b8] group-hover:text-white transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -214,7 +214,7 @@ const Navbar = () => {
                 <div className="flex flex-col text-left">
                   <span className="text-xs font-bold text-white leading-tight">{user.username}</span>
                   <span className="text-[10px] text-[#94a3b8] leading-none mt-1 uppercase">
-                    {isAdmin ? 'ADMIN' : 'FREE'} PLAN
+                    {isAdmin ? 'ADMIN' : user.role === 'premium' ? 'PREMIUM' : 'FREE'} PLAN
                   </span>
                 </div>
               </div>
