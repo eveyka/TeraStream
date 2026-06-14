@@ -46,7 +46,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const [showQualityMenu, setShowQualityMenu] = useState(false);
   const [isHlsActive, setIsHlsActive] = useState(false);
 
-  const [streamMode, setStreamMode] = useState(hlsMasterUrl ? 'hls' : 'progressive');
+  const [streamMode, setStreamMode] = useState('progressive');
   const [showPreviewWarning, setShowPreviewWarning] = useState(false);
 
   // Set initial seek if resume progress exists
@@ -68,7 +68,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
   // Sync stream mode and reset warnings when HLS URL changes
   useEffect(() => {
-    setStreamMode(hlsMasterUrl ? 'hls' : 'progressive');
+    setStreamMode('progressive');
     setShowPreviewWarning(false);
   }, [hlsMasterUrl]);
 
@@ -175,12 +175,22 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         }
       });
 
+      let networkErrorCount = 0;
       hls.on(Hls.Events.ERROR, (event, data) => {
         if (data.fatal) {
           switch (data.type) {
             case Hls.ErrorTypes.NETWORK_ERROR:
               console.log("[VideoPlayer] HLS network error. Retrying...");
-              hls.startLoad();
+              networkErrorCount++;
+              if (networkErrorCount > 3) {
+                console.warn("[VideoPlayer] Too many HLS network errors. Falling back to progressive stream...");
+                setIsHlsActive(false);
+                setStreamMode('progressive');
+                hls.destroy();
+                hlsRef.current = null;
+              } else {
+                hls.startLoad();
+              }
               break;
             case Hls.ErrorTypes.MEDIA_ERROR:
               console.log("[VideoPlayer] HLS media error. Recovering...");
@@ -761,6 +771,18 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
             </div>
 
             <div className="flex items-center gap-4 relative">
+
+              {/* Stream Mode Toggle Button */}
+              {hlsMasterUrl && (
+                <button
+                  onClick={() => handleStreamModeChange(streamMode === 'hls' ? 'progressive' : 'hls')}
+                  className="text-white hover:text-brand-primary transition-colors flex items-center gap-1.5 text-xs font-bold bg-white/10 px-2.5 py-1 rounded-md cursor-pointer select-none"
+                  title={streamMode === 'hls' ? "Switch to Direct Mode (Fast)" : "Switch to Multi-Quality (HLS)"}
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full ${streamMode === 'hls' ? 'bg-brand-primary' : 'bg-brand-muted'} animate-pulse`} />
+                  <span>{streamMode === 'hls' ? 'HLS Mode' : 'Direct Mode'}</span>
+                </button>
+              )}
 
               {/* Quality resolution selector */}
               {isHlsActive && hlsQualities.length > 0 && (
