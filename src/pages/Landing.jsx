@@ -68,8 +68,9 @@ const Landing = () => {
   return (
     <div className="w-full relative min-h-screen">
       {/* Background glow graphics */}
-      <div className="absolute top-20 left-10 w-96 h-96 rounded-full glow-overlay-pink filter blur-3xl opacity-30"></div>
-      <div className="absolute top-60 right-10 w-96 h-96 rounded-full glow-overlay-purple filter blur-3xl opacity-30"></div>
+      <div className="absolute top-20 left-10 w-96 h-96 rounded-full glow-overlay-pink filter blur-3xl opacity-30 animate-float-slow"></div>
+      <div className="absolute top-60 right-10 w-96 h-96 rounded-full glow-overlay-purple filter blur-3xl opacity-30 animate-float-slow" style={{ animationDelay: '2s' }}></div>
+
 
       {/* Hero Section */}
       <section className="max-w-7xl mx-auto px-6 md:px-12 py-20 md:py-32 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">

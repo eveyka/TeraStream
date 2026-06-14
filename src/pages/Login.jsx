@@ -67,8 +67,9 @@ const Login = () => {
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-6 py-12 relative">
-      <div className="absolute top-1/4 left-1/4 w-72 h-72 rounded-full glow-overlay-pink filter blur-3xl opacity-20"></div>
-      <div className="absolute bottom-1/4 right-1/4 w-72 h-72 rounded-full glow-overlay-purple filter blur-3xl opacity-20"></div>
+      <div className="absolute top-1/4 left-1/4 w-72 h-72 rounded-full glow-overlay-pink filter blur-3xl opacity-20 animate-float-slow"></div>
+      <div className="absolute bottom-1/4 right-1/4 w-72 h-72 rounded-full glow-overlay-purple filter blur-3xl opacity-20 animate-float-slow" style={{ animationDelay: '3s' }}></div>
+
 
       <GlassCard className="w-full max-w-md border border-white/10" hover={false}>
         <div className="flex flex-col gap-2 items-center text-center mb-8">

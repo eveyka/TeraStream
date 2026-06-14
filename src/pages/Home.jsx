@@ -231,8 +231,82 @@ const Home = () => {
           </button>
         </div>
       </GlassCard>
+
+      {/* Tabs & Video Feed Section */}
+      <div className="flex flex-col gap-6 mt-8">
+        <div className="flex items-center justify-between border-b border-white/5 pb-4">
+          <div className="flex items-center gap-2.5 overflow-x-auto scrollbar-none py-1">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = selectedCategory === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setSelectedCategory(tab.id)}
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-250 shrink-0 cursor-pointer ${
+                    isActive
+                      ? 'bg-gradient-to-r from-brand-primary to-brand-secondary text-white shadow-lg shadow-brand-primary/20'
+                      : 'border border-white/5 text-brand-muted hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{tab.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Video Grid Feed */}
+        {getActiveTabVideos().length === 0 ? (
+          <GlassCard className="text-center py-16 text-brand-muted border border-white/5" hover={false}>
+            No videos found in this category. Parse and play some TeraBox links to populate this section.
+          </GlassCard>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+            {getActiveTabVideos().map((vid) => (
+              <GlassCard
+                key={vid.id}
+                onClick={() => playVideo(vid)}
+                className="flex flex-col gap-3 border border-white/5 p-3 group relative cursor-pointer hover:border-brand-primary/20 transition-all duration-300 hover:shadow-lg hover:shadow-brand-primary/5"
+              >
+                {/* Thumbnail */}
+                <div className="aspect-video rounded-xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-brand-primary/25">
+                  <img
+                    src={vid.thumbnail || 'https://picsum.photos/300/180'}
+                    alt={vid.title}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                  {vid.size && (
+                    <div className="absolute top-2.5 left-2.5 bg-black/60 px-2 py-0.5 rounded-md text-[9px] font-extrabold text-white border border-white/10">
+                      {vid.size}
+                    </div>
+                  )}
+                  {/* Hover play button */}
+                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    <div className="p-3 bg-brand-primary rounded-full shadow-lg text-white transform scale-90 group-hover:scale-100 transition-all duration-300">
+                      <Play className="fill-white w-5 h-5 translate-x-0.5" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Title & Stats */}
+                <div className="flex flex-col gap-1 min-w-0">
+                  <h4 className="text-xs md:text-sm font-bold text-white truncate group-hover:text-brand-primary transition-colors leading-tight">
+                    {vid.title}
+                  </h4>
+                  <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider">
+                    {vid.viewsCount || 0} Streams
+                  </span>
+                </div>
+              </GlassCard>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };
 
 export default Home;
+
