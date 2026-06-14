@@ -54,6 +54,7 @@ const AppRoutes = () => {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/player" element={<Player />} />
+      <Route path="/video/:id" element={<Player />} />
       
       {/* Protected Dashboards (Guests can view Home/Search, others require Login) */}
       <Route path="/home" element={<Home />} />

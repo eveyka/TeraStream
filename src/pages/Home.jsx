@@ -1,21 +1,34 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import GlassCard from '../components/GlassCard';
+import VideoPlayer from '../components/VideoPlayer';
 import api from '../services/api';
 import { 
   Play, Link2, ShieldAlert, Sparkles, TrendingUp, 
-  History, Compass, Heart, Clipboard, X, ArrowRight, Crown, Download, Bookmark, Tv, ChevronDown, Trash2, Eye
+  History, Compass, Heart, Clipboard, X, ArrowRight, Crown, Download, Bookmark, Tv, ChevronDown, Trash2, Eye, Share2, Loader2
 } from 'lucide-react';
 
 const Home = () => {
   const { user, isGuest } = useAuth();
   const navigate = useNavigate();
+  const { id: pathId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const videoId = pathId || searchParams.get('id');
 
   const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [activeAction, setActiveAction] = useState(null); // 'play' or 'download'
   const [error, setError] = useState(null);
+
+  // Video streaming state
+  const [video, setVideo] = useState(null);
+  const [loadingVideo, setLoadingVideo] = useState(false);
+  const [videoError, setVideoError] = useState(null);
+  const [isFavorited, setIsFavorited] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [resumeProgress, setResumeProgress] = useState(0);
+  const videoRef = useRef(null);
   
   // Bookmarks & History lists
   const [favorites, setFavorites] = useState([]);
@@ -57,6 +70,86 @@ const Home = () => {
     fetchHistory();
   }, [user, isGuest]);
 
+  useEffect(() => {
+    if (!videoId) {
+      setVideo(null);
+      return;
+    }
+
+    const loadVideoDetails = async () => {
+      setLoadingVideo(true);
+      setVideoError(null);
+      try {
+        const resDetail = await api.get(`/video/details?id=${videoId}`);
+        if (resDetail.data.status === 'success') {
+          const data = resDetail.data.data;
+          setVideo({
+            ...data,
+            streamUrl: data.streamUrl || data.dlink,
+            proxyUrl: data.dlink || data.streamUrl
+          });
+          setUrl(data.rawUrl || data.shortUrl || '');
+          
+          if (user && !isGuest) {
+            try {
+              const resFav = await api.get('/favorites');
+              if (resFav.data.status === 'success') {
+                setIsFavorited(resFav.data.data.some(item => item.id === videoId));
+              }
+            } catch (_) {}
+            
+            try {
+              const resHist = await api.get('/history');
+              if (resHist.data.status === 'success') {
+                const matched = resHist.data.data.find(item => item.id === videoId);
+                if (matched && matched.progress > 0) {
+                  setResumeProgress(matched.progress);
+                }
+              }
+            } catch (_) {}
+          }
+        } else {
+          throw new Error('Video details not found.');
+        }
+      } catch (err) {
+        setVideoError(err.response?.data?.message || err.message || 'Failed to fetch video details.');
+      } finally {
+        setLoadingVideo(false);
+      }
+    };
+
+    loadVideoDetails();
+  }, [videoId, user, isGuest]);
+
+  const handleToggleFavoriteActive = async () => {
+    if (!user || isGuest) {
+      navigate('/login');
+      return;
+    }
+    try {
+      if (isFavorited) {
+        await api.delete('/favorites/remove', { data: { videoId: video.id } });
+        setIsFavorited(false);
+      } else {
+        await api.post('/favorites/add', { videoId: video.id });
+        setIsFavorited(true);
+      }
+      fetchFavorites();
+    } catch (err) {
+      console.error('Failed to toggle favorite:', err.message);
+    }
+  };
+
+  const handleShareActive = () => {
+    const shareUrl = `${window.location.origin}/player?id=${video.id}`;
+    navigator.clipboard.writeText(shareUrl).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }).catch(err => {
+      console.error('Copy to clipboard failed:', err.message);
+    });
+  };
+
   const handleAction = async (e, actionType) => {
     e?.preventDefault();
     if (!url.trim()) return;
@@ -74,7 +167,12 @@ const Home = () => {
         api.post('/video/play', { videoId: video.id }).catch(() => {});
         
         if (actionType === 'play') {
-          navigate(`/player?id=${video.id}`, { state: { video, isFresh: true } });
+          setVideo({
+            ...video,
+            streamUrl: video.streamUrl || video.dlink,
+            proxyUrl: video.dlink || video.streamUrl
+          });
+          setSearchParams({ id: video.id });
         } else {
           const dlink = video.dlink || video.streamUrl;
           if (dlink) {
@@ -93,7 +191,7 @@ const Home = () => {
   };
 
   const playVideo = (videoId) => {
-    navigate(`/player?id=${videoId}`);
+    setSearchParams({ id: videoId });
   };
 
   const handlePasteFromClipboard = async () => {
@@ -332,6 +430,80 @@ const Home = () => {
             </button>
           </div>
         </div>
+      )}
+
+      {/* Inline Video Player Details Card */}
+      {loadingVideo && (
+        <div className="flex flex-col items-center justify-center p-12 gap-3 bg-[#16181d] border border-white/5 rounded-3xl">
+          <Loader2 className="w-8 h-8 text-brand-primary animate-spin" />
+          <span className="text-brand-muted text-xs font-bold">Resolving video stream details...</span>
+        </div>
+      )}
+
+      {videoError && (
+        <div className="p-5 bg-brand-error/10 border border-brand-error/20 text-brand-error text-xs rounded-3xl flex flex-col gap-2 items-center text-center">
+          <ShieldAlert className="w-8 h-8 animate-bounce" />
+          <span className="font-bold">{videoError}</span>
+        </div>
+      )}
+
+      {!loadingVideo && !videoError && video && (
+        <GlassCard className="border border-white/5 bg-[#16181d] p-4 md:p-6 rounded-3xl flex flex-col gap-4 relative" hover={false}>
+          {/* Video Player wrapper */}
+          <div className="relative rounded-2xl overflow-hidden border border-white/5 bg-black">
+            <VideoPlayer
+              videoRef={videoRef}
+              videoId={video.id}
+              src={video.streamUrl}
+              proxyUrl={video.proxyUrl}
+              title={video.title}
+              dlink={video.dlink}
+              initialProgress={resumeProgress}
+              hlsMasterUrl={video.hlsMasterUrl}
+              size={video.size}
+              hideActions={true}
+              autoPlay={false}
+              poster={video.thumbnail || 'https://picsum.photos/300/400'}
+            />
+          </div>
+
+          {/* Title and metadata / action buttons */}
+          <div className="flex flex-col gap-3 text-left">
+            <h3 className="text-sm md:text-base font-extrabold text-white leading-snug">
+              {video.title}
+            </h3>
+
+            {/* Row of Size, Share, Bookmark */}
+            <div className="flex flex-wrap items-center gap-3 mt-1">
+              {/* File Size Badge */}
+              <span className="bg-[#272930] text-[#94a3b8] text-[10px] md:text-xs font-black px-4 py-2.5 rounded-full leading-none">
+                {video.size || '720P'}
+              </span>
+
+              {/* Share Button */}
+              <button
+                onClick={handleShareActive}
+                className="bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-[10px] md:text-xs font-black px-4.5 py-2.5 rounded-full flex items-center gap-1.5 transition-colors cursor-pointer select-none"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>{copied ? 'Copied!' : 'Share'}</span>
+              </button>
+
+              {/* Bookmark Button */}
+              <button
+                onClick={handleToggleFavoriteActive}
+                className={`text-[10px] md:text-xs font-black px-4.5 py-2.5 rounded-full flex items-center gap-1.5 border transition-all cursor-pointer select-none ${
+                  isFavorited
+                    ? 'bg-brand-primary/10 border-brand-primary/20 text-brand-primary'
+                    : 'bg-transparent border-[#059669]/30 text-[#059669] hover:bg-[#059669]/5'
+                }`}
+              >
+                <Bookmark className={`w-3.5 h-3.5 ${isFavorited ? 'fill-brand-primary' : ''}`} />
+                <span>Bookmark</span>
+              </button>
+            </div>
+          </div>
+        </GlassCard>
       )}
 
       {/* Premium Trial Banner Card */}
