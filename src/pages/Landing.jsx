@@ -204,24 +204,23 @@ const Landing = () => {
         </GlassCard>
 
         {/* Promo Banner Card */}
-        <div className="relative border border-[#059669]/30 bg-[#059669]/5 rounded-2xl py-3 px-4 flex items-center justify-between text-xs text-white">
-          <div className="absolute left-3 top-0 bg-[#059669] text-white text-[8px] font-black px-1.5 py-0.5 rounded-b-md uppercase tracking-wider scale-90 select-none">
-            PROMO
+        <div 
+          onClick={() => navigate('/viral-videos')}
+          className="border border-[#059669]/30 bg-[#059669]/5 rounded-2xl py-3 px-4 flex items-center justify-between text-[11px] sm:text-xs text-white cursor-pointer select-none hover:border-[#059669]/50 transition-colors duration-200"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="bg-[#059669] text-white text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0">
+              PROMO
+            </span>
+            <span className="font-bold text-[#34d399] truncate">
+              Watch Insta Viral Trending Videos 👉
+            </span>
           </div>
-          <div 
-            onClick={() => navigate('/viral-videos')}
-            className="flex items-center gap-1.5 pl-12 pr-4 font-bold text-[#34d399] hover:underline cursor-pointer select-none text-left"
+          <button 
+            className="w-6 h-6 rounded-full bg-[#059669] hover:bg-[#047857] flex items-center justify-center text-white shrink-0 ml-2"
           >
-            <span>Watch Insta Viral Trending Videos Click Here 👉</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <button 
-              onClick={() => navigate('/viral-videos')}
-              className="w-6 h-6 rounded-full bg-[#059669] hover:bg-[#047857] flex items-center justify-center text-white cursor-pointer"
-            >
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
         </div>
 
         {/* Premium Trial Banner Card */}
