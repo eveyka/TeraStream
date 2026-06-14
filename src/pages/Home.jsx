@@ -202,7 +202,7 @@ const Home = () => {
         )}
       </GlassCard>
 
-      {/* TeraBox Videos CTA Section */}
+      {/* Instagram Viral Videos CTA Section */}
       <GlassCard 
         className="mt-6 border border-brand-primary/10 relative overflow-hidden group hover:border-brand-primary/25 transition-all duration-300" 
         hover={false}
@@ -216,9 +216,9 @@ const Home = () => {
               <Sparkles className="w-6 h-6 animate-pulse" />
             </div>
             <div className="flex flex-col gap-1">
-              <h3 className="text-lg font-black text-white leading-snug tracking-tight">TeraBox Videos</h3>
+              <h3 className="text-lg font-black text-white leading-snug tracking-tight">Instagram Viral Videos</h3>
               <p className="text-sm text-brand-muted max-w-xl leading-relaxed">
-                Browse all trending TeraBox videos — parsed, cached and ready to stream. Filter by quality, views and date.
+                Watch all the trending and viral videos saved and parsed via shared URLs. Accessible instantly across all devices.
               </p>
             </div>
           </div>
@@ -226,7 +226,7 @@ const Home = () => {
             onClick={() => navigate('/viral-videos')}
             className="btn-primary py-3.5 px-8 text-sm md:w-56 shadow-lg shadow-brand-primary/15 whitespace-nowrap active:scale-95 transition-all duration-200"
           >
-            <span>Browse TeraBox Videos</span>
+            <span>View Viral Videos</span>
             <Play className="fill-white w-4.5 h-4.5 translate-x-0.5" />
           </button>
         </div>
