@@ -46,7 +46,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const [showQualityMenu, setShowQualityMenu] = useState(false);
   const [isHlsActive, setIsHlsActive] = useState(false);
 
-  const [streamMode, setStreamMode] = useState('progressive');
+  const [streamMode, setStreamMode] = useState(hlsMasterUrl ? 'hls' : 'progressive');
   const [showPreviewWarning, setShowPreviewWarning] = useState(false);
 
   // Set initial seek if resume progress exists
@@ -68,7 +68,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
   // Sync stream mode and reset warnings when HLS URL changes
   useEffect(() => {
-    setStreamMode('progressive');
+    setStreamMode(hlsMasterUrl ? 'hls' : 'progressive');
     setShowPreviewWarning(false);
   }, [hlsMasterUrl]);
 
@@ -657,7 +657,12 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
               setVideoError(null);
               setVideoLoading(true);
             } else {
-              setVideoError('Stream failed to load. The link may have expired. Please re-parse the video.');
+              const isTsFile = title && title.toLowerCase().endsWith('.ts');
+              if (isTsFile) {
+                setVideoError('Direct streaming of .ts files is not supported by your browser. Please download the video or use the Mobile App to watch.');
+              } else {
+                setVideoError('Stream failed to load. The link may have expired. Please re-parse the video.');
+              }
               setVideoLoading(false);
               setIsPlaying(false);
             }
