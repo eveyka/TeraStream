@@ -38,7 +38,7 @@ const Navbar = () => {
           {/* Hamburger button (Opens mobile menu drawer) */}
           <button 
             onClick={() => setIsOpen(!isOpen)} 
-            className="p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-brand-muted hover:text-white transition-colors cursor-pointer mr-1"
+            className="lg:hidden p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-brand-muted hover:text-white transition-colors cursor-pointer mr-1"
             aria-label="Toggle menu"
           >
             {isOpen ? <X className="w-4.5 h-4.5" /> : <Menu className="w-4.5 h-4.5" />}
@@ -96,13 +96,13 @@ const Navbar = () => {
           {/* User Profile Plan Badge */}
           {isLoggedIn ? (
             <div className="relative group">
-              <div className="flex items-center gap-2.5 bg-[#16181d] hover:bg-[#1f2127] border border-white/5 py-1 pl-1 pr-3 rounded-full transition-all duration-200 cursor-pointer">
+              <div className="flex items-center gap-2 bg-[#16181d] hover:bg-[#1f2127] border border-white/5 py-1 px-1 sm:pr-3 sm:gap-2.5 rounded-full transition-all duration-200 cursor-pointer">
                 {/* Initial Avatar */}
                 <div className="w-7 h-7 rounded-full bg-[#2563eb]/20 border border-[#2563eb]/30 flex items-center justify-center font-extrabold text-xs text-[#3b82f6]">
                   {user.username ? user.username.charAt(0).toUpperCase() : 'G'}
                 </div>
                 {/* Details */}
-                <div className="flex flex-col text-left">
+                <div className="hidden sm:flex flex-col text-left">
                   <span className="text-[11px] font-extrabold text-white leading-tight max-w-[80px] truncate">
                     {user.username?.split(' ')[0] || 'Guest'}
                   </span>
@@ -110,7 +110,7 @@ const Navbar = () => {
                     {isAdmin ? 'ADMIN PLAN' : isGuest ? 'FREE PLAN' : 'FREE PLAN'}
                   </span>
                 </div>
-                <svg className="w-3 h-3 text-[#94a3b8] group-hover:text-white transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="hidden sm:block w-3 h-3 text-[#94a3b8] group-hover:text-white transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M19 9l-7 7-7-7" />
                 </svg>
               </div>
@@ -142,7 +142,7 @@ const Navbar = () => {
               </div>
             </div>
           ) : (
-            <div className="flex items-center gap-3">
+            <div className="hidden sm:flex items-center gap-3">
               <Link to="/login" className="text-xs font-bold text-brand-muted hover:text-white py-2 transition-colors">
                 Login
               </Link>

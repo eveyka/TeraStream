@@ -5,7 +5,7 @@ import GlassCard from '../components/GlassCard';
 import api from '../services/api';
 import { 
   Play, Search, ArrowLeft, Tv, RefreshCw, 
-  Flame, User, TrendingUp, Clock, Bookmark, Download, Share2, Flag, Eye
+  Flame, User, TrendingUp, Clock, Bookmark, Download, Share2, Flag, Eye, Check
 } from 'lucide-react';
 
 const ViralVideos = () => {
@@ -55,7 +55,7 @@ const ViralVideos = () => {
 
   const playVideo = (video) => {
     api.post('/video/play', { videoId: video.id }).catch(() => {});
-    navigate(`/player?id=${video.id}`, { state: { video, isFresh: false } });
+    navigate(`/home?id=${video.id}&autoplay=true`);
   };
 
   // Toggle favorite / bookmark state
@@ -398,7 +398,7 @@ const ViralVideos = () => {
                       title="Share Link"
                     >
                       {copiedId === video.id ? (
-                        <span className="text-[7px] font-black uppercase tracking-wider animate-fadeIn text-white leading-none">Copied</span>
+                        <Check className="w-3 h-3" />
                       ) : (
                         <Share2 className="w-3 h-3" />
                       )}

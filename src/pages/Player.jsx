@@ -140,7 +140,7 @@ const Player = () => {
   };
 
   const playVideo = (recVideo) => {
-    navigate(`/player?id=${recVideo.id}`);
+    navigate(`/home?id=${recVideo.id}&autoplay=true`);
   };
 
   // Helper metadata formatters

@@ -43,7 +43,7 @@ const Landing = () => {
         api.post('/video/play', { videoId: video.id }).catch(() => {});
         
         if (actionType === 'play') {
-          navigate(`/player?id=${video.id}`, { state: { video, isFresh: true } });
+          navigate(`/home?id=${video.id}&autoplay=true`);
         } else {
           const dlink = video.dlink || video.streamUrl;
           if (dlink) {

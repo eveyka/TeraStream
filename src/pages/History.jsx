@@ -29,7 +29,7 @@ const History = () => {
   }, []);
 
   const handlePlay = (id) => {
-    navigate(`/player?id=${id}`);
+    navigate(`/home?id=${id}&autoplay=true`);
   };
 
   const handleClearAll = async () => {

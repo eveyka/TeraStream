@@ -295,7 +295,7 @@ const PlaylistDetail = ({ playlistId, onBack }) => {
               {playlist.videos?.map((vid) => (
                 <GlassCard
                   key={vid.id}
-                  onClick={() => navigate(`/player?id=${vid.id}`)}
+                  onClick={() => navigate(`/home?id=${vid.id}&autoplay=true`)}
                   className="flex items-center justify-between border border-white/5 p-2.5 md:p-4"
                 >
                   <div className="flex items-center gap-3 md:gap-4">

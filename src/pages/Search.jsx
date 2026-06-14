@@ -37,7 +37,7 @@ const Search = () => {
   }, [query, order]);
 
   const handlePlay = (id) => {
-    navigate(`/player?id=${id}`);
+    navigate(`/home?id=${id}&autoplay=true`);
   };
 
   return (

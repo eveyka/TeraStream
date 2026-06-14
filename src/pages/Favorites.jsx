@@ -29,7 +29,7 @@ const Favorites = () => {
   }, []);
 
   const handlePlay = (id) => {
-    navigate(`/player?id=${id}`);
+    navigate(`/home?id=${id}&autoplay=true`);
   };
 
   const handleRemove = async (e, videoId) => {
