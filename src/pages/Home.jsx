@@ -678,6 +678,7 @@ const Home = () => {
                 <p className="text-xs text-[#94a3b8] font-semibold mt-2 max-w-sm leading-relaxed">
                   Paste a link above and click play to save your first video. Your bookmarks will appear here.
                 </p>
+              </div>
             ) : (
               /* Bookmarks list horizontal carousel */
               <div className="flex gap-4 overflow-x-auto pb-3.5 scrollbar-none snap-x snap-mandatory">
