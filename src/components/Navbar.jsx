@@ -50,7 +50,7 @@ const Navbar = () => {
               <Play className="fill-white text-white w-3.5 h-3.5 translate-x-0.5" />
             </div>
             <span className="font-extrabold text-white text-lg tracking-tight select-none">
-              iTeraPlay
+              TeraStream
             </span>
           </Link>
         </div>
