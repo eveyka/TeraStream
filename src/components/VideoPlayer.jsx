@@ -175,22 +175,12 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         }
       });
 
-      let networkErrorCount = 0;
       hls.on(Hls.Events.ERROR, (event, data) => {
         if (data.fatal) {
           switch (data.type) {
             case Hls.ErrorTypes.NETWORK_ERROR:
               console.log("[VideoPlayer] HLS network error. Retrying...");
-              networkErrorCount++;
-              if (networkErrorCount > 3) {
-                console.warn("[VideoPlayer] Too many HLS network errors. Falling back to progressive stream...");
-                setIsHlsActive(false);
-                setStreamMode('progressive');
-                hls.destroy();
-                hlsRef.current = null;
-              } else {
-                hls.startLoad();
-              }
+              hls.startLoad();
               break;
             case Hls.ErrorTypes.MEDIA_ERROR:
               console.log("[VideoPlayer] HLS media error. Recovering...");
@@ -667,12 +657,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
               setVideoError(null);
               setVideoLoading(true);
             } else {
-              const isTsFile = title && title.toLowerCase().endsWith('.ts');
-              if (isTsFile) {
-                setVideoError('Direct streaming of .ts files is not supported by your browser. Please download the video or use the Mobile App to watch.');
-              } else {
-                setVideoError('Stream failed to load. The link may have expired. Please re-parse the video.');
-              }
+              setVideoError('Stream failed to load. The link may have expired. Please re-parse the video.');
               setVideoLoading(false);
               setIsPlaying(false);
             }
@@ -771,18 +756,6 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
             </div>
 
             <div className="flex items-center gap-4 relative">
-
-              {/* Stream Mode Toggle Button */}
-              {hlsMasterUrl && (
-                <button
-                  onClick={() => handleStreamModeChange(streamMode === 'hls' ? 'progressive' : 'hls')}
-                  className="text-white hover:text-brand-primary transition-colors flex items-center gap-1.5 text-xs font-bold bg-white/10 px-2.5 py-1 rounded-md cursor-pointer select-none"
-                  title={streamMode === 'hls' ? "Switch to Direct Mode (Fast)" : "Switch to Multi-Quality (HLS)"}
-                >
-                  <span className={`w-1.5 h-1.5 rounded-full ${streamMode === 'hls' ? 'bg-brand-primary' : 'bg-brand-muted'} animate-pulse`} />
-                  <span>{streamMode === 'hls' ? 'HLS Mode' : 'Direct Mode'}</span>
-                </button>
-              )}
 
               {/* Quality resolution selector */}
               {isHlsActive && hlsQualities.length > 0 && (
