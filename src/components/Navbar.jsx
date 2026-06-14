@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { 
   Play, Menu, X, Sun, Moon, LogOut, User, Settings, 
-  LayoutDashboard, Bookmark, History, Download, HelpCircle, ShieldAlert, Heart, Code, Key, Tv
+  Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Heart
 } from 'lucide-react';
 
 const Navbar = () => {
@@ -21,110 +21,143 @@ const Navbar = () => {
   };
 
   const navLinks = [
-    { label: 'Home', path: isLoggedIn ? '/home' : '/', icon: LayoutDashboard },
-    { label: 'Search', path: '/search', icon: Play },
+    { label: 'Home', path: isLoggedIn ? '/home' : '/landing', icon: Home },
+    { label: 'Buy Premium', path: '/profile', icon: Crown, isPremium: true },
+    { label: 'TeraBox Videos', path: '/viral-videos', icon: Tv },
+    { label: 'Bookmarks', path: '/favorites', icon: Bookmark },
+    { label: 'Support', path: '/support', icon: HelpCircle },
   ];
-
-  if (isLoggedIn && !isGuest) {
-    navLinks.push(
-      { label: 'Viral Videos', path: '/viral-videos', icon: Tv },
-      { label: 'Favorites', path: '/favorites', icon: Heart },
-      { label: 'Playlists', path: '/playlists', icon: Bookmark },
-      { label: 'History', path: '/history', icon: History },
-      { label: 'Downloads', path: '/downloads', icon: Download }
-    );
-  } else if (isLoggedIn && isGuest) {
-    navLinks.push({ label: 'Viral Videos', path: '/viral-videos', icon: Tv });
-  }
-
-  // Admin links
-  if (isAdmin) {
-    navLinks.push(
-      { label: 'Admin Panel', path: '/admin', icon: ShieldAlert },
-      { label: 'API Management', path: '/admin/developers', icon: Key }
-    );
-  }
 
   return (
     <header className="sticky top-0 z-50 w-full flex flex-col">
       {/* Main Header Row */}
-      <nav className="w-full glass-panel py-3.5 px-6 md:px-12 flex items-center justify-between transition-all duration-300 shadow-xl shadow-black/20 relative">
-        {/* Bottom glowing thin border */}
-        <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
+      <nav className="w-full bg-[#0d0f12] py-3 px-4 md:px-12 flex items-center justify-between transition-all duration-300 shadow-md border-b border-white/5 relative">
         
-        {/* Logo Section */}
-        <Link to={isLoggedIn ? '/home' : '/'} className="flex items-center gap-2.5 font-black text-2xl tracking-tight text-white hover:opacity-95 transition-all duration-200 group">
-          <div className="bg-gradient-to-tr from-brand-primary to-brand-secondary p-2 rounded-xl flex items-center justify-center shadow-lg shadow-brand-primary/20 group-hover:scale-105 transition-transform duration-250">
-            <Play className="fill-white text-white w-4.5 h-4.5 translate-x-0.5" />
-          </div>
-          <span className="bg-gradient-to-r from-white to-slate-200 bg-clip-text text-transparent">
-            Tera<span className="text-brand-primary font-black">Stream</span>
-          </span>
-        </Link>
-
-        {/* Desktop Controls (Right aligned) */}
-        <div className="hidden lg:flex items-center gap-4.5">
+        {/* Left Side: Hamburger & Logo */}
+        <div className="flex items-center gap-2">
+          {/* Hamburger button (Opens mobile menu drawer) */}
           <button 
-            onClick={toggleTheme} 
-            className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-brand-muted hover:text-white hover:scale-105 active:scale-95 transition-all duration-200"
-            title={`Toggle ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
+            onClick={() => setIsOpen(!isOpen)} 
+            className="p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-brand-muted hover:text-white transition-colors cursor-pointer mr-1"
+            aria-label="Toggle menu"
           >
-            {theme === 'dark' ? <Sun className="w-4.5 h-4.5 text-brand-warning" /> : <Moon className="w-4.5 h-4.5 text-brand-secondary" />}
+            {isOpen ? <X className="w-4.5 h-4.5" /> : <Menu className="w-4.5 h-4.5" />}
           </button>
 
-          {isLoggedIn ? (
-            <div className="flex items-center gap-3">
-              <Link to="/profile" className="flex items-center gap-2.5 bg-white/5 hover:bg-white/10 hover:border-white/10 py-1.5 px-3.5 rounded-xl border border-white/5 transition-all duration-200">
-                <img 
-                  src={user.avatarUrl || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`} 
-                  alt="Avatar" 
-                  className="w-7 h-7 rounded-full bg-brand-primary/20 border border-brand-primary/40 object-cover" 
-                />
-                <span className="text-xs font-bold text-white max-w-[100px] truncate">{user.username}</span>
-              </Link>
+          {/* Logo Section */}
+          <Link to={isLoggedIn ? '/home' : '/landing'} className="flex items-center gap-2 font-black text-xl text-white hover:opacity-95 transition-opacity">
+            <div className="bg-[#2563eb] w-7.5 h-7.5 rounded-full flex items-center justify-center shadow-lg shadow-blue-500/20">
+              <Play className="fill-white text-white w-3.5 h-3.5 translate-x-0.5" />
+            </div>
+            <span className="font-extrabold text-white text-lg tracking-tight select-none">
+              iTeraPlay
+            </span>
+          </Link>
+        </div>
 
-              <button 
-                onClick={handleLogout} 
-                className="p-2.5 rounded-xl bg-brand-error/10 hover:bg-brand-error/20 border border-brand-error/10 text-brand-error hover:scale-105 active:scale-95 transition-all duration-200"
-                title="Logout"
+        {/* Center: Desktop Navigation Capsule */}
+        <div className="hidden lg:flex items-center bg-[#16181d] border border-white/5 rounded-full p-1 shadow-inner">
+          {navLinks.map((link) => {
+            const Icon = link.icon;
+            const isActive = location.pathname === link.path;
+            return (
+              <Link
+                key={link.path}
+                to={link.path}
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold transition-all duration-200 ${
+                  isActive 
+                    ? 'bg-[#272930] text-white shadow-sm' 
+                    : link.isPremium 
+                      ? 'text-[#fbbf24] hover:bg-white/5' 
+                      : 'text-[#94a3b8] hover:text-white hover:bg-white/5'
+                }`}
               >
-                <LogOut className="w-4.5 h-4.5" />
-              </button>
+                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : link.isPremium ? 'text-[#fbbf24]' : 'text-[#94a3b8]'}`} />
+                <span>{link.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+
+        {/* Right Side: Theme Toggle & Profile Capsule */}
+        <div className="flex items-center gap-4">
+          
+          {/* Sliding pill switch for Theme Toggle */}
+          <button 
+            onClick={toggleTheme} 
+            className="relative w-12 h-6.5 rounded-full bg-[#16181d] border border-white/5 transition-all duration-300 cursor-pointer flex items-center p-1.5"
+            title={`Toggle Theme`}
+          >
+            <div className={`w-4 h-4 rounded-full bg-[#2563eb] shadow-md flex items-center justify-center transition-all duration-300 ${theme === 'dark' ? 'translate-x-5.5' : 'translate-x-0'}`}>
+              {theme === 'dark' ? <Moon className="w-2.5 h-2.5 text-white fill-white" /> : <Sun className="w-2.5 h-2.5 text-white" />}
+            </div>
+          </button>
+
+          {/* User Profile Plan Badge */}
+          {isLoggedIn ? (
+            <div className="relative group">
+              <div className="flex items-center gap-2.5 bg-[#16181d] hover:bg-[#1f2127] border border-white/5 py-1 pl-1 pr-3 rounded-full transition-all duration-200 cursor-pointer">
+                {/* Initial Avatar */}
+                <div className="w-7 h-7 rounded-full bg-[#2563eb]/20 border border-[#2563eb]/30 flex items-center justify-center font-extrabold text-xs text-[#3b82f6]">
+                  {user.username ? user.username.charAt(0).toUpperCase() : 'G'}
+                </div>
+                {/* Details */}
+                <div className="flex flex-col text-left">
+                  <span className="text-[11px] font-extrabold text-white leading-tight max-w-[80px] truncate">
+                    {user.username?.split(' ')[0] || 'Guest'}
+                  </span>
+                  <span className="text-[8px] text-[#94a3b8] font-bold tracking-wider leading-none uppercase mt-0.5 select-none">
+                    {isAdmin ? 'ADMIN PLAN' : isGuest ? 'FREE PLAN' : 'FREE PLAN'}
+                  </span>
+                </div>
+                <svg className="w-3 h-3 text-[#94a3b8] group-hover:text-white transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+
+              {/* Hover Dropdown Menu */}
+              <div className="absolute right-0 top-full mt-2 w-48 bg-[#16181d] border border-zinc-800 rounded-2xl py-2 shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-250 z-50">
+                <Link to="/profile" className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-[#94a3b8] hover:text-white hover:bg-white/5 transition-colors">
+                  <User className="w-4 h-4 text-[#94a3b8]" />
+                  <span>My Profile</span>
+                </Link>
+                <Link to="/settings" className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-[#94a3b8] hover:text-white hover:bg-white/5 transition-colors">
+                  <Settings className="w-4 h-4 text-[#94a3b8]" />
+                  <span>Settings</span>
+                </Link>
+                {isAdmin && (
+                  <Link to="/admin" className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-[#94a3b8] hover:text-white hover:bg-white/5 transition-colors">
+                    <ShieldAlert className="w-4 h-4 text-[#94a3b8]" />
+                    <span>Admin Panel</span>
+                  </Link>
+                )}
+                <hr className="border-white/5 my-1" />
+                <button 
+                  onClick={handleLogout} 
+                  className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-brand-error hover:bg-brand-error/5 transition-colors text-left cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Logout</span>
+                </button>
+              </div>
             </div>
           ) : (
             <div className="flex items-center gap-3">
-              <Link to="/login" className="text-xs font-bold text-brand-muted hover:text-white py-2.5 px-4 transition-colors">
+              <Link to="/login" className="text-xs font-bold text-brand-muted hover:text-white py-2 transition-colors">
                 Login
               </Link>
-              <Link to="/register" className="btn-primary py-2 px-5 text-xs">
+              <Link to="/register" className="btn-primary py-1.5 px-4 rounded-full text-xs font-bold shadow-lg shadow-blue-500/10">
                 Sign Up
               </Link>
             </div>
           )}
         </div>
+      </nav>
 
-        {/* Mobile Actions (Visible on MD and down) */}
-        <div className="flex items-center gap-3 lg:hidden">
-          <button 
-            onClick={toggleTheme} 
-            className="p-2  rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-brand-muted hover:text-white transition-colors"
-          >
-            {theme === 'dark' ? <Sun className="w-4 h-4 text-brand-warning" /> : <Moon className="w-4 h-4 text-brand-secondary" />}
-          </button>
-
-          <button 
-            onClick={() => setIsOpen(!isOpen)} 
-            className="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-brand-muted hover:text-white transition-colors"
-          >
-            {isOpen ? <X className="w-4.5 h-4.5" /> : <Menu className="w-4.5 h-4.5" />}
-          </button>
-        </div>
-
-
-      {/* Mobile Drawer menu */}
+      {/* Mobile Drawer menu (Opens on toggle click) */}
       {isOpen && (
-        <div className="absolute top-[69px] left-0 w-full glass-panel border-b border-white/5 py-6 px-8 flex flex-col gap-6 lg:hidden z-40 transition-all duration-300">
-          <div className="flex flex-col gap-3">
+        <div className="absolute top-[60px] left-0 w-full bg-[#0d0f12]/95 backdrop-blur-md border-b border-white/5 py-4 px-6 flex flex-col gap-4 lg:hidden z-40 transition-all duration-300">
+          <div className="flex flex-col gap-2">
             {navLinks.map((link) => {
               const Icon = link.icon;
               const isActive = location.pathname === link.path;
@@ -133,13 +166,15 @@ const Navbar = () => {
                   key={link.path} 
                   to={link.path} 
                   onClick={() => setIsOpen(false)}
-                  className={`flex items-center gap-3 text-sm font-semibold py-3 px-4 rounded-xl transition-all duration-200 ${
+                  className={`flex items-center gap-3 text-sm font-semibold py-2.5 px-4 rounded-xl transition-all duration-200 ${
                     isActive 
-                      ? 'bg-brand-primary/10 border border-brand-primary/20 text-white' 
-                      : 'text-brand-muted hover:text-white hover:bg-white/5'
+                      ? 'bg-white/5 border border-white/10 text-white font-bold' 
+                      : link.isPremium 
+                        ? 'text-[#fbbf24] hover:bg-white/5'
+                        : 'text-[#94a3b8] hover:text-white hover:bg-white/5'
                   }`}
                 >
-                  <Icon className={`w-5 h-5 ${isActive ? 'text-brand-primary' : 'text-brand-muted'}`} />
+                  <Icon className={`w-4 h-4 ${isActive ? 'text-white' : link.isPremium ? 'text-[#fbbf24]' : 'text-[#94a3b8]'}`} />
                   <span>{link.label}</span>
                 </Link>
               );
@@ -147,29 +182,22 @@ const Navbar = () => {
             
             {isLoggedIn && (
               <>
+                <hr className="border-white/5 my-1" />
                 <Link 
                   to="/profile" 
                   onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-3 text-sm font-semibold text-brand-muted hover:text-white py-3 px-4 rounded-xl hover:bg-white/5 transition-all duration-200"
+                  className="flex items-center gap-3 text-sm font-semibold text-[#94a3b8] hover:text-white py-2.5 px-4 rounded-xl hover:bg-white/5 transition-all duration-200"
                 >
-                  <User className="w-5 h-5" />
+                  <User className="w-4 h-4" />
                   <span>My Profile</span>
                 </Link>
                 <Link 
                   to="/settings" 
                   onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-3 text-sm font-semibold text-brand-muted hover:text-white py-3 px-4 rounded-xl hover:bg-white/5 transition-all duration-200"
+                  className="flex items-center gap-3 text-sm font-semibold text-[#94a3b8] hover:text-white py-2.5 px-4 rounded-xl hover:bg-white/5 transition-all duration-200"
                 >
-                  <Settings className="w-5 h-5" />
+                  <Settings className="w-4 h-4" />
                   <span>Settings</span>
-                </Link>
-                <Link 
-                  to="/support" 
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-3 text-sm font-semibold text-brand-muted hover:text-white py-3 px-4 rounded-xl hover:bg-white/5 transition-all duration-200"
-                >
-                  <HelpCircle className="w-5 h-5" />
-                  <span>Support & Help</span>
                 </Link>
               </>
             )}
@@ -178,65 +206,39 @@ const Navbar = () => {
           <hr className="border-white/5" />
 
           {isLoggedIn ? (
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center justify-between gap-4 py-1.5">
               <div className="flex items-center gap-2.5">
-                <img 
-                  src={user.avatarUrl} 
-                  alt="Avatar" 
-                  className="w-9 h-9 rounded-full bg-brand-primary/20 border border-brand-primary/40 object-cover" 
-                />
-                <div className="flex flex-col">
-                  <span className="text-sm font-bold text-white leading-tight">{user.username}</span>
-                  <span className="text-xs text-brand-muted leading-tight">{user.email}</span>
+                <div className="w-8 h-8 rounded-full bg-[#2563eb]/20 border border-[#2563eb]/30 flex items-center justify-center font-extrabold text-xs text-[#3b82f6]">
+                  {user.username ? user.username.charAt(0).toUpperCase() : 'G'}
+                </div>
+                <div className="flex flex-col text-left">
+                  <span className="text-xs font-bold text-white leading-tight">{user.username}</span>
+                  <span className="text-[10px] text-[#94a3b8] leading-none mt-1 uppercase">
+                    {isAdmin ? 'ADMIN' : 'FREE'} PLAN
+                  </span>
                 </div>
               </div>
               <button 
                 onClick={handleLogout} 
-                className="btn-secondary py-2 px-4 text-sm bg-brand-error/15 hover:bg-brand-error/25 border border-brand-error/20 text-brand-error"
+                className="py-1.5 px-3 rounded-lg bg-brand-error/15 border border-brand-error/20 text-brand-error font-bold text-xs cursor-pointer active:scale-95 transition-transform"
               >
                 Logout
               </button>
             </div>
           ) : (
-            <div className="flex flex-col gap-3">
-              <Link to="/login" onClick={() => setIsOpen(false)} className="btn-secondary w-full py-2.5 text-center">
+            <div className="flex flex-col gap-2">
+              <Link to="/login" onClick={() => setIsOpen(false)} className="btn-secondary w-full py-2 text-center text-xs font-bold">
                 Login
               </Link>
-              <Link to="/register" onClick={() => setIsOpen(false)} className="btn-primary w-full py-2.5 text-center">
+              <Link to="/register" onClick={() => setIsOpen(false)} className="btn-primary w-full py-2 text-center text-xs font-bold">
                 Sign Up
               </Link>
             </div>
           )}
         </div>
       )}
-    </nav>
-
-    {/* Sub-navbar with all navigation links */}
-    <div className="w-full bg-[#090b11]/85 backdrop-blur-md py-2.5 px-6 md:px-12 border-b border-white/5 flex items-center overflow-x-auto scrollbar-none shadow-md">
-      <div className="flex items-center gap-2.5 max-w-7xl mx-auto w-full justify-start lg:justify-center overflow-x-auto scrollbar-none py-0.5">
-        {navLinks.map((link) => {
-          const Icon = link.icon;
-          const isActive = location.pathname === link.path;
-          return (
-            <Link 
-              key={link.path} 
-              to={link.path} 
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-250 shrink-0 ${
-                isActive 
-                  ? 'bg-gradient-to-r from-brand-primary/20 to-brand-secondary/20 border border-brand-primary/30 text-white shadow-md shadow-brand-primary/5' 
-                  : 'border border-transparent text-brand-muted hover:text-white hover:bg-white/5'
-              }`}
-            >
-              <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-brand-primary' : 'text-brand-muted'}`} />
-              <span>{link.label}</span>
-            </Link>
-          );
-        })}
-      </div>
-    </div>
-  </header>
+    </header>
   );
 };
 
 export default Navbar;
-

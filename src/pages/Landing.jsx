@@ -2,23 +2,81 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import GlassCard from '../components/GlassCard';
+import api from '../services/api';
 import { 
   Play, Shield, Zap, Sparkles, HardDrive, Smartphone,
-  Users, ChevronDown, ChevronUp, Quote
+  ChevronDown, ChevronUp, Quote, Link2, Clipboard, Download, Crown, X, ArrowRight, ShieldAlert
 } from 'lucide-react';
 
 const Landing = () => {
   const { isLoggedIn, loginAsGuest } = useAuth();
   const navigate = useNavigate();
 
-  const handleWatchNow = () => {
-    if (isLoggedIn) {
-      navigate('/home');
-    } else {
-      // Automatically log in as guest for seamless entry
-      loginAsGuest();
-      navigate('/home');
+  const [url, setUrl] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [activeAction, setActiveAction] = useState(null); // 'play' or 'download'
+  const [error, setError] = useState(null);
+
+  const [showPromo, setShowPromo] = useState(() => {
+    return localStorage.getItem('hide_promo') !== 'true';
+  });
+
+  const handleAction = async (e, actionType) => {
+    e?.preventDefault();
+    if (!url.trim()) return;
+
+    setError(null);
+    setLoading(true);
+    setActiveAction(actionType);
+
+    try {
+      // Automatically log in as guest if not logged in
+      if (!isLoggedIn) {
+        loginAsGuest();
+      }
+
+      const res = await api.post('/video/parse', { url });
+      if (res.data.status === 'success') {
+        const video = res.data.data;
+        
+        // Track the video play status
+        api.post('/video/play', { videoId: video.id }).catch(() => {});
+        
+        if (actionType === 'play') {
+          navigate(`/player?id=${video.id}`, { state: { video, isFresh: true } });
+        } else {
+          const dlink = video.dlink || video.streamUrl;
+          if (dlink) {
+            window.open(dlink, '_blank');
+          } else {
+            throw new Error('Direct download link not found.');
+          }
+        }
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || 'Failed to parse TeraBox link. Please check the URL.');
+    } finally {
+      setLoading(false);
+      setActiveAction(null);
     }
+  };
+
+  const handlePasteFromClipboard = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        setUrl(text);
+        setError(null);
+      }
+    } catch (err) {
+      console.warn('[Clipboard] Read failed, fallback to manual entry:', err);
+    }
+  };
+
+  const handleClosePromo = (e) => {
+    e.stopPropagation();
+    setShowPromo(false);
+    localStorage.setItem('hide_promo', 'true');
   };
 
   const features = [
@@ -67,94 +125,163 @@ const Landing = () => {
 
   return (
     <div className="w-full relative min-h-screen">
-      {/* Background glow graphics */}
-      <div className="absolute top-20 left-10 w-96 h-96 rounded-full glow-overlay-pink filter blur-3xl opacity-30 animate-float-slow"></div>
-      <div className="absolute top-60 right-10 w-96 h-96 rounded-full glow-overlay-purple filter blur-3xl opacity-30 animate-float-slow" style={{ animationDelay: '2s' }}></div>
+      
+      {/* Upper Section: Core Parser Interface */}
+      <div className="max-w-3xl mx-auto px-4 py-8 md:py-12 flex flex-col gap-6 md:gap-8 relative z-10">
+        <div className="absolute top-20 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full glow-overlay-pink filter blur-3xl opacity-10 pointer-events-none"></div>
 
-
-      {/* Hero Section */}
-      <section className="max-w-7xl mx-auto px-6 md:px-12 py-20 md:py-32 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-        <div className="lg:col-span-7 flex flex-col items-start gap-6">
-          <div className="flex items-center gap-2 bg-white/5 border border-white/10 py-1.5 px-3.5 rounded-full">
-            <Sparkles className="w-4.5 h-4.5 text-brand-primary animate-pulse" />
-            <span className="text-xs font-bold tracking-wider uppercase text-white/90">Production Ready SaaS</span>
-          </div>
-
-          <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-white leading-tight">
-            Stream TeraBox Videos <br className="hidden md:inline" />
-            <span className="text-gradient-pink-purple">Instantly & Securely</span>
+        {/* Title Header */}
+        <div className="flex flex-col gap-2.5 text-center mt-2">
+          <h1 className="text-3xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-500 tracking-tight leading-tight">
+            TeraBox Video Player & Downloader Online
           </h1>
-
-          <p className="text-base md:text-lg text-brand-muted leading-relaxed max-w-xl">
-            Say goodbye to app download requirements, slow speeds, and intrusive popups. Paste your link, sit back, and stream in our custom media player.
+          <p className="text-xs md:text-sm text-brand-muted font-bold tracking-wide">
+            Stream or download your shared TeraBox links instantly without installing any app.
           </p>
+        </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch gap-4 w-full sm:w-auto mt-4">
-            <button onClick={handleWatchNow} className="btn-primary py-4 px-8 text-base">
-              <Play className="fill-white w-5 h-5 translate-x-0.5" />
-              <span>Watch Now (Free)</span>
-            </button>
-            <Link to="/login" className="btn-secondary py-4 px-8 text-base text-center">
-              Login to Save History
-            </Link>
+        {/* Parser Box */}
+        <GlassCard className="border border-white/5 bg-[#16181d] p-5.5 md:p-7 rounded-3xl" hover={false}>
+          <form onSubmit={(e) => handleAction(e, 'play')} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              
+              {/* Input Wrapper with embedded PASTE button */}
+              <div className="relative">
+                <Link2 className="absolute left-4 top-1/2 -translate-y-1/2 text-[#94a3b8] w-4.5 h-4.5" />
+                <input
+                  type="text"
+                  required
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  placeholder="Paste your TeraBox link here..."
+                  className="w-full pl-11 pr-24 py-4 bg-[#0d0f12] border border-zinc-800 rounded-xl focus:border-[#2563eb] focus:outline-none text-xs text-white placeholder-brand-muted font-semibold"
+                />
+                <button
+                  type="button"
+                  onClick={handlePasteFromClipboard}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-[10px] font-black px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer select-none"
+                >
+                  <Clipboard className="w-3.5 h-3.5" />
+                  <span>PASTE</span>
+                </button>
+              </div>
+
+              {/* Action Buttons below */}
+              <div className="flex flex-col sm:flex-row gap-3 mt-1.5">
+                <button
+                  type="button"
+                  onClick={(e) => handleAction(e, 'play')}
+                  disabled={loading}
+                  className="flex-1 btn-play py-3.5 px-6 rounded-xl flex items-center justify-center gap-2 text-sm font-extrabold select-none disabled:opacity-50"
+                >
+                  {loading && activeAction === 'play' ? (
+                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  ) : (
+                    <>
+                      <Play className="fill-white w-4 h-4 translate-x-0.5" />
+                      <span>Play</span>
+                    </>
+                  )}
+                </button>
+                
+                <button
+                  type="button"
+                  onClick={(e) => handleAction(e, 'download')}
+                  disabled={loading}
+                  className="flex-1 btn-download py-3.5 px-6 rounded-xl flex items-center justify-center gap-2 text-sm font-extrabold select-none disabled:opacity-50"
+                >
+                  {loading && activeAction === 'download' ? (
+                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  ) : (
+                    <>
+                      <Download className="w-4 h-4" />
+                      <span>Download</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+            </div>
+          </form>
+
+          {error && (
+            <div className="mt-4 p-3.5 rounded-xl bg-brand-error/10 border border-brand-error/20 text-brand-error text-xs flex items-center gap-2.5">
+              <ShieldAlert className="w-4.5 h-4.5 flex-shrink-0" />
+              <p className="leading-relaxed font-semibold">{error}</p>
+            </div>
+          )}
+        </GlassCard>
+
+        {/* Promo Banner Card */}
+        {showPromo && (
+          <div className="relative border border-[#059669]/30 bg-[#059669]/5 rounded-2xl py-3 px-4 flex items-center justify-between text-xs text-white">
+            <div className="absolute left-3 top-0 bg-[#059669] text-white text-[8px] font-black px-1.5 py-0.5 rounded-b-md uppercase tracking-wider scale-90 select-none">
+              PROMO
+            </div>
+            <div 
+              onClick={() => navigate('/viral-videos')}
+              className="flex items-center gap-1.5 pl-12 pr-4 font-bold text-[#34d399] hover:underline cursor-pointer select-none text-left"
+            >
+              <span>Watch Insta Viral Trending Videos Click Here 👉</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button 
+                onClick={() => navigate('/viral-videos')}
+                className="w-6 h-6 rounded-full bg-[#059669] hover:bg-[#047857] flex items-center justify-center text-white cursor-pointer"
+              >
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button 
+                onClick={handleClosePromo}
+                className="text-[#94a3b8] hover:text-white p-1 cursor-pointer"
+                aria-label="Dismiss promo"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
+        )}
+
+        {/* Premium Trial Banner Card */}
+        <div className="border border-[#fbbf24]/30 bg-[#fbbf24]/5 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-10 h-10 bg-[#fbbf24] rounded-xl flex items-center justify-center shadow-lg shadow-yellow-500/10">
+              <Crown className="text-black fill-black w-5.5 h-5.5" />
+            </div>
+            <div className="flex flex-col text-left">
+              <h4 className="text-sm font-extrabold text-white">Free Premium Trial</h4>
+              <p className="text-xs text-[#94a3b8] font-bold mt-1">Get 10 min free everyday!</p>
+            </div>
+          </div>
+          
+          <button
+            onClick={() => navigate('/profile')}
+            className="bg-[#fbbf24] hover:bg-[#d97706] text-black text-xs font-black py-2.5 px-5 rounded-xl transition-all duration-200 cursor-pointer shadow-md active:scale-95 whitespace-nowrap"
+          >
+            Claim 10 Min Free
+          </button>
         </div>
-
-        {/* Hero Graphic Card */}
-        <div className="lg:col-span-5 relative flex justify-center">
-          <div className="absolute -inset-1 rounded-2xl bg-gradient-to-tr from-brand-primary to-brand-secondary opacity-30 blur-lg animate-pulse-slow"></div>
-          <GlassCard className="w-full max-w-[400px] border border-white/10 flex flex-col gap-6" hover={false}>
-            <div className="flex items-center justify-between border-b border-white/5 pb-4">
-              <div className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-full bg-red-500"></span>
-                <span className="w-3 h-3 rounded-full bg-yellow-500"></span>
-                <span className="w-3 h-3 rounded-full bg-green-500"></span>
-              </div>
-              <span className="text-xs font-bold tracking-wider text-brand-muted">TeraStream Player</span>
-            </div>
-
-            <div className="w-full aspect-video rounded-xl bg-black/40 border border-white/5 flex flex-col items-center justify-center gap-3 relative overflow-hidden group">
-              <div className="absolute inset-0 bg-cover bg-center opacity-40 blur-xs transition-transform duration-500 group-hover:scale-105" style={{ backgroundImage: `url('https://picsum.photos/400/220?grayscale')` }}></div>
-              <div className="relative p-3.5 bg-brand-primary rounded-full shadow-lg shadow-brand-primary/25 cursor-pointer z-10 hover:scale-110 transition-transform duration-200">
-                <Play className="fill-white text-white w-6 h-6 translate-x-0.5" />
-              </div>
-              <span className="relative text-xs text-white/90 font-bold tracking-wide z-10 bg-black/40 px-3 py-1 rounded-full border border-white/5">
-                Ready to stream
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-3">
-              <div className="h-3 w-full bg-white/5 rounded-full overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-brand-primary to-brand-secondary rounded-full" style={{ width: '68%' }}></div>
-              </div>
-              <div className="flex items-center justify-between text-xs text-brand-muted font-bold">
-                <span>02:35</span>
-                <span>05:10</span>
-              </div>
-            </div>
-          </GlassCard>
-        </div>
-      </section>
+      </div>
 
       {/* Features Grid */}
-      <section className="max-w-7xl mx-auto px-6 md:px-12 py-20">
-        <div className="text-center flex flex-col items-center gap-4 mb-16">
-          <h2 className="text-3xl md:text-4xl font-extrabold text-white">Packed with Premium Features</h2>
-          <p className="text-sm md:text-base text-brand-muted max-w-xl leading-relaxed">
-            Everything you need to play, organize, download, and catalog cloud video links cleanly.
+      <section className="max-w-5xl mx-auto px-6 py-12 md:py-20 relative z-10 border-t border-white/5">
+        <div className="text-center flex flex-col items-center gap-4 mb-12">
+          <h2 className="text-2xl md:text-3xl font-black text-white">Packed with Premium Features</h2>
+          <p className="text-xs md:text-sm text-[#94a3b8] max-w-xl leading-relaxed font-semibold">
+            Everything you need to play, stream, and download cloud video links cleanly.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
           {features.map((feat, idx) => {
             const Icon = feat.icon;
             return (
-              <GlassCard key={idx} className="flex flex-col gap-4">
-                <div className="bg-brand-primary/10 border border-brand-primary/20 p-3 rounded-xl text-brand-primary w-fit">
-                  <Icon className="w-6 h-6" />
+              <GlassCard key={idx} className="flex flex-col gap-3.5 bg-[#16181d] border border-white/5 p-6 rounded-2xl" hover={false}>
+                <div className="bg-[#2563eb]/10 border border-[#2563eb]/20 p-2.5 rounded-xl text-[#2563eb] w-fit">
+                  <Icon className="w-5.5 h-5.5" />
                 </div>
-                <h3 className="text-lg font-bold text-white">{feat.title}</h3>
-                <p className="text-sm text-brand-muted leading-relaxed">{feat.desc}</p>
+                <h3 className="text-base font-bold text-white">{feat.title}</h3>
+                <p className="text-xs text-brand-muted leading-relaxed font-semibold">{feat.desc}</p>
               </GlassCard>
             );
           })}
@@ -162,97 +289,43 @@ const Landing = () => {
       </section>
 
       {/* Statistics Section */}
-      <section className="max-w-7xl mx-auto px-6 md:px-12 py-16">
-        <GlassCard className="grid grid-cols-1 md:grid-cols-3 gap-10 py-10 px-8 text-center" hover={false}>
-          <div className="flex flex-col gap-2">
-            <span className="text-4xl font-black text-brand-primary">10K+</span>
-            <span className="text-sm text-brand-muted font-semibold uppercase tracking-wider">Happy Streamers</span>
+      <section className="max-w-5xl mx-auto px-6 py-10 relative z-10">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 bg-[#16181d] border border-white/5 py-8 px-6 rounded-2xl text-center max-w-4xl mx-auto shadow-md">
+          <div className="flex flex-col gap-1.5">
+            <span className="text-3xl font-black text-[#2563eb]">10K+</span>
+            <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider">Happy Streamers</span>
           </div>
-          <div className="flex flex-col gap-2 border-y md:border-y-0 md:border-x border-white/5 py-8 md:py-0">
-            <span className="text-4xl font-black text-brand-secondary">1.2M+</span>
-            <span className="text-sm text-brand-muted font-semibold uppercase tracking-wider">Links Decoded</span>
+          <div className="flex flex-col gap-1.5 border-y md:border-y-0 md:border-x border-white/5 py-6 md:py-0">
+            <span className="text-3xl font-black text-white">1.2M+</span>
+            <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider">Links Decoded</span>
           </div>
-          <div className="flex flex-col gap-2">
-            <span className="text-4xl font-black text-brand-accent">99.9%</span>
-            <span className="text-sm text-brand-muted font-semibold uppercase tracking-wider">Server Uptime</span>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-3xl font-black text-[#059669]">99.9%</span>
+            <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider">Server Uptime</span>
           </div>
-        </GlassCard>
-      </section>
-
-      {/* Testimonials */}
-      <section className="max-w-7xl mx-auto px-6 md:px-12 py-20">
-        <div className="text-center flex flex-col items-center gap-4 mb-16">
-          <h2 className="text-3xl md:text-4xl font-extrabold text-white">What Users Say</h2>
-          <p className="text-sm md:text-base text-brand-muted max-w-xl">
-            Read comments from global developers and streaming enthusiasts.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <GlassCard className="flex flex-col gap-4 relative">
-            <Quote className="absolute top-4 right-4 text-brand-primary/10 w-12 h-12" />
-            <p className="text-sm text-brand-muted italic leading-relaxed">
-              "Bypassing the TeraBox app requirements is a lifesaver. Being able to watch shared links in a clean HTML5 player immediately on my phone is amazing."
-            </p>
-            <div className="flex items-center gap-3 mt-4 border-t border-white/5 pt-4">
-              <img src="https://api.dicebear.com/7.x/pixel-art/svg?seed=Aman" alt="Avatar" className="w-8 h-8 rounded-full bg-white/5" />
-              <div className="flex flex-col">
-                <span className="text-xs font-bold text-white">Aman K.</span>
-                <span className="text-[10px] text-brand-muted">Registered User</span>
-              </div>
-            </div>
-          </GlassCard>
-
-          <GlassCard className="flex flex-col gap-4 relative">
-            <Quote className="absolute top-4 right-4 text-brand-secondary/10 w-12 h-12" />
-            <p className="text-sm text-brand-muted italic leading-relaxed">
-              "The range seek and speed selector functions work smoothly. Most parsers crash when you skip forward, but TeraStream buffers instantly."
-            </p>
-            <div className="flex items-center gap-3 mt-4 border-t border-white/5 pt-4">
-              <img src="https://api.dicebear.com/7.x/pixel-art/svg?seed=Rahul" alt="Avatar" className="w-8 h-8 rounded-full bg-white/5" />
-              <div className="flex flex-col">
-                <span className="text-xs font-bold text-white">Rahul S.</span>
-                <span className="text-[10px] text-brand-muted">Movie Streamer</span>
-              </div>
-            </div>
-          </GlassCard>
-
-          <GlassCard className="flex flex-col gap-4 relative">
-            <Quote className="absolute top-4 right-4 text-brand-accent/10 w-12 h-12" />
-            <p className="text-sm text-brand-muted italic leading-relaxed">
-              "Parallel direct download link extractor lets me backup file links to my desktop directly at high speed. Perfect tool."
-            </p>
-            <div className="flex items-center gap-3 mt-4 border-t border-white/5 pt-4">
-              <img src="https://api.dicebear.com/7.x/pixel-art/svg?seed=Jessica" alt="Avatar" className="w-8 h-8 rounded-full bg-white/5" />
-              <div className="flex flex-col">
-                <span className="text-xs font-bold text-white">Jessica L.</span>
-                <span className="text-[10px] text-brand-muted">Guest User</span>
-              </div>
-            </div>
-          </GlassCard>
         </div>
       </section>
 
       {/* FAQ Accordeon */}
-      <section className="max-w-3xl mx-auto px-6 py-20">
-        <div className="text-center flex flex-col items-center gap-4 mb-16">
-          <h2 className="text-3xl md:text-4xl font-extrabold text-white">Frequently Asked Questions</h2>
+      <section className="max-w-3xl mx-auto px-6 py-12 md:py-20 relative z-10 border-t border-white/5">
+        <div className="text-center flex flex-col items-center gap-4 mb-12">
+          <h2 className="text-2xl md:text-3xl font-black text-white">Frequently Asked Questions</h2>
         </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 max-w-2xl mx-auto">
           {faqs.map((faq, idx) => {
             const isActive = activeFaq === idx;
             return (
-              <div key={idx} className="glass-panel rounded-xl overflow-hidden border border-white/5">
+              <div key={idx} className="bg-[#16181d] rounded-2xl overflow-hidden border border-white/5">
                 <button
                   onClick={() => setActiveFaq(isActive ? null : idx)}
-                  className="w-full py-5 px-6 flex items-center justify-between font-bold text-sm md:text-base text-white hover:bg-white/5 transition-colors duration-200 text-left"
+                  className="w-full py-4.5 px-6 flex items-center justify-between font-bold text-xs md:text-sm text-white hover:bg-white/5 transition-colors duration-200 text-left cursor-pointer"
                 >
                   <span>{faq.q}</span>
-                  {isActive ? <ChevronUp className="w-5 h-5 text-brand-primary" /> : <ChevronDown className="w-5 h-5 text-brand-muted" />}
+                  {isActive ? <ChevronUp className="w-4.5 h-4.5 text-[#2563eb]" /> : <ChevronDown className="w-4.5 h-4.5 text-[#94a3b8]" />}
                 </button>
                 {isActive && (
-                  <div className="py-4 px-6 border-t border-white/5 text-sm text-brand-muted leading-relaxed bg-black/10">
+                  <div className="py-4.5 px-6 border-t border-white/5 text-xs text-brand-muted leading-relaxed font-semibold bg-[#0d0f12]/50">
                     {faq.a}
                   </div>
                 )}
