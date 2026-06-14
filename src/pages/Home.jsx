@@ -425,10 +425,32 @@ const Home = () => {
 
       {/* Inline Video Player Details Card */}
       {loadingVideo && (
-        <div className="flex flex-col items-center justify-center p-12 gap-3 bg-[#16181d] border border-white/5 rounded-3xl">
-          <Loader2 className="w-8 h-8 text-brand-primary animate-spin" />
-          <span className="text-brand-muted text-xs font-bold">Resolving video stream details...</span>
-        </div>
+        <GlassCard className="border border-white/5 bg-[#16181d] p-4 md:p-6 rounded-3xl flex flex-col gap-4 relative" hover={false}>
+          {/* Mock Video Player Box (Skeleton) */}
+          <div className="relative rounded-2xl overflow-hidden border border-white/5 bg-black/40 aspect-video flex flex-col items-center justify-center gap-3">
+            {/* Pulsing loading spinner in the center */}
+            <div className="relative flex items-center justify-center">
+              <div className="w-12 h-12 rounded-full border-4 border-brand-primary/20 border-t-brand-primary animate-spin" />
+              <div className="absolute w-8 h-8 rounded-full bg-brand-primary/10 animate-ping" />
+            </div>
+            <span className="text-brand-muted text-xs font-bold tracking-wide animate-pulse">
+              Resolving video stream details...
+            </span>
+          </div>
+
+          {/* Mock Title (Skeleton) */}
+          <div className="flex flex-col gap-2 mt-1">
+            <div className="h-4 bg-white/5 rounded-lg w-11/12 animate-pulse"></div>
+            <div className="h-4 bg-white/5 rounded-lg w-2/3 animate-pulse"></div>
+          </div>
+
+          {/* Mock Badges (Skeleton) */}
+          <div className="flex flex-wrap items-center gap-3 mt-2">
+            <div className="h-9 bg-white/5 rounded-full w-20 animate-pulse"></div>
+            <div className="h-9 bg-white/5 rounded-full w-24 animate-pulse"></div>
+            <div className="h-9 bg-white/5 rounded-full w-28 animate-pulse"></div>
+          </div>
+        </GlassCard>
       )}
 
       {videoError && (
