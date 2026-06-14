@@ -27,14 +27,14 @@ const Navbar = () => {
 
   if (isLoggedIn && !isGuest) {
     navLinks.push(
-      { label: 'Viral Videos', path: '/viral-videos', icon: Tv },
+      { label: 'TeraBox Videos', path: '/viral-videos', icon: Tv },
       { label: 'Favorites', path: '/favorites', icon: Heart },
       { label: 'Playlists', path: '/playlists', icon: Bookmark },
       { label: 'History', path: '/history', icon: History },
       { label: 'Downloads', path: '/downloads', icon: Download }
     );
   } else if (isLoggedIn && isGuest) {
-    navLinks.push({ label: 'Viral Videos', path: '/viral-videos', icon: Tv });
+    navLinks.push({ label: 'TeraBox Videos', path: '/viral-videos', icon: Tv });
   }
 
   // Admin links
