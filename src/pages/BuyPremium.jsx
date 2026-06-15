@@ -610,6 +610,7 @@ const BuyPremium = () => {
                   onClick={() => {
                     setIsModalOpen(false);
                     navigate('/home');
+                    window.location.reload(); // Force a clean page reload to completely wipe ad script listeners and sync the premium profile state in the window object!
                   }}
                   className="w-full btn-primary bg-emerald-600 hover:bg-emerald-700 py-3 rounded-xl text-xs font-bold mt-2 animate-pulse"
                 >
