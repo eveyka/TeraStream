@@ -77,10 +77,7 @@ const DEFAULT_PLANS = [
     popular: false,
     color: 'border-[#ec4899]/50 bg-[#1e131d]/80 ring-1 ring-[#ec4899]/30',
     btnColor: 'bg-[#ec4899] hover:bg-[#db2777] text-white',
-    btnText: 'Pay with UPI',
-    hasSecondaryBtn: true,
-    secBtnColor: 'bg-[#2563eb] hover:bg-[#1d4ed8] text-white',
-    secBtnText: 'Pay with PayPal ($5 USD)'
+    btnText: 'Pay with UPI'
   }
 ];
 
@@ -449,7 +446,6 @@ const BuyPremium = () => {
               <span className="text-[9px] bg-zinc-800/80 px-2 py-0.5 rounded border border-zinc-700 font-black text-white/80">VISA</span>
               <span className="text-[9px] bg-zinc-800/80 px-2 py-0.5 rounded border border-zinc-700 font-black text-white/80">MC</span>
               <span className="text-[9px] bg-zinc-800/80 px-2 py-0.5 rounded border border-zinc-700 font-black text-white/80">RUPAY</span>
-              <span className="text-[9px] bg-zinc-800/80 px-2 py-0.5 rounded border border-zinc-700 font-black text-white/80">PAYPAL</span>
             </div>
           </div>
         </div>

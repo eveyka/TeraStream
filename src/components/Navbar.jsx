@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import CoinsRewardWidget from './CoinsRewardWidget';
 import { 
   Play, Menu, X, Sun, Moon, LogOut, User, Settings, 
   Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Heart, Coins
@@ -11,6 +12,7 @@ const Navbar = () => {
   const { user, isLoggedIn, logout, isAdmin, isGuest } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
+  const [showCoinsModal, setShowCoinsModal] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -94,10 +96,13 @@ const Navbar = () => {
           </button>
 
           {isLoggedIn && user && user.role !== 'guest' && (
-            <div className="flex items-center gap-1.5 bg-[#fbbf24]/10 border border-[#fbbf24]/20 py-1 px-2.5 sm:py-1.5 sm:px-3.5 rounded-full text-[#fbbf24] font-black text-[11px] sm:text-xs select-none shadow-sm shadow-[#fbbf24]/5">
+            <button 
+              onClick={() => setShowCoinsModal(true)}
+              className="flex items-center gap-1.5 bg-[#fbbf24]/10 hover:bg-[#fbbf24]/20 border border-[#fbbf24]/20 py-1 px-2.5 sm:py-1.5 sm:px-3.5 rounded-full text-[#fbbf24] font-black text-[11px] sm:text-xs cursor-pointer select-none transition-all duration-200 active:scale-95 shadow-sm shadow-[#fbbf24]/5"
+            >
               <Coins className="w-3.5 h-3.5 fill-[#fbbf24]" />
               <span>{user.coins || 0}</span>
-            </div>
+            </button>
           )}
 
           {/* User Profile Plan Badge */}
@@ -242,6 +247,21 @@ const Navbar = () => {
               </Link>
             </div>
           )}
+        </div>
+      )}
+      {/* Coins Claim Rewards Modal */}
+      {showCoinsModal && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="w-full max-w-4xl relative animate-in zoom-in-95 duration-200">
+            {/* Close button */}
+            <button 
+              onClick={() => setShowCoinsModal(false)}
+              className="absolute -top-12 right-0 sm:top-4 sm:right-4 z-10 p-2 rounded-full bg-[#16181d] border border-white/10 text-[#94a3b8] hover:text-white transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <CoinsRewardWidget />
+          </div>
         </div>
       )}
     </header>
