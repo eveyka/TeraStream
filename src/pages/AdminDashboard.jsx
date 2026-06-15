@@ -31,6 +31,7 @@ const AdminDashboard = () => {
   const [editingValue, setEditingValue] = useState('');
   const [cookieSaving, setCookieSaving] = useState(false);
   const [cookieMsg, setCookieMsg] = useState(null);
+  const [verifyingCookieId, setVerifyingCookieId] = useState(null);
 
   // Plans Manager States
   const [plans, setPlans] = useState([]);
@@ -239,6 +240,25 @@ const AdminDashboard = () => {
       }
     } catch (err) {
       setCookieMsg({ type: 'error', text: 'Failed to toggle status.' });
+    }
+  };
+
+  const handleVerifyCookie = async (id) => {
+    setVerifyingCookieId(id);
+    setCookieMsg(null);
+    try {
+      const res = await api.post(`/admin/cookies/${id}/verify`);
+      if (res.data.status === 'success') {
+        setCookieMsg({ type: 'success', text: res.data.message || 'Cookie verified successfully!' });
+        fetchCookies();
+      }
+    } catch (err) {
+      setCookieMsg({ 
+        type: 'error', 
+        text: err.response?.data?.message || err.message || 'Cookie verification failed.' 
+      });
+    } finally {
+      setVerifyingCookieId(null);
     }
   };
 
@@ -582,6 +602,15 @@ const AdminDashboard = () => {
                           <div className="flex items-center justify-end gap-2 border-t border-white/5 pt-2 mt-1">
                             <button
                               type="button"
+                              disabled={verifyingCookieId === cookie.id}
+                              onClick={() => handleVerifyCookie(cookie.id)}
+                              className="text-[9px] text-brand-primary hover:underline font-bold px-2.5 py-1 rounded bg-brand-primary/5 border border-brand-primary/10 hover:bg-brand-primary/10 transition-all disabled:opacity-50 flex items-center gap-1 cursor-pointer"
+                            >
+                              {verifyingCookieId === cookie.id && <RefreshCw className="w-2.5 h-2.5 animate-spin" />}
+                              <span>Verify</span>
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => handleToggleStatus(cookie.id, 'active')}
                               className="text-[9px] text-brand-warning hover:underline font-bold px-2.5 py-1 rounded bg-brand-warning/5 border border-brand-warning/10 hover:bg-brand-warning/10 transition-all"
                             >
@@ -678,6 +707,15 @@ const AdminDashboard = () => {
                             </div>
                           ) : (
                             <div className="flex items-center justify-end gap-2 border-t border-white/5 pt-2 mt-1">
+                              <button
+                                type="button"
+                                disabled={verifyingCookieId === cookie.id}
+                                onClick={() => handleVerifyCookie(cookie.id)}
+                                className="text-[9px] text-brand-primary hover:underline font-bold px-2.5 py-1 rounded bg-brand-primary/5 border border-brand-primary/10 hover:bg-brand-primary/10 transition-all disabled:opacity-50 flex items-center gap-1 cursor-pointer"
+                              >
+                                {verifyingCookieId === cookie.id && <RefreshCw className="w-2.5 h-2.5 animate-spin" />}
+                                <span>Verify</span>
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => { setEditingCookieId(cookie.id); setEditingValue(''); }}
