@@ -135,8 +135,22 @@ const Player = () => {
     });
   };
 
-  const handleReport = () => {
-    alert('Thank you! This video has been reported to administrators for review.');
+  const handleReport = async () => {
+    const reason = window.prompt("Why are you reporting this video? (e.g. Spam, Copyright, Explicit)");
+    if (reason === null) return; // cancelled
+    
+    try {
+      const res = await api.post('/video/report', {
+        videoId,
+        reason: reason.trim() || "No reason specified"
+      });
+      if (res.data.status === 'success') {
+        alert('Thank you! This video has been reported and hidden from public view.');
+        navigate('/home');
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || err.message || 'Failed to submit report.');
+    }
   };
 
   const playVideo = (recVideo) => {

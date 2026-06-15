@@ -38,6 +38,44 @@ const AdminDashboard = () => {
   const [planSavingId, setPlanSavingId] = useState(null);
   const [plansMsg, setPlansMsg] = useState(null);
 
+  // Reported Videos Moderator States
+  const [reports, setReports] = useState([]);
+  const [loadingReports, setLoadingReports] = useState(false);
+  const [reportsMsg, setReportsMsg] = useState(null);
+
+  const fetchReports = async () => {
+    setLoadingReports(true);
+    try {
+      const res = await api.get('/admin/reports');
+      if (res.data.status === 'success') {
+        setReports(res.data.data || []);
+      }
+    } catch (_) {}
+    setLoadingReports(false);
+  };
+
+  const handleResolveReport = async (reportId, action) => {
+    if (action === 'delete' && !window.confirm('Are you sure you want to permanently delete this reported video?')) return;
+    setReportsMsg(null);
+    try {
+      const res = await api.post('/admin/reports/resolve', { reportId, action });
+      if (res.data.status === 'success') {
+        setReportsMsg({
+          type: 'success',
+          text: action === 'delete' ? 'Video permanently deleted and report resolved.' : 'Video restored to public view and report resolved.'
+        });
+        fetchReports();
+        // Reload stats
+        const statsRes = await api.get('/admin/stats');
+        if (statsRes.data.status === 'success') {
+          setStats(statsRes.data.data);
+        }
+      }
+    } catch (err) {
+      setReportsMsg({ type: 'error', text: err.response?.data?.message || 'Failed to resolve report.' });
+    }
+  };
+
   const fetchPlans = async () => {
     setLoadingPlans(true);
     try {
@@ -105,6 +143,7 @@ const AdminDashboard = () => {
     fetchAdminStats();
     fetchCookies();
     fetchPlans();
+    fetchReports();
   }, []);
 
   const handleBroadcast = async (e) => {
@@ -758,6 +797,98 @@ const AdminDashboard = () => {
                     </div>
                   );
                 })}
+              </div>
+            )}
+          </GlassCard>
+
+          {/* ─── Reported Videos Moderator ─── */}
+          <GlassCard className="border border-white/5 mt-8" hover={false}>
+            <div className="flex items-center justify-between gap-4 border-b border-white/5 pb-4 mb-5">
+              <div className="flex items-center gap-2.5">
+                <ShieldAlert className="w-5 h-5 text-red-500 animate-pulse" />
+                <div>
+                  <h3 className="text-sm font-bold text-white uppercase tracking-wider">Reported Videos Moderator</h3>
+                  <p className="text-xs text-brand-muted mt-0.5">Review and resolve reported videos flagged by users (instantly hidden from public view)</p>
+                </div>
+              </div>
+
+              {/* Pending Reports Badge */}
+              <div className="flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg border bg-red-500/10 border-red-500/20 text-red-500">
+                <span>{reports.filter(r => r.status === 'pending').length} Pending Review</span>
+              </div>
+            </div>
+
+            {reportsMsg && (
+              <div className={`mb-5 p-3.5 rounded-xl text-xs font-semibold border ${
+                reportsMsg.type === 'success'
+                  ? 'bg-brand-success/15 border-brand-success/30 text-brand-success'
+                  : 'bg-brand-error/15 border-brand-error/30 text-brand-error'
+              }`}>
+                {reportsMsg.text}
+              </div>
+            )}
+
+            {loadingReports ? (
+              <div className="text-center py-10 text-brand-muted text-xs font-semibold">Loading reported videos list...</div>
+            ) : reports.length === 0 ? (
+              <div className="p-6 text-center text-xs text-brand-muted italic bg-black/20 rounded-xl border border-white/5">
+                No videos have been reported. System is clean!
+              </div>
+            ) : (
+              <div className="flex flex-col gap-4">
+                {reports.map((report) => (
+                  <div key={report.id} className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-4 bg-white/5 border border-white/5 rounded-2xl hover:border-white/10 transition-all duration-200">
+                    <div className="flex items-start gap-4 min-w-0">
+                      <div className="w-20 aspect-video rounded-lg bg-black border border-white/5 overflow-hidden flex-shrink-0 relative">
+                        <img 
+                          src={`/api/video/thumbnail/${report.videoId}`} 
+                          alt="Thumbnail" 
+                          className="w-full h-full object-cover"
+                          onError={(e) => { e.target.src = 'https://picsum.photos/120/80'; }}
+                        />
+                      </div>
+                      <div className="flex flex-col text-left min-w-0">
+                        <span className="text-xs font-black text-white line-clamp-1">{report.videoTitle}</span>
+                        <span className="text-[10px] text-red-400 font-bold mt-1">Reason: {report.reason}</span>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[9px] text-brand-muted font-semibold mt-1">
+                          <span>By: {report.reportedBy}</span>
+                          <span>•</span>
+                          <span>Date: {new Date(report.createdAt?._seconds ? report.createdAt._seconds * 1000 : report.createdAt).toLocaleDateString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
+                          <span>•</span>
+                          <span className={`uppercase font-black ${
+                            report.status === 'pending' ? 'text-amber-500' :
+                            report.status === 'resolved' ? 'text-brand-success' : 'text-zinc-500'
+                          }`}>{report.status}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 w-full md:w-auto">
+                      <button
+                        onClick={() => window.open(`/home?id=${report.videoId}`, '_blank')}
+                        className="flex-1 md:flex-none text-[10px] font-bold text-white px-3 py-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
+                      >
+                        Preview Video
+                      </button>
+                      {report.status === 'pending' && (
+                        <>
+                          <button
+                            onClick={() => handleResolveReport(report.id, 'public')}
+                            className="flex-1 md:flex-none text-[10px] font-bold text-black px-3 py-2 rounded-xl bg-brand-success hover:bg-brand-success/85 transition-colors"
+                          >
+                            Approve (Restore Public)
+                          </button>
+                          <button
+                            onClick={() => handleResolveReport(report.id, 'delete')}
+                            className="flex-1 md:flex-none text-[10px] font-bold text-white px-3 py-2 rounded-xl bg-brand-error hover:bg-brand-error/85 transition-colors"
+                          >
+                            Delete Video
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </GlassCard>

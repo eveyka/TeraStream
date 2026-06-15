@@ -7,11 +7,11 @@ import AdsterraNativeBanner from '../components/AdsterraNativeBanner';
 import api from '../services/api';
 import { 
   Play, Link2, ShieldAlert, Sparkles, TrendingUp, 
-  History, Compass, Heart, Clipboard, X, ArrowRight, Crown, Download, Bookmark, Tv, ChevronDown, Trash2, Eye, Share2, Loader2
+  History, Compass, Heart, Clipboard, X, ArrowRight, Crown, Download, Bookmark, Tv, ChevronDown, Trash2, Eye, Share2, Loader2, Flag, Edit
 } from 'lucide-react';
 
 const Home = () => {
-  const { user, isGuest } = useAuth();
+  const { user, isGuest, isAdmin } = useAuth();
   const navigate = useNavigate();
   const { id: pathId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -46,6 +46,96 @@ const Home = () => {
   const [loadingPosts, setLoadingPosts] = useState(false);
   const [selectedPost, setSelectedPost] = useState(null);
   const [startingPrice, setStartingPrice] = useState(49);
+
+  // Report and Admin states
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [reportReason, setReportReason] = useState('spam');
+  const [customReason, setCustomReason] = useState('');
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editTitle, setEditTitle] = useState('');
+  const [editThumbnailFile, setEditThumbnailFile] = useState(null);
+  const [editThumbnailPreview, setEditThumbnailPreview] = useState('');
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState(null);
+
+  const handleReportSubmit = async (e) => {
+    e.preventDefault();
+    if (!video) return;
+    setReportSubmitting(true);
+    try {
+      const finalReason = reportReason === 'other' ? customReason : reportReason;
+      const res = await api.post('/video/report', {
+        videoId: video.id,
+        reason: finalReason
+      });
+      if (res.data.status === 'success') {
+        alert('Thank you! This video has been reported and instantly hidden from public view.');
+        setShowReportModal(false);
+        setReportReason('spam');
+        setCustomReason('');
+        // Instantly unload player and reset path
+        setVideo(null);
+        navigate('/home');
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || err.message || 'Failed to submit report.');
+    } finally {
+      setReportSubmitting(false);
+    }
+  };
+
+  const handleDeleteVideoActive = async () => {
+    if (!video) return;
+    if (!window.confirm('Are you sure you want to permanently delete this video cached record? This action cannot be undone.')) return;
+    try {
+      const res = await api.delete(`/admin/video/${video.id}`);
+      if (res.data.status === 'success') {
+        alert('Video successfully deleted.');
+        setVideo(null);
+        navigate('/home');
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || err.message || 'Failed to delete video.');
+    }
+  };
+
+  const handleEditVideoSubmit = async (e) => {
+    e.preventDefault();
+    if (!video) return;
+    setEditSaving(true);
+    setEditError(null);
+
+    const formData = new FormData();
+    formData.append('title', editTitle);
+    if (editThumbnailFile) {
+      formData.append('thumbnail', editThumbnailFile);
+    }
+
+    try {
+      const res = await api.put(`/admin/video/${video.id}`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      if (res.data.status === 'success') {
+        // Refresh local video details
+        const updatedFields = res.data.data;
+        setVideo(prev => ({
+          ...prev,
+          title: updatedFields.title || prev.title,
+          thumbnail: updatedFields.thumbnail || prev.thumbnail
+        }));
+        alert('Video details updated successfully!');
+        setShowEditModal(false);
+      }
+    } catch (err) {
+      setEditError(err.response?.data?.message || err.message || 'Failed to update video details.');
+    } finally {
+      setEditSaving(false);
+    }
+  };
 
   // Trial Claim & Countdown states
   const [trialClaimed, setTrialClaimed] = useState(false);
@@ -693,6 +783,41 @@ const Home = () => {
                     <Bookmark className={`w-3.5 h-3.5 ${isFavorited ? 'fill-brand-primary' : ''}`} />
                     <span>Bookmark</span>
                   </button>
+
+                  {/* Report Button */}
+                  <button
+                    onClick={() => setShowReportModal(true)}
+                    className="bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 text-red-500 text-[10px] md:text-xs font-black px-4.5 py-2.5 rounded-full flex items-center gap-1.5 transition-colors cursor-pointer select-none"
+                  >
+                    <Flag className="w-3.5 h-3.5" />
+                    <span>Report</span>
+                  </button>
+
+                  {/* Admin Edit & Delete Options */}
+                  {isAdmin && (
+                    <>
+                      <button
+                        onClick={() => {
+                          setEditTitle(video.title);
+                          setEditThumbnailFile(null);
+                          setEditThumbnailPreview(video.thumbnail);
+                          setShowEditModal(true);
+                        }}
+                        className="bg-amber-500 hover:bg-amber-600 text-black text-[10px] md:text-xs font-black px-4.5 py-2.5 rounded-full flex items-center gap-1.5 transition-colors cursor-pointer select-none"
+                      >
+                        <Edit className="w-3.5 h-3.5" />
+                        <span>Edit Video</span>
+                      </button>
+
+                      <button
+                        onClick={handleDeleteVideoActive}
+                        className="bg-red-600 hover:bg-red-700 text-white text-[10px] md:text-xs font-black px-4.5 py-2.5 rounded-full flex items-center gap-1.5 transition-colors cursor-pointer select-none"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete Video</span>
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             </GlassCard>
@@ -995,6 +1120,151 @@ const Home = () => {
             >
               Close
             </button>
+          </GlassCard>
+        </div>
+      )}
+
+      {/* Report Video Modal */}
+      {showReportModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
+          <div className="absolute inset-0" onClick={() => setShowReportModal(false)}></div>
+          <GlassCard className="border border-white/10 bg-[#16181d] p-6 rounded-3xl max-w-md w-full flex flex-col gap-4 relative z-10" hover={false}>
+            <button 
+              onClick={() => setShowReportModal(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-[#94a3b8] hover:text-white cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex flex-col gap-1 text-left">
+              <h3 className="text-base font-extrabold text-white">Report Video</h3>
+              <p className="text-xs text-brand-muted mt-1">Please select the reason for reporting this video.</p>
+            </div>
+
+            <hr className="border-white/5" />
+
+            <form onSubmit={handleReportSubmit} className="flex flex-col gap-4 text-left">
+              <div className="flex flex-col gap-2.5">
+                {[
+                  { value: 'spam', label: 'Spam or misleading content' },
+                  { value: 'copyright', label: 'Copyright violation (DMCA)' },
+                  { value: 'explicit', label: 'Sexual or explicit content' },
+                  { value: 'abuse', label: 'Hate speech or abusive content' },
+                  { value: 'other', label: 'Other reason' }
+                ].map((item) => (
+                  <label key={item.value} className="flex items-center gap-2.5 text-xs text-white/80 font-semibold cursor-pointer">
+                    <input 
+                      type="radio" 
+                      name="reportReason" 
+                      value={item.value} 
+                      checked={reportReason === item.value}
+                      onChange={(e) => setReportReason(e.target.value)}
+                      className="accent-brand-primary"
+                    />
+                    <span>{item.label}</span>
+                  </label>
+                ))}
+              </div>
+
+              {reportReason === 'other' && (
+                <div className="flex flex-col gap-1 mt-1">
+                  <label className="text-[10px] font-bold text-white uppercase tracking-wider">Provide details</label>
+                  <textarea
+                    required
+                    rows={3}
+                    value={customReason}
+                    onChange={(e) => setCustomReason(e.target.value)}
+                    placeholder="Enter details of why this video should be removed..."
+                    className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl focus:border-brand-primary focus:outline-none text-xs text-white"
+                  />
+                </div>
+              )}
+
+              <button 
+                type="submit"
+                disabled={reportSubmitting}
+                className="btn-primary bg-red-600 hover:bg-red-700 border-red-500/20 py-2.5 px-6 text-xs font-black uppercase tracking-wider mt-2 cursor-pointer w-full flex items-center justify-center gap-2"
+              >
+                {reportSubmitting ? <Loader2 className="w-4 h-4 animate-spin text-white" /> : null}
+                <span>Submit Report</span>
+              </button>
+            </form>
+          </GlassCard>
+        </div>
+      )}
+
+      {/* Edit Video details Modal */}
+      {showEditModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
+          <div className="absolute inset-0" onClick={() => setShowEditModal(false)}></div>
+          <GlassCard className="border border-white/10 bg-[#16181d] p-6 rounded-3xl max-w-md w-full flex flex-col gap-4 relative z-10" hover={false}>
+            <button 
+              onClick={() => setShowEditModal(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-[#94a3b8] hover:text-white cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex flex-col gap-1 text-left">
+              <h3 className="text-base font-extrabold text-white">Edit Video Details</h3>
+              <p className="text-xs text-brand-muted mt-1">Update title or select a new thumbnail file to upload to Cloudflare R2.</p>
+            </div>
+
+            <hr className="border-white/5" />
+
+            {editError && (
+              <div className="p-3.5 rounded-xl text-xs font-semibold border bg-brand-error/15 border-brand-error/30 text-brand-error text-left">
+                {editError}
+              </div>
+            )}
+
+            <form onSubmit={handleEditVideoSubmit} className="flex flex-col gap-4 text-left">
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-bold text-white uppercase tracking-wider">Video Title</label>
+                <input
+                  type="text"
+                  required
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  placeholder="Enter video title..."
+                  className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl focus:border-brand-primary focus:outline-none text-xs text-white"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-bold text-white uppercase tracking-wider">Thumbnail Image (Cloudflare R2 Upload)</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                      setEditThumbnailFile(file);
+                      setEditThumbnailPreview(URL.createObjectURL(file));
+                    }
+                  }}
+                  className="w-full text-xs text-brand-muted file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#2563eb] file:text-white file:cursor-pointer cursor-pointer"
+                />
+              </div>
+
+              {editThumbnailPreview && (
+                <div className="flex flex-col gap-1">
+                  <span className="text-[9px] font-bold text-[#94a3b8] uppercase tracking-wider">Thumbnail Preview</span>
+                  <div className="w-full aspect-video rounded-xl overflow-hidden border border-white/5 bg-black">
+                    <img src={editThumbnailPreview} alt="Preview" className="w-full h-full object-cover" />
+                  </div>
+                </div>
+              )}
+
+              <button 
+                type="submit"
+                disabled={editSaving}
+                className="btn-primary py-2.5 px-6 text-xs font-black uppercase tracking-wider mt-2 cursor-pointer w-full flex items-center justify-center gap-2"
+              >
+                {editSaving ? <Loader2 className="w-4 h-4 animate-spin text-black" /> : null}
+                <span>Save Changes</span>
+              </button>
+            </form>
           </GlassCard>
         </div>
       )}
