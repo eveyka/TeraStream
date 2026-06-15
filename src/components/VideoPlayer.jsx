@@ -13,62 +13,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const videoRef = externalVideoRef || defaultVideoRef;
   const abortControllerRef = useRef(null);
 
-  // 10-Minute Premium Daily Trial States
-  const [trialExceeded, setTrialExceeded] = useState(false);
-  const [trialTimeRemaining, setTrialTimeRemaining] = useState(600);
-
-  const isPremiumOrAdmin = user && (user.role === 'premium' || user.role === 'admin');
-
-  // Check current trial watch time on load or user/video change
-  useEffect(() => {
-    if (isPremiumOrAdmin) {
-      setTrialExceeded(false);
-      return;
-    }
-    const dateKey = new Date().toISOString().split('T')[0];
-    const storageKey = `trial_watch_${dateKey}`;
-    const spent = parseInt(localStorage.getItem(storageKey) || '0', 10);
-    if (spent >= 600) {
-      setTrialExceeded(true);
-      setTrialTimeRemaining(0);
-      if (videoRef.current) {
-        videoRef.current.pause();
-      }
-      setIsPlaying(false);
-    } else {
-      setTrialExceeded(false);
-      setTrialTimeRemaining(600 - spent);
-    }
-  }, [isPremiumOrAdmin, videoId]);
-
-  // Watch timer tracker running every second while video is playing
-  useEffect(() => {
-    if (isPremiumOrAdmin || !isPlaying || trialExceeded) return;
-
-    const dateKey = new Date().toISOString().split('T')[0];
-    const storageKey = `trial_watch_${dateKey}`;
-
-    const interval = setInterval(() => {
-      const spent = parseInt(localStorage.getItem(storageKey) || '0', 10);
-      const updated = spent + 1;
-      localStorage.setItem(storageKey, updated.toString());
-
-      const remaining = Math.max(0, 600 - updated);
-      setTrialTimeRemaining(remaining);
-
-      if (updated >= 600) {
-        setTrialExceeded(true);
-        if (videoRef.current) {
-          videoRef.current.pause();
-        }
-        setIsPlaying(false);
-        clearInterval(interval);
-      }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [isPlaying, isPremiumOrAdmin, trialExceeded]);
-
+  // Playback control states
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -104,6 +49,159 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
   const [streamMode, setStreamMode] = useState('progressive');
   const [showPreviewWarning, setShowPreviewWarning] = useState(false);
+
+  // 10-Minute Premium Daily Trial & Guest Limits States
+  const [trialExceeded, setTrialExceeded] = useState(false);
+  const [trialTimeRemaining, setTrialTimeRemaining] = useState(600);
+  const [trialClaimed, setTrialClaimed] = useState(false);
+  const [guestLimitExceeded, setGuestLimitExceeded] = useState(false);
+
+  const isFreeUser = user && user.role === 'user';
+  const isGuestUser = !user || user.role === 'guest';
+  const isPremiumOrAdmin = user && (user.role === 'premium' || user.role === 'admin');
+
+  // Helper to get local date key (YYYY-MM-DD)
+  const getLocalDateKey = () => {
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  // Check limits on load or when user/video changes
+  useEffect(() => {
+    const dateKey = getLocalDateKey();
+
+    if (isPremiumOrAdmin) {
+      setTrialExceeded(false);
+      setTrialClaimed(true);
+      setGuestLimitExceeded(false);
+      return;
+    }
+
+    if (isFreeUser) {
+      setGuestLimitExceeded(false);
+
+      // Check if claimed
+      const claimedKey = `trial_claimed_${dateKey}`;
+      const claimed = localStorage.getItem(claimedKey) === 'true';
+      setTrialClaimed(claimed);
+
+      // Check spent time
+      const watchKey = `trial_watch_${dateKey}`;
+      const spent = parseInt(localStorage.getItem(watchKey) || '0', 10);
+      
+      if (spent >= 600) {
+        setTrialExceeded(true);
+        setTrialTimeRemaining(0);
+        if (videoRef.current) {
+          videoRef.current.pause();
+        }
+        setIsPlaying(false);
+      } else {
+        setTrialExceeded(false);
+        setTrialTimeRemaining(600 - spent);
+      }
+    }
+
+    if (isGuestUser) {
+      setTrialExceeded(false);
+      setTrialClaimed(false);
+
+      if (videoId) {
+        const guestWatchKey = `guest_played_videos_${dateKey}`;
+        let watchedVideos = [];
+        try {
+          watchedVideos = JSON.parse(localStorage.getItem(guestWatchKey) || '[]');
+        } catch (_) {}
+
+        if (watchedVideos.includes(videoId)) {
+          setGuestLimitExceeded(false);
+        } else {
+          if (watchedVideos.length >= 5) {
+            setGuestLimitExceeded(true);
+            if (videoRef.current) {
+              videoRef.current.pause();
+            }
+            setIsPlaying(false);
+          } else {
+            setGuestLimitExceeded(false);
+            const updatedVideos = [...watchedVideos, videoId];
+            localStorage.setItem(guestWatchKey, JSON.stringify(updatedVideos));
+          }
+        }
+      }
+    }
+  }, [user, videoId, isPremiumOrAdmin, isFreeUser, isGuestUser]);
+
+  // Sync claimed and remaining time state for free users periodically
+  useEffect(() => {
+    if (!isFreeUser) return;
+    const dateKey = getLocalDateKey();
+    const claimedKey = `trial_claimed_${dateKey}`;
+    const watchKey = `trial_watch_${dateKey}`;
+
+    const checkInterval = setInterval(() => {
+      const claimed = localStorage.getItem(claimedKey) === 'true';
+      if (claimed !== trialClaimed) {
+        setTrialClaimed(claimed);
+      }
+      
+      const spent = parseInt(localStorage.getItem(watchKey) || '0', 10);
+      const remaining = Math.max(0, 600 - spent);
+      if (remaining !== trialTimeRemaining) {
+        setTrialTimeRemaining(remaining);
+      }
+
+      if (spent >= 600 && !trialExceeded) {
+        setTrialExceeded(true);
+        if (videoRef.current) {
+          videoRef.current.pause();
+        }
+        setIsPlaying(false);
+      }
+    }, 1000);
+
+    return () => clearInterval(checkInterval);
+  }, [isFreeUser, trialClaimed, trialTimeRemaining, trialExceeded]);
+
+  // Watch timer tracker running every second while video is playing
+  useEffect(() => {
+    if (isPremiumOrAdmin || !isPlaying || trialExceeded || !isFreeUser || !trialClaimed) return;
+
+    const dateKey = getLocalDateKey();
+    const storageKey = `trial_watch_${dateKey}`;
+
+    const interval = setInterval(() => {
+      const spent = parseInt(localStorage.getItem(storageKey) || '0', 10);
+      const updated = spent + 1;
+      localStorage.setItem(storageKey, updated.toString());
+
+      const remaining = Math.max(0, 600 - updated);
+      setTrialTimeRemaining(remaining);
+
+      if (updated >= 600) {
+        setTrialExceeded(true);
+        if (videoRef.current) {
+          videoRef.current.pause();
+        }
+        setIsPlaying(false);
+        clearInterval(interval);
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [isPlaying, isPremiumOrAdmin, trialExceeded, isFreeUser, trialClaimed]);
+
+  const handleClaimTrial = () => {
+    const dateKey = getLocalDateKey();
+    const claimedKey = `trial_claimed_${dateKey}`;
+    localStorage.setItem(claimedKey, 'true');
+    setTrialClaimed(true);
+    setTrialTimeRemaining(600);
+    setTrialExceeded(false);
+  };
 
 
   // Set initial seek if resume progress exists
@@ -338,7 +436,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   }, [isPlaying, videoId, isLoggedIn, isGuest]);
 
   const togglePlay = () => {
-    if (trialExceeded) return;
+    if (trialExceeded || (isFreeUser && !trialClaimed) || guestLimitExceeded) return;
     if (!videoRef.current) return;
     if (isPlaying) {
       videoRef.current.pause();
@@ -349,7 +447,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   };
 
   const handlePlayerClick = () => {
-    if (trialExceeded) return;
+    if (trialExceeded || (isFreeUser && !trialClaimed) || guestLimitExceeded) return;
     if (!showControls) {
       setShowControls(true);
     } else {
@@ -703,7 +801,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           onWaiting={() => setVideoLoading(true)}
           onPlaying={() => setVideoLoading(false)}
           onPlay={() => {
-            if (trialExceeded) {
+            if (trialExceeded || (isFreeUser && !trialClaimed) || guestLimitExceeded) {
               if (videoRef.current) videoRef.current.pause();
               setIsPlaying(false);
             } else {
@@ -798,9 +896,63 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           </div>
         )}
 
+        {/* Trial Not Claimed Overlay */}
+        {isFreeUser && !trialClaimed && !trialExceeded && (
+          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-5 z-40 text-center px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
+            <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-lg shadow-amber-500/10">
+              <Crown className="w-7 h-7 fill-amber-500 text-amber-500" />
+            </div>
+            <div className="flex flex-col gap-2 max-w-sm">
+              <h3 className="text-md font-extrabold text-white">Claim Daily 10-Min Free Trial</h3>
+              <p className="text-[11px] text-zinc-400 font-semibold leading-relaxed">
+                Claim your daily 10 minutes of free premium video playback. You can watch any videos up to 10 minutes for free everyday!
+              </p>
+            </div>
+            <button
+              onClick={handleClaimTrial}
+              className="mt-2 bg-amber-500 hover:bg-amber-600 active:scale-95 text-black font-extrabold text-xs px-6 py-3 rounded-xl transition-all duration-150 cursor-pointer shadow-lg shadow-amber-500/10"
+            >
+              Claim 10 Min Free Now
+            </button>
+          </div>
+        )}
+
+        {/* Guest Limit Exceeded Overlay */}
+        {isGuestUser && guestLimitExceeded && (
+          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-5 z-40 text-center px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
+            <div className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500 shadow-lg shadow-red-500/10 animate-pulse">
+              <Crown className="w-7 h-7 fill-red-500 text-red-500" />
+            </div>
+            <div className="flex flex-col gap-2 max-w-sm">
+              <h3 className="text-md font-extrabold text-white">Daily 5 Video Limit Reached</h3>
+              <p className="text-[11px] text-zinc-400 font-semibold leading-relaxed">
+                Unregistered guest users can only watch up to 5 videos daily. Register a free account to claim a 10-minute premium trial daily, or purchase premium for unlimited access!
+              </p>
+            </div>
+            <div className="flex flex-row gap-3 mt-2">
+              <button
+                onClick={() => {
+                  window.location.href = '/login';
+                }}
+                className="bg-white hover:bg-zinc-200 text-black font-extrabold text-xs px-5 py-3 rounded-xl transition-all duration-150 cursor-pointer shadow-md"
+              >
+                Login / Register
+              </button>
+              <button
+                onClick={() => {
+                  window.location.href = '/buy-premium';
+                }}
+                className="bg-amber-500 hover:bg-amber-600 text-black font-extrabold text-xs px-5 py-3 rounded-xl transition-all duration-150 cursor-pointer shadow-lg shadow-amber-500/10"
+              >
+                Buy Premium
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Video Overlay controls */}
         <div className={`absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/90 via-black/50 to-transparent p-4 flex flex-col gap-3 transition-opacity duration-300 ${
-          showControls && !trialExceeded ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          showControls && !trialExceeded && !(isFreeUser && !trialClaimed) && !guestLimitExceeded ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}>
           
           {/* Progress bar */}

@@ -46,6 +46,32 @@ const Home = () => {
   const [selectedPost, setSelectedPost] = useState(null);
   const [startingPrice, setStartingPrice] = useState(49);
 
+  // Trial Claim & Countdown states
+  const [trialClaimed, setTrialClaimed] = useState(false);
+  const [trialTimeRemaining, setTrialTimeRemaining] = useState(600);
+
+  const getLocalDateKey = () => {
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const handleClaimTrial = () => {
+    const dateKey = getLocalDateKey();
+    const claimedKey = `trial_claimed_${dateKey}`;
+    localStorage.setItem(claimedKey, 'true');
+    setTrialClaimed(true);
+    setTrialTimeRemaining(600);
+  };
+
+  const formatCountdown = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
   const fetchFavorites = async () => {
     if (!user || isGuest) return;
     setLoadingFavorites(true);
@@ -82,6 +108,28 @@ const Home = () => {
     }
     setLoadingPosts(false);
   };
+
+  useEffect(() => {
+    fetchFavorites();
+    fetchHistory();
+    fetchPosts();
+
+    const checkTrial = () => {
+      const dateKey = getLocalDateKey();
+      const claimedKey = `trial_claimed_${dateKey}`;
+      const watchKey = `trial_watch_${dateKey}`;
+
+      const claimed = localStorage.getItem(claimedKey) === 'true';
+      const spent = parseInt(localStorage.getItem(watchKey) || '0', 10);
+
+      setTrialClaimed(claimed);
+      setTrialTimeRemaining(Math.max(0, 600 - spent));
+    };
+
+    checkTrial();
+    const interval = setInterval(checkTrial, 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     fetchFavorites();
@@ -632,25 +680,47 @@ const Home = () => {
         </div>
       )}
 
-      {/* Premium Trial Banner Card */}
-      <div className="border border-[#fbbf24]/30 bg-[#fbbf24]/5 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 bg-[#fbbf24] rounded-xl flex items-center justify-center shadow-lg shadow-yellow-500/10">
-            <Crown className="text-black fill-black w-5.5 h-5.5" />
+      {/* Premium Trial Banner Card (Only shown to registered free users) */}
+      {user && user.role === 'user' && (
+        <div className="border border-[#fbbf24]/30 bg-[#fbbf24]/5 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-10 h-10 bg-[#fbbf24] rounded-xl flex items-center justify-center shadow-lg shadow-yellow-500/10">
+              <Crown className="text-black fill-black w-5.5 h-5.5" />
+            </div>
+            <div className="flex flex-col text-left">
+              <h4 className="text-sm font-extrabold text-white">Free Premium Trial</h4>
+              <p className="text-xs text-[#94a3b8] font-bold mt-1">
+                {!trialClaimed 
+                  ? 'Get 10 min free everyday!' 
+                  : trialTimeRemaining > 0 
+                    ? 'Trial Active — time remaining' 
+                    : 'Trial finished for today!'}
+              </p>
+            </div>
           </div>
-          <div className="flex flex-col text-left">
-            <h4 className="text-sm font-extrabold text-white">Free Premium Trial</h4>
-            <p className="text-xs text-[#94a3b8] font-bold mt-1">Get 10 min free everyday!</p>
-          </div>
+          
+          {!trialClaimed ? (
+            <button
+              onClick={handleClaimTrial}
+              className="bg-[#fbbf24] hover:bg-[#d97706] text-black text-xs font-black py-2.5 px-5 rounded-xl transition-all duration-200 cursor-pointer shadow-md active:scale-95 whitespace-nowrap"
+            >
+              Claim 10 Min Free
+            </button>
+          ) : trialTimeRemaining > 0 ? (
+            <div className="bg-[#fbbf24]/10 border border-[#fbbf24]/30 text-[#fbbf24] font-mono font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-2 select-none tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+              <span>{formatCountdown(trialTimeRemaining)}</span>
+            </div>
+          ) : (
+            <button
+              disabled
+              className="bg-zinc-800 text-zinc-500 text-xs font-black py-2.5 px-5 rounded-xl cursor-not-allowed border border-white/5 whitespace-nowrap"
+            >
+              Expired Today
+            </button>
+          )}
         </div>
-        
-        <button
-          onClick={() => navigate('/profile')}
-          className="bg-[#fbbf24] hover:bg-[#d97706] text-black text-xs font-black py-2.5 px-5 rounded-xl transition-all duration-200 cursor-pointer shadow-md active:scale-95 whitespace-nowrap"
-        >
-          Claim 10 Min Free
-        </button>
-      </div>
+      )}
 
       {/* Account Protected Log Lists */}
       {(!user || isGuest) ? (
