@@ -246,8 +246,11 @@ const Home = () => {
   useEffect(() => {
     if (!videoId) {
       setVideo(null);
+      setResumeProgress(0);
       return;
     }
+
+    setResumeProgress(0);
 
     const currentUid = user ? user.uid : 'guest';
     if (video && video.id === videoId && lastLoadedRef.current.videoId === videoId && lastLoadedRef.current.uid === currentUid) {
@@ -280,15 +283,7 @@ const Home = () => {
               }
             } catch (_) {}
             
-            try {
-              const resHist = await api.get('/history');
-              if (resHist.data.status === 'success') {
-                const matched = resHist.data.data.find(item => item.id === videoId);
-                if (matched && matched.progress > 0) {
-                  setResumeProgress(matched.progress);
-                }
-              }
-            } catch (_) {}
+            // Watch history progress check removed to always play videos from the beginning (0:00)
           }
         } else {
           throw new Error('Video details not found.');
@@ -437,6 +432,7 @@ const Home = () => {
         if (actionType === 'play') {
           const currentUid = user ? user.uid : 'guest';
           lastLoadedRef.current = { videoId: video.id, uid: currentUid };
+          setResumeProgress(0);
           setVideo({
             ...video,
             streamUrl: video.streamUrl || video.dlink,
