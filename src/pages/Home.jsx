@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import GlassCard from '../components/GlassCard';
 import VideoPlayer from '../components/VideoPlayer';
+import AdsterraNativeBanner from '../components/AdsterraNativeBanner';
 import api from '../services/api';
 import { 
   Play, Link2, ShieldAlert, Sparkles, TrendingUp, 
@@ -560,6 +561,9 @@ const Home = () => {
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
+
+      {/* Adsterra Native Recommendation Ads */}
+      <AdsterraNativeBanner />
 
       {/* Player Area Wrapper */}
       {(loadingVideo || (loading && activeAction === 'play') || videoError || video) && (
