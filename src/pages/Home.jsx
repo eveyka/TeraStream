@@ -489,6 +489,32 @@ const Home = () => {
     }
   };
 
+  const [downloadingActive, setDownloadingActive] = useState(false);
+  const handleDownloadActive = async () => {
+    if (!video || downloadingActive) return;
+    setDownloadingActive(true);
+    try {
+      const res = await api.post('/video/download', {
+        videoId: video.id,
+        title: video.title,
+        size: video.size,
+        rawUrl: video.rawUrl,
+        shortUrl: video.shortUrl,
+        fs_id: video.fs_id,
+        thumbnail: video.thumbnail
+      });
+      if (res.data.status === 'success' && res.data.dlink) {
+        window.open(res.data.dlink, '_blank');
+      } else {
+        alert('Download link not available. Please try again.');
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to start download.');
+    } finally {
+      setDownloadingActive(false);
+    }
+  };
+
   const handleRemoveHistoryItem = async (e, videoId) => {
     e.stopPropagation();
     try {
@@ -791,6 +817,20 @@ const Home = () => {
                   >
                     <Bookmark className={`w-3.5 h-3.5 ${isFavorited ? 'fill-brand-primary' : ''}`} />
                     <span>Bookmark</span>
+                  </button>
+
+                  {/* Download Button */}
+                  <button
+                    onClick={handleDownloadActive}
+                    disabled={downloadingActive}
+                    className="bg-emerald-500/10 border border-emerald-500/20 hover:bg-emerald-500/20 text-emerald-400 text-[10px] md:text-xs font-black px-4.5 py-2.5 rounded-full flex items-center gap-1.5 transition-colors cursor-pointer select-none disabled:opacity-50"
+                  >
+                    {downloadingActive ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Download className="w-3.5 h-3.5" />
+                    )}
+                    <span>{downloadingActive ? 'Loading...' : 'Download'}</span>
                   </button>
 
                   {/* Report Button */}
