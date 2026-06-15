@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import GlassCard from '../components/GlassCard';
 import VideoPlayer from '../components/VideoPlayer';
@@ -14,6 +14,7 @@ const Home = () => {
   const { user, isGuest, isAdmin, updateProfileState } = useAuth();
   const [coinAlert, setCoinAlert] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const { id: pathId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const videoId = pathId || searchParams.get('id');
@@ -253,6 +254,23 @@ const Home = () => {
     setResumeProgress(0);
 
     const currentUid = user ? user.uid : 'guest';
+
+    // If video metadata is passed via navigation state (e.g. from Landing or ViralVideos pages),
+    // use it directly to avoid 404 database checks for new unplayed videos.
+    if (location.state?.video && location.state.video.id === videoId) {
+      const data = location.state.video;
+      lastLoadedRef.current = { videoId, uid: currentUid };
+      setVideo({
+        ...data,
+        streamUrl: data.streamUrl || data.dlink,
+        proxyUrl: data.dlink || data.streamUrl
+      });
+      setUrl(data.rawUrl || data.shortUrl || '');
+      // Clear navigation state to prevent reusing it or blocking fresh reloads
+      window.history.replaceState({}, document.title);
+      return;
+    }
+
     if (video && video.id === videoId && lastLoadedRef.current.videoId === videoId && lastLoadedRef.current.uid === currentUid) {
       return;
     }
@@ -358,7 +376,15 @@ const Home = () => {
         await api.delete('/favorites/remove', { data: { videoId: video.id } });
         setIsFavorited(false);
       } else {
-        await api.post('/favorites/add', { videoId: video.id });
+        await api.post('/favorites/add', { 
+          videoId: video.id,
+          title: video.title,
+          size: video.size,
+          rawUrl: video.rawUrl,
+          shortUrl: video.shortUrl,
+          fs_id: video.fs_id,
+          thumbnail: video.thumbnail
+        });
         setIsFavorited(true);
       }
       fetchFavorites();
@@ -398,26 +424,8 @@ const Home = () => {
       if (res.data.status === 'success') {
         const video = res.data.data;
         
-        // Track play/download status in background (non-blocking) to avoid delay in starting playback
-        if (actionType === 'play') {
-          api.post('/video/play', { 
-            videoId: video.id,
-            title: video.title,
-            size: video.size,
-            rawUrl: video.rawUrl,
-            shortUrl: video.shortUrl,
-            fs_id: video.fs_id,
-            thumbnail: video.thumbnail
-          }).then((playRes) => {
-            if (playRes.data.status === 'success' && playRes.data.earnedCoin) {
-              setCoinAlert(true);
-              setTimeout(() => setCoinAlert(false), 5000);
-              if (user) {
-                updateProfileState({ ...user, coins: playRes.data.coins });
-              }
-            }
-          }).catch((err) => console.error("Failed to track play:", err));
-        } else {
+        // Track download status in background (non-blocking)
+        if (actionType === 'download') {
           api.post('/video/download', {
             videoId: video.id,
             title: video.title,
@@ -776,6 +784,19 @@ const Home = () => {
                     hideActions={true}
                     autoPlay={autoplay}
                     poster={video.thumbnail || 'https://picsum.photos/300/400'}
+                    rawUrl={video.rawUrl}
+                    shortUrl={video.shortUrl}
+                    fs_id={video.fs_id}
+                    thumbnail={video.thumbnail}
+                    onPlayTracked={(earnedCoin, coins) => {
+                      if (earnedCoin) {
+                        setCoinAlert(true);
+                        setTimeout(() => setCoinAlert(false), 5000);
+                        if (user) {
+                          updateProfileState({ ...user, coins });
+                        }
+                      }
+                    }}
                   />
                 </div>
               </div>

@@ -35,21 +35,8 @@ const Landing = () => {
       if (res.data.status === 'success') {
         const video = res.data.data;
         
-        // Track the video play status only when playing
         if (actionType === 'play') {
-          await api.post('/video/play', { 
-            videoId: video.id,
-            title: video.title,
-            size: video.size,
-            rawUrl: video.rawUrl,
-            shortUrl: video.shortUrl,
-            fs_id: video.fs_id,
-            thumbnail: video.thumbnail
-          }).catch((err) => console.error("Failed to track play:", err));
-        }
-        
-        if (actionType === 'play') {
-          navigate(`/home?id=${video.id}&autoplay=true`);
+          navigate(`/home?id=${video.id}&autoplay=true`, { state: { video } });
         } else {
           // Track and register download status on the backend
           await api.post('/video/download', {

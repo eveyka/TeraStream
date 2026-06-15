@@ -96,8 +96,7 @@ const ViralVideos = () => {
   }, [isLoggedIn]);
 
   const playVideo = (video) => {
-    api.post('/video/play', { videoId: video.id }).catch(() => {});
-    navigate(`/home?id=${video.id}&autoplay=true`);
+    navigate(`/home?id=${video.id}&autoplay=true`, { state: { video } });
   };
 
   // Toggle favorite / bookmark state

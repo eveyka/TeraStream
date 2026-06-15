@@ -7,11 +7,17 @@ import {
   Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink, Crown
 } from 'lucide-react';
 
-const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "" }) => {
+const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "", rawUrl, shortUrl, fs_id, thumbnail, onPlayTracked }) => {
   const { isLoggedIn, isGuest, user } = useAuth();
   const defaultVideoRef = useRef(null);
   const videoRef = externalVideoRef || defaultVideoRef;
   const abortControllerRef = useRef(null);
+  const hasTrackedPlay = useRef(false);
+
+  // Reset tracking flag when video changes
+  useEffect(() => {
+    hasTrackedPlay.current = false;
+  }, [videoId]);
 
   // Playback control states
   const [isPlaying, setIsPlaying] = useState(false);
@@ -493,7 +499,27 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
   const handleTimeUpdate = () => {
     if (videoRef.current) {
-      setCurrentTime(videoRef.current.currentTime);
+      const time = videoRef.current.currentTime;
+      setCurrentTime(time);
+
+      if (time >= 2 && !hasTrackedPlay.current) {
+        hasTrackedPlay.current = true;
+        api.post('/video/play', {
+          videoId,
+          title,
+          size,
+          rawUrl,
+          shortUrl,
+          fs_id,
+          thumbnail
+        }).then((res) => {
+          if (res.data.status === 'success' && onPlayTracked) {
+            onPlayTracked(res.data.earnedCoin, res.data.coins);
+          }
+        }).catch((err) => {
+          console.error("Failed to track play after 2s:", err);
+        });
+      }
     }
   };
 
@@ -582,7 +608,15 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         await api.delete('/favorites/remove', { data: { videoId } });
         setIsFavorited(false);
       } else {
-        await api.post('/favorites/add', { videoId });
+        await api.post('/favorites/add', { 
+          videoId,
+          title,
+          size,
+          rawUrl,
+          shortUrl,
+          fs_id,
+          thumbnail
+        });
         setIsFavorited(true);
       }
     } catch (_) {}
@@ -801,7 +835,15 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const trackExternalPlay = async () => {
     setShowPlayerMenu(false);
     try {
-      await api.post('/video/play', { videoId });
+      await api.post('/video/play', { 
+        videoId,
+        title,
+        size,
+        rawUrl,
+        shortUrl,
+        fs_id,
+        thumbnail
+      });
     } catch (err) {
       console.error("Failed to track external play:", err);
     }
