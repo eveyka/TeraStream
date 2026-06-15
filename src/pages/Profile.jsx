@@ -44,6 +44,34 @@ const Profile = () => {
     return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   };
 
+  const getDaysRemaining = () => {
+    if (!user || !user.premiumPlan) return null;
+    if (!user.premiumPlan.expiresAt) return 'Lifetime';
+    
+    // Parse expiry date
+    const expiryDate = new Date(
+      user.premiumPlan.expiresAt._seconds 
+        ? user.premiumPlan.expiresAt._seconds * 1000 
+        : user.premiumPlan.expiresAt
+    );
+    
+    // Check if the date is invalid
+    if (isNaN(expiryDate.getTime())) return 'Lifetime';
+
+    // If it's a huge year (e.g. 9999 or far future), show Lifetime
+    if (expiryDate.getFullYear() > 2100) return 'Lifetime';
+    
+    const currentDate = new Date();
+    
+    // Calculate difference in milliseconds
+    const diffTime = expiryDate.getTime() - currentDate.getTime();
+    if (diffTime <= 0) return 'Expired';
+    
+    // Calculate difference in days
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return `${diffDays} ${diffDays === 1 ? 'Day' : 'Days'} Left`;
+  };
+
   return (
     <div className="max-w-4xl mx-auto px-6 py-10 flex flex-col gap-8 relative">
       <div className="absolute top-1/4 right-1/4 w-80 h-80 glow-overlay-purple filter blur-3xl opacity-10"></div>
@@ -71,14 +99,22 @@ const Profile = () => {
               <span className="text-xs text-brand-muted">{user?.email}</span>
             </div>
             
-            <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-              user?.role === 'premium'
-                ? 'bg-[#fbbf24]/10 border border-[#fbbf24]/20 text-[#fbbf24]'
-                : 'bg-brand-primary/10 border border-brand-primary/20 text-brand-primary'
-            }`}>
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>{user?.role}</span>
-            </div>
+            {user?.role === 'premium' ? (
+              <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[9px] font-black bg-gradient-to-r from-amber-500 to-yellow-400 text-black shadow-lg shadow-amber-500/20 border border-amber-300 animate-pulse tracking-widest select-none">
+                <Crown className="w-3.5 h-3.5 fill-black" />
+                <span>PREMIUM USER</span>
+              </div>
+            ) : user?.role === 'admin' ? (
+              <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[9px] font-black bg-gradient-to-r from-red-600 to-pink-600 text-white shadow-lg shadow-red-500/20 border border-red-400 tracking-wider select-none">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>ADMIN</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[9px] font-bold bg-zinc-800 text-zinc-400 border border-zinc-700 tracking-wider select-none">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>FREE MEMBER</span>
+              </div>
+            )}
           </GlassCard>
 
           {/* Premium Subscription Card */}
@@ -105,6 +141,12 @@ const Profile = () => {
                         {user.premiumPlan.expiresAt 
                           ? new Date(user.premiumPlan.expiresAt._seconds ? user.premiumPlan.expiresAt._seconds * 1000 : user.premiumPlan.expiresAt).toLocaleDateString()
                           : 'N/A'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-t border-[#fbbf24]/10 pt-2 mt-1 items-center">
+                      <span className="text-[#fbbf24] font-semibold">Time Remaining:</span>
+                      <span className="text-[#fbbf24] font-black bg-[#fbbf24]/10 border border-[#fbbf24]/30 px-2 py-0.5 rounded text-[10px] tracking-wide select-none">
+                        {getDaysRemaining()}
                       </span>
                     </div>
                   </div>
