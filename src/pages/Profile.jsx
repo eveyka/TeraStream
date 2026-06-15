@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import GlassCard from '../components/GlassCard';
+import CoinsRewardWidget from '../components/CoinsRewardWidget';
 import api from '../services/api';
-import { User, Calendar, ShieldCheck, Play, Download, Save, CheckCircle, Crown } from 'lucide-react';
+import { User, Calendar, ShieldCheck, Play, Download, Save, CheckCircle, Crown, Coins } from 'lucide-react';
 
 const Profile = () => {
   const { user, updateProfileState, isGuest } = useAuth();
@@ -170,7 +171,7 @@ const Profile = () => {
         {/* Right Side: Settings Form & Analytics Stats */}
         <div className="lg:col-span-2 flex flex-col gap-6">
           {/* Dashboard Stats */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             <GlassCard className="flex items-center gap-4 border border-white/5 py-4 px-6" hover={false}>
               <div className="p-3 bg-brand-primary/10 text-brand-primary rounded-xl">
                 <Play className="w-6 h-6 fill-brand-primary" />
@@ -190,7 +191,20 @@ const Profile = () => {
                 <span className="text-2xl font-black text-white mt-0.5">{user?.stats?.downloadsCount || 0}</span>
               </div>
             </GlassCard>
+
+            <GlassCard className="col-span-2 md:col-span-1 flex items-center gap-4 border border-[#fbbf24]/20 bg-[#fbbf24]/5 py-4 px-6" hover={false}>
+              <div className="p-3 bg-[#fbbf24]/10 text-[#fbbf24] rounded-xl">
+                <Coins className="w-6 h-6 fill-[#fbbf24]" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider">Coins Balance</span>
+                <span className="text-2xl font-black text-white mt-0.5">{user?.coins || 0}</span>
+              </div>
+            </GlassCard>
           </div>
+
+          {/* Claim Free Premium with Coins */}
+          <CoinsRewardWidget />
 
           {/* Settings update form */}
           <GlassCard className="border border-white/5" hover={false}>

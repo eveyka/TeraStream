@@ -2,10 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import GlassCard from '../components/GlassCard';
+import CoinsRewardWidget from '../components/CoinsRewardWidget';
 import api from '../services/api';
 import { 
   Crown, Check, ShieldCheck, CreditCard, Sparkles, 
-  ChevronRight, Loader2, Phone, X, Award, Zap, HardDrive, Tv, Play
+  ChevronRight, Loader2, Phone, X, Award, Zap, HardDrive, Tv, Play, Coins
 } from 'lucide-react';
 
 const loadRazorpayScript = () => {
@@ -398,9 +399,16 @@ const BuyPremium = () => {
             <span>Tip: You can enter any phone number or email while paying via Razorpay - it doesn't need to be your real one.</span>
           </div>
           <p className="text-zinc-400 font-medium">
-            सूचना (Important): भुगतान करते समय आप कोई भी मोबाइल नंबर या ईमेल डाल सकते हैं - इसकी आवश्यकता नहीं है।
+            सूचना (Important): भुगतान करते समय आप कोई भी mobile number या email डाल सकते हैं - इसकी आवश्यकता नहीं है।
           </p>
         </div>
+
+        {/* Claim Free Premium with Coins */}
+        {user && user.role !== 'guest' && (
+          <div className="w-full max-w-5xl mt-6">
+            <CoinsRewardWidget />
+          </div>
+        )}
 
         {/* Central Payment Select Box */}
         <div className="w-full max-w-md bg-[#111317] border border-zinc-800 rounded-3xl p-6 flex flex-col gap-4 shadow-xl">

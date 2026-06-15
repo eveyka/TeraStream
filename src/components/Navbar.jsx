@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { 
   Play, Menu, X, Sun, Moon, LogOut, User, Settings, 
-  Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Heart
+  Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Heart, Coins
 } from 'lucide-react';
 
 const Navbar = () => {
@@ -93,9 +93,16 @@ const Navbar = () => {
             </div>
           </button>
 
+          {isLoggedIn && user && user.role !== 'guest' && (
+            <div className="flex items-center gap-1.5 bg-[#fbbf24]/10 border border-[#fbbf24]/20 py-1 px-2.5 sm:py-1.5 sm:px-3.5 rounded-full text-[#fbbf24] font-black text-[11px] sm:text-xs select-none shadow-sm shadow-[#fbbf24]/5">
+              <Coins className="w-3.5 h-3.5 fill-[#fbbf24]" />
+              <span>{user.coins || 0}</span>
+            </div>
+          )}
+
           {/* User Profile Plan Badge */}
           {isLoggedIn ? (
-            <div className="relative group">
+            <div className="relative group flex items-center">
               <div className="flex items-center gap-2 bg-[#16181d] hover:bg-[#1f2127] border border-white/5 py-1 px-1 sm:pr-3 sm:gap-2.5 rounded-full transition-all duration-200 cursor-pointer">
                 {/* Initial Avatar */}
                 <div className="w-7 h-7 rounded-full bg-[#2563eb]/20 border border-[#2563eb]/30 flex items-center justify-center font-extrabold text-xs text-[#3b82f6]">

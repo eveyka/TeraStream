@@ -7,11 +7,12 @@ import AdsterraNativeBanner from '../components/AdsterraNativeBanner';
 import api from '../services/api';
 import { 
   Play, Link2, ShieldAlert, Sparkles, TrendingUp, 
-  History, Compass, Heart, Clipboard, X, ArrowRight, Crown, Download, Bookmark, Tv, ChevronDown, Trash2, Eye, Share2, Loader2, Flag, Edit
+  History, Compass, Heart, Clipboard, X, ArrowRight, Crown, Download, Bookmark, Tv, ChevronDown, Trash2, Eye, Share2, Loader2, Flag, Edit, Coins
 } from 'lucide-react';
 
 const Home = () => {
-  const { user, isGuest, isAdmin } = useAuth();
+  const { user, isGuest, isAdmin, updateProfileState } = useAuth();
+  const [coinAlert, setCoinAlert] = useState(false);
   const navigate = useNavigate();
   const { id: pathId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -412,6 +413,14 @@ const Home = () => {
             shortUrl: video.shortUrl,
             fs_id: video.fs_id,
             thumbnail: video.thumbnail
+          }).then((playRes) => {
+            if (playRes.data.status === 'success' && playRes.data.earnedCoin) {
+              setCoinAlert(true);
+              setTimeout(() => setCoinAlert(false), 5000);
+              if (user) {
+                updateProfileState({ ...user, coins: playRes.data.coins });
+              }
+            }
           }).catch((err) => console.error("Failed to track play:", err));
         } else {
           api.post('/video/download', {
@@ -1266,6 +1275,26 @@ const Home = () => {
               </button>
             </form>
           </GlassCard>
+        </div>
+      )}
+
+      {coinAlert && (
+        <div className="fixed bottom-6 right-6 z-50 animate-in slide-in-from-bottom duration-300">
+          <div className="bg-[#1a150b] border border-[#fbbf24]/30 text-white rounded-2xl px-5 py-4 flex items-center gap-3.5 shadow-2xl shadow-yellow-500/10">
+            <div className="w-10 h-10 rounded-full bg-[#fbbf24]/10 border border-[#fbbf24]/30 flex items-center justify-center text-[#fbbf24] animate-bounce">
+              <Coins className="w-5.5 h-5.5 fill-[#fbbf24]" />
+            </div>
+            <div className="flex flex-col text-left">
+              <span className="text-xs font-black text-[#fbbf24] tracking-wide uppercase">Coin Earned!</span>
+              <span className="text-xs font-semibold mt-0.5">You earned 1 Coin for watching a new video.</span>
+            </div>
+            <button 
+              onClick={() => setCoinAlert(false)}
+              className="p-1 rounded-lg hover:bg-white/5 text-zinc-500 hover:text-white transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
 
