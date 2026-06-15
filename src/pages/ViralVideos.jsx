@@ -5,12 +5,12 @@ import GlassCard from '../components/GlassCard';
 import api from '../services/api';
 import { 
   Play, Search, ArrowLeft, Tv, RefreshCw, 
-  Flame, User, TrendingUp, Clock, Bookmark, Download, Share2, Flag, Eye, Check
+  Flame, User, TrendingUp, Clock, Bookmark, Download, Share2, Flag, Eye, Check, MoreVertical, X, Loader2
 } from 'lucide-react';
 
 const ViralVideos = () => {
   const navigate = useNavigate();
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, isAdmin } = useAuth();
 
   // Load from sessionStorage if available to prevent page loading flicker when returning back
   const [videos, setVideos] = useState(() => {
@@ -31,6 +31,16 @@ const ViralVideos = () => {
     }
   });
   const [error, setError] = useState(null);
+
+  // Admin Edit and Delete States
+  const [activeMenuVideoId, setActiveMenuVideoId] = useState(null);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editTitle, setEditTitle] = useState('');
+  const [editThumbnailFile, setEditThumbnailFile] = useState(null);
+  const [editThumbnailPreview, setEditThumbnailPreview] = useState('');
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState(null);
+  const [editingVideoId, setEditingVideoId] = useState(null);
 
   const [activeTab, setActiveTab] = useState('Trending'); // 'Trending' | 'For You' | 'Popular' | 'Recent'
   const [favoriteIds, setFavoriteIds] = useState(() => {
@@ -153,6 +163,78 @@ const ViralVideos = () => {
   const handleReport = (e, videoId) => {
     e.stopPropagation();
     alert('Thank you! This video has been reported to administrators for review.');
+  };
+
+  const toggleMenu = (e, videoId) => {
+    e.stopPropagation();
+    setActiveMenuVideoId(prev => (prev === videoId ? null : videoId));
+  };
+
+  useEffect(() => {
+    const handleCloseMenus = () => {
+      setActiveMenuVideoId(null);
+    };
+    window.addEventListener('click', handleCloseMenus);
+    return () => window.removeEventListener('click', handleCloseMenus);
+  }, []);
+
+  const handleDeleteVideo = async (videoId) => {
+    if (!window.confirm('Are you sure you want to permanently delete this video? This action cannot be undone.')) return;
+    try {
+      const res = await api.delete(`/admin/video/${videoId}`);
+      if (res.data.status === 'success') {
+        alert('Video successfully deleted.');
+        // Update local state and cache
+        const updated = videos.filter(v => v.id !== videoId);
+        setVideos(updated);
+        sessionStorage.setItem('teraviral_videos', JSON.stringify(updated));
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || err.message || 'Failed to delete video.');
+    }
+  };
+
+  const handleEditVideoSubmit = async (e) => {
+    e.preventDefault();
+    if (!editingVideoId) return;
+    setEditSaving(true);
+    setEditError(null);
+
+    const formData = new FormData();
+    formData.append('title', editTitle);
+    if (editThumbnailFile) {
+      formData.append('thumbnail', editThumbnailFile);
+    }
+
+    try {
+      const res = await api.put(`/admin/video/${editingVideoId}`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      if (res.data.status === 'success') {
+        const updatedFields = res.data.data;
+        // Update local state and cache
+        const updated = videos.map(v => {
+          if (v.id === editingVideoId) {
+            return {
+              ...v,
+              title: updatedFields.title || v.title,
+              thumbnail: updatedFields.thumbnail || v.thumbnail
+            };
+          }
+          return v;
+        });
+        setVideos(updated);
+        sessionStorage.setItem('teraviral_videos', JSON.stringify(updated));
+        alert('Video updated successfully!');
+        setShowEditModal(false);
+      }
+    } catch (err) {
+      setEditError(err.response?.data?.message || err.message || 'Failed to update video.');
+    } finally {
+      setEditSaving(false);
+    }
   };
 
   // Dynamically map quality badge based on file size
@@ -363,11 +445,53 @@ const ViralVideos = () => {
                     {getQualityBadge(video.size)}
                   </div>
                   
-                  {/* Top-Right Views count */}
-                  <div className="absolute top-2.5 right-2.5 bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white flex items-center gap-1 shadow select-none">
+                  {/* Top-Right Views count (shifted left if admin to make room for 3-dot menu) */}
+                  <div className={`absolute top-2.5 ${isAdmin ? 'right-9' : 'right-2.5'} bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white flex items-center gap-1 shadow select-none`}>
                     <Eye className="w-2.5 h-2.5 text-white" />
                     <span>{formatViews(video.viewsCount)}</span>
                   </div>
+
+                  {/* Admin 3-Dot Options */}
+                  {isAdmin && (
+                    <div className="absolute top-2.5 right-2.5 z-20 flex flex-col items-end">
+                      <button
+                        onClick={(e) => toggleMenu(e, video.id)}
+                        className="p-1 rounded bg-black/75 hover:bg-black text-white border border-white/10 transition-colors cursor-pointer"
+                        title="Moderator options"
+                      >
+                        <MoreVertical className="w-3 h-3" />
+                      </button>
+                      
+                      {activeMenuVideoId === video.id && (
+                        <div className="absolute right-0 top-full mt-1 bg-slate-900 border border-white/10 rounded-xl p-1 flex flex-col gap-1 w-24 backdrop-blur-md z-30 shadow-2xl">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditTitle(video.title);
+                              setEditThumbnailFile(null);
+                              setEditThumbnailPreview(video.thumbnail);
+                              setEditingVideoId(video.id);
+                              setShowEditModal(true);
+                              setActiveMenuVideoId(null);
+                            }}
+                            className="text-[9px] text-left px-2 py-1 rounded-md hover:bg-brand-primary/20 text-white font-bold transition-colors"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteVideo(video.id);
+                              setActiveMenuVideoId(null);
+                            }}
+                            className="text-[9px] text-left px-2 py-1 rounded-md hover:bg-red-500/20 text-red-400 font-bold transition-colors"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Bottom-Left Duration */}
                   <div className="absolute bottom-2.5 left-2.5 bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white shadow select-none">
@@ -455,6 +579,82 @@ const ViralVideos = () => {
           </div>
         )}
       </div>
+
+      {/* Edit Video details Modal */}
+      {showEditModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
+          <div className="absolute inset-0" onClick={() => setShowEditModal(false)}></div>
+          <GlassCard className="border border-white/10 bg-[#16181d] p-6 rounded-3xl max-w-md w-full flex flex-col gap-4 relative z-10" hover={false}>
+            <button 
+              onClick={() => setShowEditModal(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-[#94a3b8] hover:text-white cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex flex-col gap-1 text-left">
+              <h3 className="text-base font-extrabold text-white">Edit Video Details</h3>
+              <p className="text-xs text-brand-muted mt-1">Update title or select a new thumbnail file to upload to Cloudflare R2.</p>
+            </div>
+
+            <hr className="border-white/5" />
+
+            {editError && (
+              <div className="p-3.5 rounded-xl text-xs font-semibold border bg-brand-error/15 border-brand-error/30 text-brand-error text-left">
+                {editError}
+              </div>
+            )}
+
+            <form onSubmit={handleEditVideoSubmit} className="flex flex-col gap-4 text-left">
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-bold text-white uppercase tracking-wider">Video Title</label>
+                <input
+                  type="text"
+                  required
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  placeholder="Enter video title..."
+                  className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl focus:border-brand-primary focus:outline-none text-xs text-white"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-bold text-white uppercase tracking-wider">Thumbnail Image (Cloudflare R2 Upload)</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                      setEditThumbnailFile(file);
+                      setEditThumbnailPreview(URL.createObjectURL(file));
+                    }
+                  }}
+                  className="w-full text-xs text-brand-muted file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#2563eb] file:text-white file:cursor-pointer cursor-pointer"
+                />
+              </div>
+
+              {editThumbnailPreview && (
+                <div className="flex flex-col gap-1">
+                  <span className="text-[9px] font-bold text-[#94a3b8] uppercase tracking-wider">Thumbnail Preview</span>
+                  <div className="w-full aspect-video rounded-xl overflow-hidden border border-white/5 bg-black">
+                    <img src={editThumbnailPreview} alt="Preview" className="w-full h-full object-cover" />
+                  </div>
+                </div>
+              )}
+
+              <button 
+                type="submit"
+                disabled={editSaving}
+                className="btn-primary py-2.5 px-6 text-xs font-black uppercase tracking-wider mt-2 cursor-pointer w-full flex items-center justify-center gap-2"
+              >
+                {editSaving ? <Loader2 className="w-4 h-4 animate-spin text-black" /> : null}
+                <span>Save Changes</span>
+              </button>
+            </form>
+          </GlassCard>
+        </div>
+      )}
     </div>
   );
 };
