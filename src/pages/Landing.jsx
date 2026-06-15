@@ -153,20 +153,20 @@ const Landing = () => {
         </div>
 
         {/* Parser Box */}
-        <GlassCard className="border border-white/5 bg-[#16181d] p-5.5 md:p-7 rounded-3xl" hover={false}>
+        <GlassCard className="border border-brand-border bg-brand-card p-5.5 md:p-7 rounded-3xl" hover={false}>
           <form onSubmit={(e) => handleAction(e, 'play')} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               
               {/* Input Wrapper with embedded PASTE button */}
               <div className="relative">
-                <Link2 className="absolute left-4 top-1/2 -translate-y-1/2 text-[#94a3b8] w-4.5 h-4.5" />
+                <Link2 className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-muted w-4.5 h-4.5" />
                 <input
                   type="text"
                   required
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
                   placeholder="Paste your TeraBox link here..."
-                  className="w-full pl-11 pr-24 py-4 bg-[#0d0f12] border border-zinc-800 rounded-xl focus:border-[#2563eb] focus:outline-none text-xs text-white placeholder-brand-muted font-semibold"
+                  className="w-full pl-11 pr-24 py-4 bg-brand-bg border border-brand-border rounded-xl focus:border-[#2563eb] focus:outline-none text-xs text-brand-text placeholder-brand-muted font-semibold"
                 />
                 <button
                   type="button"
@@ -227,7 +227,7 @@ const Landing = () => {
         {/* Promo Banner Card */}
         <div 
           onClick={() => navigate('/viral-videos')}
-          className="border border-[#059669]/30 bg-[#059669]/5 rounded-2xl py-3 px-4 flex items-center justify-between text-[11px] sm:text-xs text-white cursor-pointer select-none hover:border-[#059669]/50 transition-colors duration-200"
+          className="border border-[#059669]/30 bg-[#059669]/5 rounded-2xl py-3 px-4 flex items-center justify-between text-[11px] sm:text-xs text-brand-text cursor-pointer select-none hover:border-[#059669]/50 transition-colors duration-200"
         >
           <div className="flex items-center gap-2 min-w-0">
             <span className="bg-[#059669] text-white text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0">
@@ -251,8 +251,8 @@ const Landing = () => {
               <Crown className="text-black fill-black w-5.5 h-5.5" />
             </div>
             <div className="flex flex-col text-left">
-              <h4 className="text-sm font-extrabold text-white">Free Premium Trial</h4>
-              <p className="text-xs text-[#94a3b8] font-bold mt-1">Get 10 min free everyday!</p>
+              <h4 className="text-sm font-extrabold text-brand-text">Free Premium Trial</h4>
+              <p className="text-xs text-brand-muted font-bold mt-1">Get 10 min free everyday!</p>
             </div>
           </div>
           
@@ -266,10 +266,10 @@ const Landing = () => {
       </div>
 
       {/* Features Grid */}
-      <section className="max-w-5xl mx-auto px-6 py-12 md:py-20 relative z-10 border-t border-white/5">
+      <section className="max-w-5xl mx-auto px-6 py-12 md:py-20 relative z-10 border-t border-brand-border">
         <div className="text-center flex flex-col items-center gap-4 mb-12">
-          <h2 className="text-2xl md:text-3xl font-black text-white">Packed with Premium Features</h2>
-          <p className="text-xs md:text-sm text-[#94a3b8] max-w-xl leading-relaxed font-semibold">
+          <h2 className="text-2xl md:text-3xl font-black text-brand-text">Packed with Premium Features</h2>
+          <p className="text-xs md:text-sm text-brand-muted max-w-xl leading-relaxed font-semibold">
             Everything you need to play, stream, and download cloud video links cleanly.
           </p>
         </div>
@@ -278,11 +278,11 @@ const Landing = () => {
           {features.map((feat, idx) => {
             const Icon = feat.icon;
             return (
-              <GlassCard key={idx} className="flex flex-col gap-3.5 bg-[#16181d] border border-white/5 p-6 rounded-2xl" hover={false}>
+              <GlassCard key={idx} className="flex flex-col gap-3.5 bg-brand-card border border-brand-border p-6 rounded-2xl" hover={false}>
                 <div className="bg-[#2563eb]/10 border border-[#2563eb]/20 p-2.5 rounded-xl text-[#2563eb] w-fit">
                   <Icon className="w-5.5 h-5.5" />
                 </div>
-                <h3 className="text-base font-bold text-white">{feat.title}</h3>
+                <h3 className="text-base font-bold text-brand-text">{feat.title}</h3>
                 <p className="text-xs text-brand-muted leading-relaxed font-semibold">{feat.desc}</p>
               </GlassCard>
             );
@@ -292,13 +292,13 @@ const Landing = () => {
 
       {/* Statistics Section */}
       <section className="max-w-5xl mx-auto px-6 py-10 relative z-10">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 bg-[#16181d] border border-white/5 py-8 px-6 rounded-2xl text-center max-w-4xl mx-auto shadow-md">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 bg-brand-card border border-brand-border py-8 px-6 rounded-2xl text-center max-w-4xl mx-auto shadow-md">
           <div className="flex flex-col gap-1.5">
             <span className="text-3xl font-black text-[#2563eb]">10K+</span>
             <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider">Happy Streamers</span>
           </div>
-          <div className="flex flex-col gap-1.5 border-y md:border-y-0 md:border-x border-white/5 py-6 md:py-0">
-            <span className="text-3xl font-black text-white">1.2M+</span>
+          <div className="flex flex-col gap-1.5 border-y md:border-y-0 md:border-x border-brand-border py-6 md:py-0">
+            <span className="text-3xl font-black text-brand-text">1.2M+</span>
             <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider">Links Decoded</span>
           </div>
           <div className="flex flex-col gap-1.5">
@@ -309,25 +309,25 @@ const Landing = () => {
       </section>
 
       {/* FAQ Accordeon */}
-      <section className="max-w-3xl mx-auto px-6 py-12 md:py-20 relative z-10 border-t border-white/5">
+      <section className="max-w-3xl mx-auto px-6 py-12 md:py-20 relative z-10 border-t border-brand-border">
         <div className="text-center flex flex-col items-center gap-4 mb-12">
-          <h2 className="text-2xl md:text-3xl font-black text-white">Frequently Asked Questions</h2>
+          <h2 className="text-2xl md:text-3xl font-black text-brand-text">Frequently Asked Questions</h2>
         </div>
 
         <div className="flex flex-col gap-4 max-w-2xl mx-auto">
           {faqs.map((faq, idx) => {
             const isActive = activeFaq === idx;
             return (
-              <div key={idx} className="bg-[#16181d] rounded-2xl overflow-hidden border border-white/5">
+              <div key={idx} className="bg-brand-card rounded-2xl overflow-hidden border border-brand-border">
                 <button
                   onClick={() => setActiveFaq(isActive ? null : idx)}
-                  className="w-full py-4.5 px-6 flex items-center justify-between font-bold text-xs md:text-sm text-white hover:bg-white/5 transition-colors duration-200 text-left cursor-pointer"
+                  className="w-full py-4.5 px-6 flex items-center justify-between font-bold text-xs md:text-sm text-brand-text hover:bg-brand-border transition-colors duration-200 text-left cursor-pointer"
                 >
                   <span>{faq.q}</span>
-                  {isActive ? <ChevronUp className="w-4.5 h-4.5 text-[#2563eb]" /> : <ChevronDown className="w-4.5 h-4.5 text-[#94a3b8]" />}
+                  {isActive ? <ChevronUp className="w-4.5 h-4.5 text-[#2563eb]" /> : <ChevronDown className="w-4.5 h-4.5 text-brand-muted" />}
                 </button>
                 {isActive && (
-                  <div className="py-4.5 px-6 border-t border-white/5 text-xs text-brand-muted leading-relaxed font-semibold bg-[#0d0f12]/50">
+                  <div className="py-4.5 px-6 border-t border-brand-border text-xs text-brand-muted leading-relaxed font-semibold bg-brand-bg/50">
                     {faq.a}
                   </div>
                 )}
