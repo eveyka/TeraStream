@@ -60,6 +60,8 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const isGuestUser = !user || user.role === 'guest';
   const isPremiumOrAdmin = user && (user.role === 'premium' || user.role === 'admin');
 
+  const isBlocked = !isPremiumOrAdmin && (trialExceeded || (isFreeUser && !trialClaimed) || guestLimitExceeded);
+
   // Helper to get local date key (YYYY-MM-DD)
   const getLocalDateKey = () => {
     const d = new Date();
@@ -194,6 +196,28 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     return () => clearInterval(interval);
   }, [isPlaying, isPremiumOrAdmin, trialExceeded, isFreeUser, trialClaimed]);
 
+  // Reset player when blocked to prevent buffering or background playback
+  useEffect(() => {
+    if (isBlocked) {
+      setIsPlaying(false);
+      setVideoLoading(false);
+      if (videoRef.current) {
+        videoRef.current.pause();
+        videoRef.current.removeAttribute('src');
+        try {
+          videoRef.current.load();
+        } catch (err) {
+          console.warn("Failed to load video element after clearing src:", err);
+        }
+      }
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
+      setIsHlsActive(false);
+    }
+  }, [isBlocked]);
+
   const handleClaimTrial = () => {
     const dateKey = getLocalDateKey();
     const claimedKey = `trial_claimed_${dateKey}`;
@@ -229,6 +253,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
   // Autoplay video as soon as the source URL loads (if autoPlay prop is true)
   useEffect(() => {
+    if (isBlocked) return;
     if (videoRef.current && currentSrc && streamMode === 'progressive') {
       if (autoPlay) {
         const playPromise = videoRef.current.play();
@@ -248,7 +273,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         setVideoLoading(false);
       }
     }
-  }, [currentSrc, streamMode, autoPlay]);
+  }, [currentSrc, streamMode, autoPlay, isBlocked]);
 
   // Auto-hide controls after 3.5s of playing inactivity (helps on mobile)
   useEffect(() => {
@@ -272,7 +297,14 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   // Hook HLS.js for Multi-Quality HLS playlists
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || isBlocked) {
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
+      setIsHlsActive(false);
+      return;
+    }
 
     if (!hlsMasterUrl || streamMode === 'progressive') {
       setIsHlsActive(false);
@@ -379,7 +411,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       setIsHlsActive(false);
       setStreamMode('progressive');
     }
-  }, [hlsMasterUrl, src, streamMode]);
+  }, [hlsMasterUrl, src, streamMode, isBlocked]);
 
   const handleQualityChange = (qualityIndex) => {
     if (!hlsRef.current) return;
@@ -436,7 +468,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   }, [isPlaying, videoId, isLoggedIn, isGuest]);
 
   const togglePlay = () => {
-    if (trialExceeded || (isFreeUser && !trialClaimed) || guestLimitExceeded) return;
+    if (isBlocked) return;
     if (!videoRef.current) return;
     if (isPlaying) {
       videoRef.current.pause();
@@ -447,7 +479,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   };
 
   const handlePlayerClick = () => {
-    if (trialExceeded || (isFreeUser && !trialClaimed) || guestLimitExceeded) return;
+    if (isBlocked) return;
     if (!showControls) {
       setShowControls(true);
     } else {
@@ -792,7 +824,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       >
         <video
           ref={videoRef}
-          src={isHlsActive ? undefined : currentSrc}
+          src={isBlocked || isHlsActive ? undefined : currentSrc}
           className="w-full h-full object-contain cursor-pointer"
           onTimeUpdate={handleTimeUpdate}
           onLoadedMetadata={handleLoadedMetadata}
@@ -801,7 +833,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           onWaiting={() => setVideoLoading(true)}
           onPlaying={() => setVideoLoading(false)}
           onPlay={() => {
-            if (trialExceeded || (isFreeUser && !trialClaimed) || guestLimitExceeded) {
+            if (isBlocked) {
               if (videoRef.current) videoRef.current.pause();
               setIsPlaying(false);
             } else {
@@ -826,8 +858,8 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
               setIsPlaying(false);
             }
           }}
-          preload="auto"
-          autoPlay={autoPlay}
+          preload={isBlocked ? "none" : "auto"}
+          autoPlay={isBlocked ? false : autoPlay}
           poster={poster}
           playsInline
         />
@@ -952,7 +984,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
         {/* Video Overlay controls */}
         <div className={`absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/90 via-black/50 to-transparent p-4 flex flex-col gap-3 transition-opacity duration-300 ${
-          showControls && !trialExceeded && !(isFreeUser && !trialClaimed) && !guestLimitExceeded ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          showControls && !isBlocked ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}>
           
           {/* Progress bar */}
