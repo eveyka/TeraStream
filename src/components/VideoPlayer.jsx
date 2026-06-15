@@ -4,15 +4,71 @@ import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { 
   Play, Pause, Volume2, VolumeX, Maximize, RotateCcw, 
-  Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink
+  Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink, Crown
 } from 'lucide-react';
 
 const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "" }) => {
-  const { isLoggedIn, isGuest } = useAuth();
+  const { isLoggedIn, isGuest, user } = useAuth();
   const defaultVideoRef = useRef(null);
   const videoRef = externalVideoRef || defaultVideoRef;
   const abortControllerRef = useRef(null);
-  
+
+  // 10-Minute Premium Daily Trial States
+  const [trialExceeded, setTrialExceeded] = useState(false);
+  const [trialTimeRemaining, setTrialTimeRemaining] = useState(600);
+
+  const isPremiumOrAdmin = user && (user.role === 'premium' || user.role === 'admin');
+
+  // Check current trial watch time on load or user/video change
+  useEffect(() => {
+    if (isPremiumOrAdmin) {
+      setTrialExceeded(false);
+      return;
+    }
+    const dateKey = new Date().toISOString().split('T')[0];
+    const storageKey = `trial_watch_${dateKey}`;
+    const spent = parseInt(localStorage.getItem(storageKey) || '0', 10);
+    if (spent >= 600) {
+      setTrialExceeded(true);
+      setTrialTimeRemaining(0);
+      if (videoRef.current) {
+        videoRef.current.pause();
+      }
+      setIsPlaying(false);
+    } else {
+      setTrialExceeded(false);
+      setTrialTimeRemaining(600 - spent);
+    }
+  }, [isPremiumOrAdmin, videoId]);
+
+  // Watch timer tracker running every second while video is playing
+  useEffect(() => {
+    if (isPremiumOrAdmin || !isPlaying || trialExceeded) return;
+
+    const dateKey = new Date().toISOString().split('T')[0];
+    const storageKey = `trial_watch_${dateKey}`;
+
+    const interval = setInterval(() => {
+      const spent = parseInt(localStorage.getItem(storageKey) || '0', 10);
+      const updated = spent + 1;
+      localStorage.setItem(storageKey, updated.toString());
+
+      const remaining = Math.max(0, 600 - updated);
+      setTrialTimeRemaining(remaining);
+
+      if (updated >= 600) {
+        setTrialExceeded(true);
+        if (videoRef.current) {
+          videoRef.current.pause();
+        }
+        setIsPlaying(false);
+        clearInterval(interval);
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [isPlaying, isPremiumOrAdmin, trialExceeded]);
+
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -282,6 +338,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   }, [isPlaying, videoId, isLoggedIn, isGuest]);
 
   const togglePlay = () => {
+    if (trialExceeded) return;
     if (!videoRef.current) return;
     if (isPlaying) {
       videoRef.current.pause();
@@ -292,6 +349,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   };
 
   const handlePlayerClick = () => {
+    if (trialExceeded) return;
     if (!showControls) {
       setShowControls(true);
     } else {
@@ -644,7 +702,14 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           onCanPlay={() => { setVideoLoading(false); setVideoError(null); }}
           onWaiting={() => setVideoLoading(true)}
           onPlaying={() => setVideoLoading(false)}
-          onPlay={() => setIsPlaying(true)}
+          onPlay={() => {
+            if (trialExceeded) {
+              if (videoRef.current) videoRef.current.pause();
+              setIsPlaying(false);
+            } else {
+              setIsPlaying(true);
+            }
+          }}
           onPause={() => setIsPlaying(false)}
           onError={(e) => {
             const vid = e.target;
@@ -710,9 +775,32 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           </div>
         )}
 
+        {/* Trial Limit Overlay */}
+        {trialExceeded && (
+          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-5 z-40 text-center px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
+            <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-lg shadow-amber-500/10 animate-bounce">
+              <Crown className="w-7 h-7 fill-amber-500" />
+            </div>
+            <div className="flex flex-col gap-2 max-w-sm">
+              <h3 className="text-md font-extrabold text-white">Daily 10-Min Free Trial Exceeded</h3>
+              <p className="text-[11px] text-zinc-400 font-semibold leading-relaxed">
+                You have watched your 10 minutes of free premium content for today. Upgrade to a premium plan for unlimited direct streaming and Cloudflare R2 backup features!
+              </p>
+            </div>
+            <button
+              onClick={() => {
+                window.location.href = '/buy-premium';
+              }}
+              className="mt-2 bg-amber-500 hover:bg-amber-600 active:scale-95 text-black font-extrabold text-xs px-6 py-3 rounded-xl transition-all duration-150 cursor-pointer shadow-lg shadow-amber-500/10"
+            >
+              Get Unlimited Premium Access
+            </button>
+          </div>
+        )}
+
         {/* Video Overlay controls */}
         <div className={`absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/90 via-black/50 to-transparent p-4 flex flex-col gap-3 transition-opacity duration-300 ${
-          showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          showControls && !trialExceeded ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}>
           
           {/* Progress bar */}

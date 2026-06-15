@@ -8,9 +8,88 @@ import {
   ChevronRight, Loader2, Phone, X, Award, Zap, HardDrive, Tv, Play
 } from 'lucide-react';
 
+const loadRazorpayScript = () => {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+};
+
+// Default plans array for initial state fallback
+const DEFAULT_PLANS = [
+  {
+    id: 'weekly',
+    name: '7 Days Premium',
+    badge: 'Best for Trial',
+    origPrice: 149,
+    price: 49,
+    features: [
+      'Early access To TeraBox Viral Products',
+      '1 Million+ Viral Content',
+      'Ad-Free Experience',
+      'HD Quality Playback',
+      'Fast Download Speeds',
+      'Bookmark Videos (100 Max)'
+    ],
+    popular: false,
+    color: 'border-[#2d3139] bg-[#16181d]/80',
+    btnColor: 'bg-[#7c3aed] hover:bg-[#6d28d9] text-white',
+    btnText: 'Pay with UPI'
+  },
+  {
+    id: 'pro',
+    name: '30 Days Premium',
+    badge: 'Most Popular',
+    origPrice: 249,
+    price: 99,
+    features: [
+      'Everything In Weekly Plan',
+      'Early Access To Exclusive Viral Contents',
+      '1 Million+ Viral Content',
+      'Ad-Free Experience',
+      'Unlimited Bookmarks',
+      'Early Access To New Features'
+    ],
+    popular: true,
+    color: 'border-[#fbbf24] bg-[#1a150b]/90 ring-1 ring-[#fbbf24]/50 shadow-xl shadow-amber-500/5',
+    btnColor: 'bg-[#f97316] hover:bg-[#ea580c] text-white font-extrabold',
+    btnText: 'Pay with UPI'
+  },
+  {
+    id: 'lifetime',
+    name: 'Lifetime Premium',
+    badge: 'Best Value',
+    origPrice: 999,
+    price: 299,
+    features: [
+      'Everything in Monthly Plan',
+      'Early Access To Exclusive Viral Contents',
+      'Lifetime + Viral Content'
+    ],
+    popular: false,
+    color: 'border-[#ec4899]/50 bg-[#1e131d]/80 ring-1 ring-[#ec4899]/30',
+    btnColor: 'bg-[#ec4899] hover:bg-[#db2777] text-white',
+    btnText: 'Pay with UPI',
+    hasSecondaryBtn: true,
+    secBtnColor: 'bg-[#2563eb] hover:bg-[#1d4ed8] text-white',
+    secBtnText: 'Pay with PayPal ($5 USD)'
+  }
+];
+
 const BuyPremium = () => {
   const { user, updateProfileState } = useAuth();
   const navigate = useNavigate();
+
+  // Dynamic Plans State
+  const [plans, setPlans] = useState(DEFAULT_PLANS);
+  const [plansLoading, setPlansLoading] = useState(true);
 
   // Pricing States
   const [selectedPlan, setSelectedPlan] = useState(null);
@@ -26,6 +105,22 @@ const BuyPremium = () => {
 
   // Countdown timer state
   const [timeLeft, setTimeLeft] = useState({ hours: 12, minutes: 22, seconds: 24 });
+
+  useEffect(() => {
+    const fetchPlans = async () => {
+      try {
+        const res = await api.get('/users/plans');
+        if (res.data.status === 'success' && res.data.data && res.data.data.length > 0) {
+          setPlans(res.data.data);
+        }
+      } catch (err) {
+        console.error('[BuyPremium] Error loading pricing plans:', err.message);
+      } finally {
+        setPlansLoading(false);
+      }
+    };
+    fetchPlans();
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -46,84 +141,98 @@ const BuyPremium = () => {
 
   const formatTime = (val) => String(val).padStart(2, '0');
 
-  const plans = [
-    {
-      id: 'weekly',
-      name: '7 Days Premium',
-      badge: 'Best for Trial',
-      origPrice: 149,
-      price: 49,
-      discount: '67% OFF',
-      features: [
-        'Early access To TeraBox Viral Products',
-        '1 Million+ Viral Content',
-        'Ad-Free Experience',
-        'HD Quality Playback',
-        'Fast Download Speeds',
-        'Bookmark Videos (100 Max)',
-      ],
-      popular: false,
-      color: 'border-[#2d3139] bg-[#16181d]/80',
-      btnColor: 'bg-[#7c3aed] hover:bg-[#6d28d9] text-white',
-      btnText: 'Pay with UPI (₹49)'
-    },
-    {
-      id: 'pro',
-      name: '30 Days Premium',
-      badge: 'Most Popular',
-      origPrice: 249,
-      price: 99,
-      discount: '60% OFF',
-      features: [
-        'Everything In Weekly Plan',
-        'Early Access To Exclusive Viral Contents',
-        '1 Million+ Viral Content',
-        'Ad-Free Experience',
-        'Unlimited Bookmarks',
-        'Early Access To New Features',
-      ],
-      popular: true,
-      color: 'border-[#fbbf24] bg-[#1a150b]/90 ring-1 ring-[#fbbf24]/50 shadow-xl shadow-amber-500/5',
-      btnColor: 'bg-[#f97316] hover:bg-[#ea580c] text-white font-extrabold',
-      btnText: 'Pay with UPI (₹99)'
-    },
-    {
-      id: 'lifetime',
-      name: 'Lifetime Premium',
-      badge: 'Best Value',
-      origPrice: 999,
-      price: 299,
-      discount: '70% OFF',
-      features: [
-        'Everything in Monthly Plan',
-        'Early Access To Exclusive Viral Contents',
-        'Lifetime + Viral Content',
-      ],
-      popular: false,
-      color: 'border-[#ec4899]/50 bg-[#1e131d]/80 ring-1 ring-[#ec4899]/30',
-      btnColor: 'bg-[#ec4899] hover:bg-[#db2777] text-white',
-      btnText: 'Pay with UPI (₹299)',
-      hasSecondaryBtn: true,
-      secBtnColor: 'bg-[#2563eb] hover:bg-[#1d4ed8] text-white',
-      secBtnText: 'Pay with PayPal ($5 USD)'
-    }
-  ];
-
-  const handleOpenCheckout = (planId, isPaypal = false) => {
+  const handleOpenCheckout = async (planId, isPaypal = false) => {
     const targetPlan = plans.find(p => p.id === planId);
     if (!targetPlan) return;
 
-    setSelectedPlan({
-      ...targetPlan,
-      price: isPaypal ? 5 : targetPlan.price,
-      name: isPaypal ? `${targetPlan.name} (PayPal)` : targetPlan.name,
-      currency: isPaypal ? '$' : '₹'
-    });
+    if (isPaypal) {
+      setSelectedPlan({
+        ...targetPlan,
+        price: 5,
+        name: `${targetPlan.name} (PayPal)`,
+        currency: '$'
+      });
+      setCheckoutStep('input');
+      setPhoneNumber('');
+      setPaymentMethod('paypal');
+      setIsModalOpen(true);
+    } else {
+      // Razorpay checkout integration
+      setLoading(true);
+      try {
+        const scriptLoaded = await loadRazorpayScript();
+        if (!scriptLoaded) {
+          alert('Failed to load Razorpay SDK. Please check your network connection.');
+          setLoading(false);
+          return;
+        }
 
-    setCheckoutStep('input');
-    setPhoneNumber('');
-    setPaymentMethod(isPaypal ? 'paypal' : 'upi');
-    setIsModalOpen(true);
+        const res = await api.post('/users/create-order', { planId });
+        if (res.data.status === 'success') {
+          const orderData = res.data.data;
+          
+          const options = {
+            key: orderData.keyId,
+            amount: orderData.amount,
+            currency: orderData.currency || 'INR',
+            name: 'TeraStream Premium',
+            description: targetPlan.name,
+            order_id: orderData.orderId,
+            handler: async function (response) {
+              setSelectedPlan(targetPlan);
+              setIsModalOpen(true);
+              setCheckoutStep('processing');
+              setStatusMessage('Verifying payment details with server...');
+              setLoading(true);
+              
+              try {
+                const verifyRes = await api.post('/users/verify-payment', {
+                  planId,
+                  orderId: response.razorpay_order_id,
+                  paymentId: response.razorpay_payment_id,
+                  signature: response.razorpay_signature
+                });
+                
+                if (verifyRes.data.status === 'success') {
+                  updateProfileState(verifyRes.data.data);
+                  setCheckoutStep('success');
+                } else {
+                  setCheckoutStep('error');
+                  setStatusMessage(verifyRes.data.message || 'Payment verification failed.');
+                }
+              } catch (err) {
+                setCheckoutStep('error');
+                setStatusMessage(err.response?.data?.message || 'Server error during payment verification.');
+              } finally {
+                setLoading(false);
+              }
+            },
+            prefill: {
+              name: user?.username || '',
+              email: user?.email || '',
+              contact: user?.phone || ''
+            },
+            theme: {
+              color: '#fbbf24'
+            },
+            modal: {
+              ondismiss: function() {
+                console.log('Payment checkout closed by user.');
+              }
+            }
+          };
+          const rzp = new window.Razorpay(options);
+          rzp.open();
+        } else {
+          alert(res.data.message || 'Failed to create payment order.');
+        }
+      } catch (err) {
+        console.error('[Checkout Error]', err);
+        alert(err.response?.data?.message || 'Failed to initialize payment gateway.');
+      } finally {
+        setLoading(false);
+      }
+    }
   };
 
   const handleSimulatePayment = async (e) => {
@@ -235,7 +344,7 @@ const BuyPremium = () => {
                     <span className="text-3xl font-black text-white">₹{plan.price}</span>
                   </div>
                   <span className="text-[9px] font-extrabold text-red-500 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded-full mt-1.5 uppercase tracking-wider">
-                    {plan.discount}
+                    {plan.discount || (plan.origPrice ? `${Math.round(((plan.origPrice - plan.price) / plan.origPrice) * 100)}% OFF` : '')}
                   </span>
                 </div>
 
@@ -266,7 +375,7 @@ const BuyPremium = () => {
                   onClick={() => handleOpenCheckout(plan.id)}
                   className={`w-full py-3 rounded-2xl font-black text-xs uppercase tracking-wider transition-all duration-200 cursor-pointer shadow-md ${plan.btnColor}`}
                 >
-                  {plan.btnText}
+                  {plan.btnText ? (plan.btnText.includes('₹') ? plan.btnText : `${plan.btnText} (₹${plan.price})`) : `Pay with UPI (₹${plan.price})`}
                 </button>
 
                 {plan.hasSecondaryBtn && (
@@ -307,9 +416,11 @@ const BuyPremium = () => {
               onChange={(e) => setSelectedPlanId(e.target.value)}
               className="w-full bg-[#16181d] border border-white/10 rounded-xl px-4 py-3 text-xs font-bold text-white focus:outline-none focus:border-brand-primary cursor-pointer"
             >
-              <option value="weekly">7 Days Premium — ₹49</option>
-              <option value="pro">30 Days Premium — ₹99</option>
-              <option value="lifetime">Lifetime Premium — ₹299</option>
+              {plans.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} — ₹{p.price}
+                </option>
+              ))}
             </select>
 
             {/* Pay Button */}

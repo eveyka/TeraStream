@@ -4,7 +4,7 @@ import GlassCard from '../components/GlassCard';
 import api from '../services/api';
 import { 
   ShieldAlert, Users, Play, Download, DollarSign, 
-  Activity, Server, Megaphone, Send, CheckCircle2, UserCheck, Cookie, RefreshCw, Eye, EyeOff, Key
+  Activity, Server, Megaphone, Send, CheckCircle2, UserCheck, Cookie, RefreshCw, Eye, EyeOff, Key, Crown
 } from 'lucide-react';
 
 const AdminDashboard = () => {
@@ -31,6 +31,51 @@ const AdminDashboard = () => {
   const [editingValue, setEditingValue] = useState('');
   const [cookieSaving, setCookieSaving] = useState(false);
   const [cookieMsg, setCookieMsg] = useState(null);
+
+  // Plans Manager States
+  const [plans, setPlans] = useState([]);
+  const [loadingPlans, setLoadingPlans] = useState(false);
+  const [planSavingId, setPlanSavingId] = useState(null);
+  const [plansMsg, setPlansMsg] = useState(null);
+
+  const fetchPlans = async () => {
+    setLoadingPlans(true);
+    try {
+      const res = await api.get('/users/plans');
+      if (res.data.status === 'success') {
+        setPlans(res.data.data || []);
+      }
+    } catch (_) {}
+    setLoadingPlans(false);
+  };
+
+  const handlePlanInputChange = (id, field, value) => {
+    setPlans(prev => prev.map(p => {
+      if (p.id === id) {
+        return { ...p, [field]: value };
+      }
+      return p;
+    }));
+  };
+
+  const handleUpdatePlanPrice = async (planId, price, origPrice) => {
+    setPlanSavingId(planId);
+    setPlansMsg(null);
+    try {
+      const res = await api.put(`/admin/plans/${planId}`, {
+        price: parseFloat(price),
+        origPrice: parseFloat(origPrice)
+      });
+      if (res.data.status === 'success') {
+        setPlansMsg({ type: 'success', text: 'Plan pricing updated successfully!' });
+        fetchPlans();
+      }
+    } catch (err) {
+      setPlansMsg({ type: 'error', text: err.response?.data?.message || 'Failed to update plan price.' });
+    } finally {
+      setPlanSavingId(null);
+    }
+  };
 
   const fetchCookies = async () => {
     setLoadingCookies(true);
@@ -59,6 +104,7 @@ const AdminDashboard = () => {
     };
     fetchAdminStats();
     fetchCookies();
+    fetchPlans();
   }, []);
 
   const handleBroadcast = async (e) => {
@@ -626,10 +672,100 @@ const AdminDashboard = () => {
             )}
           </GlassCard>
 
-        </div>
-      )}
-    </div>
-  );
+          {/* ─── Premium Pricing Plans Manager ─── */}
+          <GlassCard className="border border-white/5 mt-8" hover={false}>
+            <div className="flex items-center justify-between gap-4 border-b border-white/5 pb-4 mb-5">
+              <div className="flex items-center gap-2.5">
+                <Crown className="w-5 h-5 text-amber-500 fill-amber-500" />
+                <div>
+                  <h3 className="text-sm font-bold text-white uppercase tracking-wider">Premium Pricing Plans Manager</h3>
+                  <p className="text-xs text-brand-muted mt-0.5">Manage rates and custom discounts for weekly, monthly, and lifetime premium memberships</p>
+                </div>
+              </div>
+            </div>
+
+            {plansMsg && (
+              <div className={`mb-5 p-3.5 rounded-xl text-xs font-semibold border ${
+                plansMsg.type === 'success'
+                  ? 'bg-brand-success/15 border-brand-success/30 text-brand-success'
+                  : 'bg-brand-error/15 border-brand-error/30 text-brand-error'
+              }`}>
+                {plansMsg.text}
+              </div>
+            )}
+
+            {loadingPlans ? (
+              <div className="text-center py-10 text-brand-muted text-xs font-semibold">Loading plans configuration...</div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {plans.map((plan) => {
+                  const discountVal = plan.origPrice ? Math.round(((plan.origPrice - plan.price) / plan.origPrice) * 100) : 0;
+                  return (
+                    <div key={plan.id} className="flex flex-col gap-4 p-5 bg-white/5 border border-white/5 rounded-2xl hover:border-white/10 transition-all duration-200">
+                      <div className="flex items-center justify-between">
+                        <div className="flex flex-col">
+                          <span className="text-xs font-black text-white">{plan.name}</span>
+                          <span className="text-[10px] text-brand-muted mt-0.5 font-bold uppercase tracking-wider">{plan.badge || 'Plan Option'}</span>
+                        </div>
+                        <span className="text-[9px] bg-amber-500/10 border border-amber-500/20 text-amber-500 px-2 py-0.5 rounded font-black uppercase tracking-wider">
+                          {discountVal}% OFF
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col gap-3.5 mt-2">
+                        {/* Price (Actual) */}
+                        <div className="flex flex-col gap-1.5">
+                          <label className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider">Discounted Price (₹)</label>
+                          <input
+                            type="number"
+                            required
+                            min="1"
+                            value={plan.price}
+                            onChange={(e) => handlePlanInputChange(plan.id, 'price', e.target.value)}
+                            placeholder="e.g. 49"
+                            className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500/50 transition-colors font-bold"
+                          />
+                        </div>
+
+                        {/* Original Price */}
+                        <div className="flex flex-col gap-1.5">
+                          <label className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider">Original Price (₹)</label>
+                          <input
+                            type="number"
+                            required
+                            min="1"
+                            value={plan.origPrice}
+                            onChange={(e) => handlePlanInputChange(plan.id, 'origPrice', e.target.value)}
+                            placeholder="e.g. 149"
+                            className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500/50 transition-colors font-bold"
+                          />
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={planSavingId === plan.id}
+                        onClick={() => handleUpdatePlanPrice(plan.id, plan.price, plan.origPrice)}
+                        className="w-full mt-2 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-black py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer shadow-lg shadow-amber-500/10"
+                      >
+                        {planSavingId === plan.id ? (
+                          <RefreshCw className="w-4 h-4 animate-spin text-black" />
+                        ) : (
+                          <CheckCircle2 className="w-4 h-4 text-black" />
+                        )}
+                        <span>Save Pricing</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </GlassCard>
+
+      </div>
+    )}
+  </div>
+);
 };
 
 export default AdminDashboard;

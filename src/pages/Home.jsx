@@ -44,6 +44,7 @@ const Home = () => {
   const [posts, setPosts] = useState([]);
   const [loadingPosts, setLoadingPosts] = useState(false);
   const [selectedPost, setSelectedPost] = useState(null);
+  const [startingPrice, setStartingPrice] = useState(49);
 
   const fetchFavorites = async () => {
     if (!user || isGuest) return;
@@ -86,6 +87,20 @@ const Home = () => {
     fetchFavorites();
     fetchHistory();
     fetchPosts();
+
+    const fetchStartingPrice = async () => {
+      try {
+        const res = await api.get('/users/plans');
+        if (res.data.status === 'success' && res.data.data && res.data.data.length > 0) {
+          const prices = res.data.data.map(p => p.price);
+          const minPrice = Math.min(...prices);
+          setStartingPrice(minPrice);
+        }
+      } catch (err) {
+        console.error('[Home] Failed to load premium plans for starting price:', err.message);
+      }
+    };
+    fetchStartingPrice();
   }, [user, isGuest]);
 
   useEffect(() => {
@@ -389,7 +404,7 @@ const Home = () => {
           TeraBox Video Player & Downloader Online
         </h1>
         <p className="text-xs md:text-sm text-brand-muted font-bold tracking-wide">
-          <span className="text-[#fbbf24] hover:underline cursor-pointer" onClick={() => navigate('/profile')}>Upgrade</span> to premium for unlimited features - Plans starting from just ₹49!
+          <span className="text-[#fbbf24] hover:underline cursor-pointer" onClick={() => navigate('/profile')}>Upgrade</span> to premium for unlimited features - Plans starting from just ₹{startingPrice}!
         </p>
       </div>
 
