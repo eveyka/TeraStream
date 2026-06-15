@@ -227,6 +227,16 @@ const Home = () => {
     }
   }, [video, autoplay, setSearchParams]);
 
+  // Scroll to player area immediately when loading a new video (e.g. page mount with id or search params change)
+  useEffect(() => {
+    if (videoId) {
+      const timer = setTimeout(() => {
+        playerCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, [videoId]);
+
   // Monitor scroll behavior to toggle the floating mini player when the main player goes out of screen
   useEffect(() => {
     if (!video) {
