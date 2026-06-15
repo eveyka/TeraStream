@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import GlassCard from './GlassCard';
-import { Coins, Crown, Loader2, CheckCircle, ShieldAlert } from 'lucide-react';
+import { Coins, Crown, Loader2, CheckCircle, ShieldAlert, Sparkles } from 'lucide-react';
 
 const CoinsRewardWidget = () => {
   const { user, updateProfileState, isGuest } = useAuth();
@@ -69,31 +69,35 @@ const CoinsRewardWidget = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+      <div className="flex flex-col sm:grid sm:grid-cols-3 gap-4.5">
         {rewards.map(reward => {
           const hasEnough = (user.coins || 0) >= reward.coins;
           return (
             <div 
               key={reward.id} 
-              className={`flex flex-col items-center text-center p-5 rounded-2xl border bg-[#0d0f12]/30 transition-all duration-300 ${
+              className={`flex sm:flex-col items-center justify-between sm:justify-center p-3 sm:p-5 rounded-2xl border bg-[#0d0f12]/30 transition-all duration-300 gap-3 sm:gap-0 ${
                 hasEnough 
                   ? 'border-[#fbbf24]/30 hover:border-[#fbbf24]/60 hover:bg-[#16181d]/40' 
                   : 'border-white/5 opacity-80'
               }`}
             >
-              <div className={`p-3.5 rounded-2xl mb-3 ${hasEnough ? 'bg-[#fbbf24]/10 text-[#fbbf24] shadow-md shadow-[#fbbf24]/5' : 'bg-white/5 text-zinc-500'}`}>
-                <Crown className="w-6 h-6 fill-current" />
-              </div>
-              <span className="text-white font-extrabold text-sm tracking-wide">{reward.label}</span>
-              <div className="flex items-center gap-1 mt-2 text-xs text-[#fbbf24] font-black">
-                <Coins className="w-3.5 h-3.5 fill-[#fbbf24]" />
-                <span>{reward.coins} Coins</span>
+              <div className="flex items-center sm:flex-col gap-3 sm:gap-0 sm:text-center">
+                <div className={`p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl sm:mb-3 ${hasEnough ? 'bg-[#fbbf24]/10 text-[#fbbf24] shadow-md shadow-[#fbbf24]/5' : 'bg-white/5 text-zinc-500'}`}>
+                  <Crown className="w-5 h-5 sm:w-6 sm:h-6 fill-current" />
+                </div>
+                <div className="flex flex-col items-start sm:items-center text-left sm:text-center">
+                  <span className="text-white font-extrabold text-xs sm:text-sm tracking-wide">{reward.label}</span>
+                  <div className="flex items-center gap-1 mt-1 sm:mt-2 text-[10px] sm:text-xs text-[#fbbf24] font-black">
+                    <Coins className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-[#fbbf24]" />
+                    <span>{reward.coins} Coins</span>
+                  </div>
+                </div>
               </div>
               
               <button
                 onClick={() => handleClaim(reward.id)}
                 disabled={claimLoading !== null || !hasEnough}
-                className={`w-full mt-4 py-2.5 px-3 rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all select-none border ${
+                className={`w-auto sm:w-full py-2 sm:py-2.5 px-4 sm:px-3 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all select-none border ${
                   hasEnough 
                     ? 'bg-[#fbbf24] border-[#fbbf24] hover:bg-[#d97706] hover:border-[#d97706] text-black cursor-pointer shadow-md shadow-amber-500/5 active:scale-[0.98]' 
                     : 'bg-zinc-800/50 border-zinc-700/50 text-zinc-500 cursor-not-allowed'
@@ -108,6 +112,24 @@ const CoinsRewardWidget = () => {
             </div>
           );
         })}
+      </div>
+
+      {/* How to Earn Coins Info Guide */}
+      <div className="mt-6 pt-4 border-t border-white/5 text-left">
+        <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-2 flex items-center gap-1.5">
+          <Sparkles className="w-3.5 h-3.5 text-[#fbbf24] animate-pulse" />
+          <span>How to Earn Coins? (सिक्के कैसे कमाएं?)</span>
+        </h4>
+        <ul className="text-[10px] sm:text-xs text-brand-muted space-y-1.5 list-disc pl-4 font-semibold leading-relaxed">
+          <li>
+            Paste any new TeraBox video URL in the search bar and watch it to earn <span className="text-[#fbbf24]">1 Coin</span>. 
+            <span className="text-zinc-500 block sm:inline sm:ml-1">(सर्च बार में कोई भी नया TeraBox वीडियो लिंक पेस्ट करके प्ले करें, आपको 1 सिक्का मिलेगा।)</span>
+          </li>
+          <li>
+            The video must play and must not have been watched/uploaded by other users previously. 
+            <span className="text-zinc-500 block sm:inline sm:ml-1">(वीडियो प्ले होना चाहिए और वह पहले से किसी अन्य यूजर द्वारा देखा गया नहीं होना चाहिए।)</span>
+          </li>
+        </ul>
       </div>
     </GlassCard>
   );
