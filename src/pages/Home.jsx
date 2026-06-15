@@ -549,7 +549,7 @@ const Home = () => {
       </div>
 
       {/* Inline Video Player Details Card */}
-      {loadingVideo && (
+      {(loadingVideo || (loading && activeAction === 'play')) && (
         <GlassCard className="border border-white/5 bg-[#16181d] p-4 md:p-6 rounded-3xl flex flex-col gap-4 relative" hover={false}>
           {/* Mock Video Player Box (Skeleton) */}
           <div className="relative rounded-2xl overflow-hidden border border-white/5 animate-shimmer aspect-video flex flex-col items-center justify-center gap-3">
