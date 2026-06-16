@@ -342,14 +342,16 @@ const ViralVideos = () => {
             <ArrowLeft className="w-5 h-5" />
           </button>
           
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             {/* Custom Logo look inside page */}
-            <div className="bg-gradient-to-tr from-[#f97316] to-[#ec4899] w-7.5 h-7.5 rounded-lg flex items-center justify-center shadow-lg shadow-orange-500/10">
-              <Play className="fill-white text-white w-3.5 h-3.5 translate-x-0.5" />
+            <div className="bg-gradient-to-tr from-[#ff2e93] via-[#ff6b35] to-[#ffab00] w-9 h-9 rounded-xl flex items-center justify-center shadow-lg shadow-pink-500/20 border border-white/10">
+              <Flame className="fill-white text-white w-4.5 h-4.5" />
             </div>
-            <span className="font-black text-xl text-white tracking-tight leading-none uppercase">
-              TeraViralHub
-            </span>
+            <div className="flex items-center select-none font-black text-2xl tracking-tight leading-none">
+              <span className="text-white">Tera</span>
+              <span className="bg-clip-text text-transparent bg-gradient-to-r from-[#ff2e93] to-[#ff8c32] drop-shadow-[0_2px_8px_rgba(255,46,147,0.3)]">Viral</span>
+              <span className="ml-1.5 text-[9px] px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[#a5b4fc] uppercase tracking-wider font-extrabold">Hub</span>
+            </div>
           </div>
         </div>
 
@@ -360,7 +362,7 @@ const ViralVideos = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search videos..."
-            className="w-full pl-4 pr-10 py-2.5 bg-[#16181d] border border-zinc-800 rounded-full focus:border-[#2563eb] focus:outline-none text-xs text-white font-semibold placeholder-brand-muted"
+            className="w-full pl-4 pr-10 py-2.5 bg-[#16181d]/80 border border-zinc-800 hover:border-zinc-700 focus:border-[#2563eb] rounded-full focus:outline-none focus:shadow-[0_0_15px_rgba(37,99,235,0.15)] text-xs text-white font-semibold placeholder-brand-muted transition-all duration-300"
           />
           <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 text-brand-muted w-4 h-4" />
         </div>
