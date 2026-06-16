@@ -588,11 +588,11 @@ const Home = () => {
       )}
 
       {/* Header welcome banner */}
-      <div className="flex flex-col gap-2.5 text-center mt-2">
-        <h1 className="text-3xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-500 tracking-tight leading-tight">
+      <div className="flex flex-col gap-1.5 md:gap-2.5 text-center mt-2">
+        <h1 className="text-xl sm:text-2xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-500 tracking-tight leading-tight">
           TeraBox Video Player & Downloader Online
         </h1>
-        <p className="text-xs md:text-sm text-brand-muted font-bold tracking-wide">
+        <p className="text-[10px] md:text-sm text-brand-muted font-bold tracking-wide">
           <span className="text-[#fbbf24] hover:underline cursor-pointer" onClick={() => navigate('/profile')}>Upgrade</span> to premium for unlimited features - Plans starting from just ₹{startingPrice}!
         </p>
       </div>
@@ -624,18 +624,18 @@ const Home = () => {
             </div>
 
             {/* Action buttons below */}
-            <div className="flex flex-col sm:flex-row gap-3 mt-1.5">
+            <div className="flex gap-2.5 sm:gap-3 mt-1.5">
               <button
                 type="button"
                 onClick={(e) => handleAction(e, 'play')}
                 disabled={loading}
-                className="flex-1 btn-play py-3.5 px-6 rounded-xl flex items-center justify-center gap-2 text-sm font-extrabold select-none disabled:opacity-50"
+                className="flex-1 btn-play py-3 px-4 md:py-3.5 md:px-6 rounded-xl flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer"
               >
                 {loading && activeAction === 'play' ? (
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  <div className="w-4 h-4 md:w-5 md:h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
                 ) : (
                   <>
-                    <Play className="fill-white w-4 h-4 translate-x-0.5" />
+                    <Play className="fill-white w-3.5 h-3.5 md:w-4 md:h-4 translate-x-0.5" />
                     <span>Play</span>
                   </>
                 )}
@@ -645,13 +645,13 @@ const Home = () => {
                 type="button"
                 onClick={(e) => handleAction(e, 'download')}
                 disabled={loading}
-                className="flex-1 btn-download py-3.5 px-6 rounded-xl flex items-center justify-center gap-2 text-sm font-extrabold select-none disabled:opacity-50"
+                className="flex-1 btn-download py-3 px-4 md:py-3.5 md:px-6 rounded-xl flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer"
               >
                 {loading && activeAction === 'download' ? (
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  <div className="w-4 h-4 md:w-5 md:h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
                 ) : (
                   <>
-                    <Download className="w-4 h-4" />
+                    <Download className="w-3.5 h-3.5 md:w-4 md:h-4" />
                     <span>Download</span>
                   </>
                 )}
@@ -800,13 +800,100 @@ const Home = () => {
               </div>
 
               {/* Title and metadata / action buttons */}
-              <div className="flex flex-col gap-3 text-left min-w-0">
+              <div className="flex flex-col gap-2.5 text-left min-w-0">
                 <h3 className="text-sm md:text-base font-extrabold text-white leading-snug break-all">
                   {video.title}
                 </h3>
 
-                {/* Row of Size, Share, Bookmark */}
-                <div className="flex flex-wrap items-center gap-3 mt-1">
+                {/* Mobile Subtitle line */}
+                <div className="flex md:hidden items-center gap-2 text-[10px] text-brand-muted font-bold mt-0.5">
+                  <span>{video.size || '720P'}</span>
+                  <span>•</span>
+                  <span className="text-[#fbbf24]">{getQualityBadge(video.size)}</span>
+                </div>
+
+                {/* Mobile-optimized Youtube/Reels style Action Bar */}
+                <div className="grid md:hidden grid-cols-4 gap-2 border-y border-white/5 py-3.5 my-1.5">
+                  {/* Share */}
+                  <button 
+                    onClick={handleShareActive}
+                    className="flex flex-col items-center justify-center gap-1.5 active:scale-95 transition-transform cursor-pointer"
+                  >
+                    <div className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-[#94a3b8] transition-colors">
+                      <Share2 className="w-4.5 h-4.5 text-white" />
+                    </div>
+                    <span className="text-[10px] text-[#94a3b8] font-black">{copied ? 'Copied!' : 'Share'}</span>
+                  </button>
+
+                  {/* Bookmark */}
+                  <button 
+                    onClick={handleToggleFavoriteActive}
+                    className="flex flex-col items-center justify-center gap-1.5 active:scale-95 transition-transform cursor-pointer"
+                  >
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${
+                      isFavorited ? 'bg-[#2563eb]/20 text-[#2563eb] border border-[#2563eb]/30' : 'bg-white/5 text-[#94a3b8]'
+                    }`}>
+                      <Bookmark className={`w-4.5 h-4.5 ${isFavorited ? 'fill-[#2563eb]' : ''}`} />
+                    </div>
+                    <span className="text-[10px] text-[#94a3b8] font-black">Bookmark</span>
+                  </button>
+
+                  {/* Download */}
+                  <button 
+                    onClick={handleDownloadActive}
+                    disabled={downloadingActive}
+                    className="flex flex-col items-center justify-center gap-1.5 active:scale-95 transition-transform cursor-pointer disabled:opacity-50"
+                  >
+                    <div className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-[#94a3b8] transition-colors">
+                      {downloadingActive ? (
+                        <Loader2 className="w-4.5 h-4.5 animate-spin text-white" />
+                      ) : (
+                        <Download className="w-4.5 h-4.5 text-white" />
+                      )}
+                    </div>
+                    <span className="text-[10px] text-[#94a3b8] font-black">Download</span>
+                  </button>
+
+                  {/* Report */}
+                  <button 
+                    onClick={() => setShowReportModal(true)}
+                    className="flex flex-col items-center justify-center gap-1.5 active:scale-95 transition-transform cursor-pointer"
+                  >
+                    <div className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-[#94a3b8] transition-colors">
+                      <Flag className="w-4.5 h-4.5 text-white" />
+                    </div>
+                    <span className="text-[10px] text-[#94a3b8] font-black">Report</span>
+                  </button>
+                </div>
+
+                {/* Mobile Admin Moderator controls block */}
+                {isAdmin && (
+                  <div className="flex md:hidden gap-2.5 border-b border-white/5 pb-3.5 mb-1.5">
+                    <button
+                      onClick={() => {
+                        setEditTitle(video.title);
+                        setEditThumbnailFile(null);
+                        setEditThumbnailPreview(video.thumbnail);
+                        setShowEditModal(true);
+                      }}
+                      className="flex-1 bg-amber-500/10 border border-amber-500/20 text-amber-500 text-[10px] font-black py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer select-none"
+                    >
+                      <Edit className="w-3.5 h-3.5" />
+                      <span>Edit Video</span>
+                    </button>
+
+                    <button
+                      onClick={handleDeleteVideoActive}
+                      className="flex-1 bg-red-500/10 border border-red-500/20 text-red-500 text-[10px] font-black py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer select-none"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete Video</span>
+                    </button>
+                  </div>
+                )}
+
+                {/* Original Desktop/Tablet Actions Row */}
+                <div className="hidden md:flex flex-wrap items-center gap-3 mt-1">
                   {/* File Size Badge */}
                   <span className="bg-[#272930] text-[#94a3b8] text-[10px] md:text-xs font-black px-4 py-2.5 rounded-full leading-none">
                     {video.size || '720P'}

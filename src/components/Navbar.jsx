@@ -175,18 +175,23 @@ const Navbar = () => {
             <Link
               key={link.path}
               to={link.path}
-              className={`flex flex-col items-center gap-1 py-1 px-3 rounded-xl transition-all duration-200 cursor-pointer ${
+              className={`flex flex-col items-center gap-1 py-1.5 px-3 rounded-2xl transition-all duration-300 relative cursor-pointer ${
                 isActive 
                   ? link.isPremium 
-                    ? 'text-[#fbbf24]' 
-                    : 'text-[#2563eb]' 
+                    ? 'text-[#fbbf24] bg-yellow-500/5' 
+                    : 'text-[#2563eb] bg-blue-500/5' 
                   : link.isPremium 
                     ? 'text-[#d97706]/70' 
                     : 'text-[#94a3b8] hover:text-white'
               }`}
             >
-              <Icon className={`w-5 h-5 ${isActive ? 'scale-110' : 'opacity-80'}`} />
-              <span className={`text-[9px] font-black tracking-wider uppercase ${isActive ? 'font-black' : 'font-semibold'}`}>
+              {isActive && (
+                <span className={`absolute top-0 left-1/2 -translate-x-1/2 w-6.5 h-0.75 rounded-full ${
+                  link.isPremium ? 'bg-[#fbbf24] shadow-[0_0_8px_rgba(251,191,36,0.5)]' : 'bg-[#2563eb] shadow-[0_0_8px_rgba(37,99,235,0.5)]'
+                }`} />
+              )}
+              <Icon className={`w-5 h-5 transition-transform duration-300 ${isActive ? 'scale-110' : 'opacity-70'}`} />
+              <span className={`text-[9px] font-black tracking-wider uppercase transition-all duration-300 ${isActive ? 'font-black' : 'font-bold'}`}>
                 {link.label}
               </span>
             </Link>

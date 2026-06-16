@@ -524,9 +524,38 @@ const ViralVideos = () => {
                       {formatDate(video.parsedAt)}
                     </span>
                   )}
+                  
+                  {/* Mobile-optimized action row (2 wider buttons instead of 4 crowded ones) */}
+                  <div className="flex md:hidden items-center gap-2 mt-2 border-t border-white/5 pt-2">
+                    {/* Bookmark/Favorite */}
+                    <button
+                      onClick={(e) => handleToggleFavorite(e, video.id)}
+                      className={`flex-1 py-2 rounded-xl flex items-center justify-center border transition-all cursor-pointer ${
+                        favoriteIds.has(video.id)
+                          ? 'bg-brand-primary/10 border-brand-primary/20 text-brand-primary'
+                          : 'bg-[#0d0f12] border-zinc-800 text-[#94a3b8] hover:text-white hover:border-zinc-700'
+                      }`}
+                      title="Bookmark"
+                    >
+                      <Bookmark className={`w-3.5 h-3.5 ${favoriteIds.has(video.id) ? 'fill-brand-primary' : ''}`} />
+                    </button>
 
-                  {/* Row of Action Buttons */}
-                  <div className="flex items-center gap-1.5 mt-2 border-t border-white/5 pt-2">
+                    {/* Share */}
+                    <button
+                      onClick={(e) => handleShare(e, video)}
+                      className="flex-1 py-2 rounded-xl flex items-center justify-center bg-[#2563eb] hover:bg-[#1d4ed8] text-white border border-[#2563eb]/20 transition-colors cursor-pointer"
+                      title="Share Link"
+                    >
+                      {copiedId === video.id ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Share2 className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </div>
+
+                  {/* Desktop-optimized action row (4 buttons) */}
+                  <div className="hidden md:flex items-center gap-1.5 mt-2 border-t border-white/5 pt-2">
                     
                     {/* Bookmark/Favorite */}
                     <button
