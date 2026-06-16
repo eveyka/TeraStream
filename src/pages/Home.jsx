@@ -255,9 +255,7 @@ const Home = () => {
 
     const currentUid = user ? user.uid : 'guest';
 
-    // If video metadata is passed via navigation state (e.g. from Landing or ViralVideos pages),
-    // use it directly to avoid 404 database checks for new unplayed videos.
-    if (location.state?.video && location.state.video.id === videoId) {
+    if (location.state?.video && location.state.video.id === videoId && location.state.video.dlink) {
       const data = location.state.video;
       lastLoadedRef.current = { videoId, uid: currentUid };
       setVideo({
