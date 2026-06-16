@@ -721,7 +721,7 @@ const Home = () => {
             PROMO
           </span>
           <span className="font-bold text-[#34d399] truncate">
-            Watch Insta Viral Trending Videos 👉
+            🎥 🔞 Watch Insta Viral Trending Videos 🌚 Click Here 👉
           </span>
         </div>
         <button 
