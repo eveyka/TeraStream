@@ -44,8 +44,12 @@ export const AuthProvider = ({ children }) => {
             localStorage.setItem('user', JSON.stringify(res.data.data));
           }
         } catch (err) {
-          console.warn('[AuthContext] Token validation failed. Logging out.', err.message);
-          logout();
+          console.warn('[AuthContext] Token validation check encountered an error:', err.message);
+          // Only log out if the error is a genuine 401 Unauthorized authentication failure.
+          // Keeps user session intact during offline states, network glitches, or temporary database outages.
+          if (err.response && err.response.status === 401) {
+            logout();
+          }
         }
       }
       setLoading(false);
