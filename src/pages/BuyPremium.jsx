@@ -105,6 +105,11 @@ const BuyPremium = () => {
   const [timeLeft, setTimeLeft] = useState({ hours: 12, minutes: 22, seconds: 24 });
 
   useEffect(() => {
+    // Preload Razorpay checkout script immediately on page mount
+    loadRazorpayScript().catch((err) => {
+      console.warn('[Razorpay Preload] Failed to preload Razorpay SDK:', err.message);
+    });
+
     const fetchPlans = async () => {
       try {
         const res = await api.get('/users/plans');
