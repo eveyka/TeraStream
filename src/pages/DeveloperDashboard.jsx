@@ -3,7 +3,7 @@ import GlassCard from '../components/GlassCard';
 import api from '../services/api';
 import { 
   Key, ShieldCheck, HelpCircle, Code, Copy, Eye, EyeOff, 
-  Activity, Calendar, DollarSign, Loader2, Sparkles
+  Activity, Calendar, DollarSign, Loader2, Sparkles, Terminal, Play, CheckCircle2
 } from 'lucide-react';
 
 const DeveloperDashboard = () => {
@@ -14,6 +14,14 @@ const DeveloperDashboard = () => {
   const [revealKey, setRevealKey] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  // Playground states
+  const [testUrl, setTestUrl] = useState('https://terabox.com/s/1DAQBkVn96x6F94gjPI-zAQ');
+  const [testApiKey, setTestApiKey] = useState('');
+  const [testResponse, setTestResponse] = useState(null);
+  const [testLoading, setTestLoading] = useState(false);
+  const [testError, setTestError] = useState(null);
+  const [selectedSnippetLanguage, setSelectedSnippetLanguage] = useState('curl');
+
   const fetchDevProfile = async () => {
     setLoading(true);
     setError(null);
@@ -21,6 +29,9 @@ const DeveloperDashboard = () => {
       const res = await api.get('/developer/profile');
       if (res.data.status === 'success') {
         setProfile(res.data.data);
+        if (res.data.data.developerPlan?.apiKey) {
+          setTestApiKey(res.data.data.developerPlan.apiKey);
+        }
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load developer profile.');
@@ -62,6 +73,24 @@ const DeveloperDashboard = () => {
     });
   };
 
+  const handleTestRequest = async () => {
+    if (!testUrl.trim()) return;
+    setTestLoading(true);
+    setTestResponse(null);
+    setTestError(null);
+    try {
+      const res = await api.get('/developer/parse', {
+        params: { url: testUrl.trim() },
+        headers: { 'x-api-key': testApiKey.trim() }
+      });
+      setTestResponse(res.data);
+    } catch (err) {
+      setTestError(err.response?.data?.message || err.message || 'Failed to execute test request.');
+    } finally {
+      setTestLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4">
@@ -94,7 +123,8 @@ const DeveloperDashboard = () => {
       )}
 
       {!error && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           
           {/* Subscription Panel */}
           <div className="lg:col-span-1 flex flex-col gap-6">
@@ -367,6 +397,139 @@ client.newCall(request).enqueue(new Callback() {
           </div>
 
         </div>
+
+        {/* ─── API INTERACTIVE PLAYGROUND ─── */}
+        {plan.status === 'active' && (
+          <GlassCard className="border border-white/5 p-6 mt-6 flex flex-col gap-6" hover={false}>
+            <div className="flex items-center gap-2.5 border-b border-white/5 pb-4">
+              <Terminal className="w-5 h-5 text-brand-primary" />
+              <div>
+                <h3 className="text-sm font-bold text-white uppercase tracking-wider">Interactive API Testing Playground</h3>
+                <p className="text-xs text-brand-muted mt-0.5">Test your API key and parameters in real time directly from this console</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              {/* Form Input Columns */}
+              <div className="lg:col-span-5 flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider">Test Secret API Key</label>
+                  <input
+                    type="text"
+                    value={testApiKey}
+                    onChange={(e) => setTestApiKey(e.target.value)}
+                    placeholder="Enter your API Key..."
+                    className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white font-mono focus:outline-none focus:border-brand-primary/50"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider">Target TeraBox URL</label>
+                  <input
+                    type="text"
+                    value={testUrl}
+                    onChange={(e) => setTestUrl(e.target.value)}
+                    placeholder="Paste a terabox share link to resolve..."
+                    className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-brand-primary/50"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  disabled={testLoading}
+                  onClick={handleTestRequest}
+                  className="btn-primary w-full py-3 text-xs font-black flex items-center justify-center gap-2 mt-2"
+                >
+                  {testLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Executing Parse Request...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-4 h-4 fill-current text-black" />
+                      <span>Send API Request</span>
+                    </>
+                  )}
+                </button>
+
+                {/* Tab selector for snippets */}
+                <div className="flex flex-col gap-2 mt-4 pt-4 border-t border-white/5">
+                  <span className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider">Generate Code Snippet</span>
+                  <div className="flex bg-black/40 p-1 rounded-xl border border-white/5 w-fit">
+                    {['curl', 'javascript', 'python'].map((lang) => (
+                      <button
+                        key={lang}
+                        onClick={() => setSelectedSnippetLanguage(lang)}
+                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                          selectedSnippetLanguage === lang 
+                            ? 'bg-brand-primary text-black' 
+                            : 'text-brand-muted hover:text-white'
+                        }`}
+                      >
+                        {lang}
+                      </button>
+                    ))}
+                  </div>
+                  
+                  {/* Dynamic snippet display */}
+                  <div className="relative">
+                    <pre className="bg-black/60 border border-white/5 p-3 rounded-xl font-mono text-[9px] text-[#34d399] overflow-x-auto select-all leading-relaxed whitespace-pre-wrap">
+                      {selectedSnippetLanguage === 'curl' && 
+                        `curl -X GET "${window.location.origin}/api/developer/parse?url=${encodeURIComponent(testUrl)}"\n  -H "x-api-key: ${testApiKey || 'YOUR_SECRET_API_KEY'}"`
+                      }
+                      {selectedSnippetLanguage === 'javascript' && 
+                        `fetch("${window.location.origin}/api/developer/parse?url=${encodeURIComponent(testUrl)}", {\n  headers: { "x-api-key": "${testApiKey || 'YOUR_SECRET_API_KEY'}" }\n})\n.then(res => res.json())\n.then(data => console.log(data));`
+                      }
+                      {selectedSnippetLanguage === 'python' && 
+                        `import requests\n\nurl = "${window.location.origin}/api/developer/parse"\nparams = { "url": "${testUrl}" }\nheaders = { "x-api-key": "${testApiKey || 'YOUR_SECRET_API_KEY'}" }\n\nresponse = requests.get(url, params=params, headers=headers)\nprint(response.json())`
+                      }
+                    </pre>
+                  </div>
+                </div>
+              </div>
+
+              {/* API Response Display Console */}
+              <div className="lg:col-span-7 flex flex-col gap-2">
+                <span className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider flex items-center justify-between">
+                  <span>Response Headers & Body</span>
+                  {testResponse && <span className="text-brand-success flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" /> 200 OK</span>}
+                </span>
+
+                <div className="flex-1 min-h-[300px] bg-black/60 border border-white/10 rounded-2xl p-4 font-mono text-[10px] text-zinc-300 overflow-y-auto leading-relaxed relative flex flex-col justify-start">
+                  {testLoading ? (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 gap-3">
+                      <Loader2 className="w-8 h-8 text-brand-primary animate-spin" />
+                      <span className="text-brand-muted text-[10px] font-semibold">Resolving remote stream link via proxy...</span>
+                    </div>
+                  ) : null}
+
+                  {!testLoading && !testResponse && !testError && (
+                    <div className="h-full flex flex-col items-center justify-center text-center text-brand-muted py-20">
+                      <Terminal className="w-8 h-8 text-white/10 mb-2" />
+                      <span>Send a request to see the live JSON response payload from the worker.</span>
+                    </div>
+                  )}
+
+                  {testError && (
+                    <div className="p-4 bg-red-950/25 border border-red-500/20 text-red-400 rounded-xl text-xs leading-relaxed">
+                      <span className="font-bold block uppercase tracking-wider text-[9px] text-red-500 mb-1">API Execution Failure</span>
+                      {testError}
+                    </div>
+                  )}
+
+                  {testResponse && (
+                    <pre className="text-zinc-300 whitespace-pre overflow-x-auto text-[10px] text-left select-all">
+                      {JSON.stringify(testResponse, null, 2)}
+                    </pre>
+                  )}
+                </div>
+              </div>
+            </div>
+          </GlassCard>
+        )}
+
+        </>
       )}
     </div>
   );
