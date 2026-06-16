@@ -47,13 +47,14 @@ const Navbar = () => {
           </button>
 
           {/* Logo Section */}
-          <Link to={isLoggedIn ? '/home' : '/landing'} className="flex items-center gap-2 font-black text-xl text-brand-text hover:opacity-95 transition-opacity">
-            <div className="bg-[#2563eb] w-7.5 h-7.5 rounded-full flex items-center justify-center shadow-lg shadow-blue-500/20">
+          <Link to={isLoggedIn ? '/home' : '/landing'} className="flex items-center gap-2.5 font-black text-xl text-brand-text hover:opacity-95 transition-opacity">
+            <div className="bg-gradient-to-tr from-[#2563eb] via-[#3b82f6] to-[#60a5fa] w-8 h-8 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20 border border-white/10">
               <Play className="fill-white text-white w-3.5 h-3.5 translate-x-0.5" />
             </div>
-            <span className="font-extrabold text-brand-text text-lg tracking-tight select-none">
-              TeraStream
-            </span>
+            <div className="flex items-center select-none font-black text-xl tracking-tight leading-none">
+              <span className="text-white">Tera</span>
+              <span className="bg-clip-text text-transparent bg-gradient-to-r from-[#3b82f6] to-[#60a5fa] drop-shadow-[0_2px_8px_rgba(59,130,246,0.3)]">Stream</span>
+            </div>
           </Link>
         </div>
 
