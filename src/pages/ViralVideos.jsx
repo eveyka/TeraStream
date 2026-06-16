@@ -179,9 +179,27 @@ const ViralVideos = () => {
   };
 
   // Flag report handler
-  const handleReport = (e, videoId) => {
+  const handleReport = async (e, videoId) => {
     e.stopPropagation();
-    alert('Thank you! This video has been reported to administrators for review.');
+    const reason = window.prompt("Why are you reporting this video? (e.g. Spam, Copyright, Explicit)");
+    if (reason === null) return; // cancelled
+
+    try {
+      const res = await api.post('/video/report', {
+        videoId,
+        reason: reason.trim() || "No reason specified"
+      });
+      if (res.data.status === 'success') {
+        alert('Thank you! This video has been reported and instantly hidden from public view.');
+        setVideos(prev => {
+          const updated = prev.filter(v => v.id !== videoId);
+          sessionStorage.setItem('teraviral_videos', JSON.stringify(updated));
+          return updated;
+        });
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || err.message || 'Failed to submit report.');
+    }
   };
 
   const toggleMenu = (e, videoId) => {
