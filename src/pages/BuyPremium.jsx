@@ -104,6 +104,41 @@ const BuyPremium = () => {
   // Countdown timer state
   const [timeLeft, setTimeLeft] = useState({ hours: 12, minutes: 22, seconds: 24 });
 
+  const getDaysRemaining = () => {
+    if (!user || !user.premiumPlan) return null;
+    if (!user.premiumPlan.expiresAt) return 'Lifetime';
+    
+    const expiryDate = new Date(
+      user.premiumPlan.expiresAt._seconds 
+        ? user.premiumPlan.expiresAt._seconds * 1000 
+        : user.premiumPlan.expiresAt
+    );
+    
+    if (isNaN(expiryDate.getTime())) return 'Lifetime';
+    if (expiryDate.getFullYear() > 2100) return 'Lifetime';
+    
+    const currentDate = new Date();
+    const diffTime = expiryDate.getTime() - currentDate.getTime();
+    if (diffTime <= 0) return 'Expired';
+    
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return `${diffDays} ${diffDays === 1 ? 'Day' : 'Days'} Remaining`;
+  };
+
+  const getExpiryDateStr = () => {
+    if (!user || !user.premiumPlan) return '';
+    if (!user.premiumPlan.expiresAt) return 'Never (Lifetime)';
+    
+    const expiryDate = new Date(
+      user.premiumPlan.expiresAt._seconds 
+        ? user.premiumPlan.expiresAt._seconds * 1000 
+        : user.premiumPlan.expiresAt
+    );
+    if (isNaN(expiryDate.getTime()) || expiryDate.getFullYear() > 2100) return 'Never (Lifetime)';
+    
+    return expiryDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  };
+
   useEffect(() => {
     // Preload Razorpay checkout script immediately on page mount
     loadRazorpayScript().catch((err) => {
@@ -314,6 +349,27 @@ const BuyPremium = () => {
           <Sparkles className="w-3.5 h-3.5 fill-[#fbbf24]" />
           <span>2,000+ Premium Members</span>
         </div>
+
+        {/* Active Subscription Status Banner */}
+        {user && user.role === 'premium' && user.premiumPlan && (
+          <div className="w-full max-w-xl bg-gradient-to-r from-[#1a150b] to-[#111317] border border-[#fbbf24]/30 rounded-3xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl text-left animate-in fade-in slide-in-from-top-4 duration-300">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 bg-[#fbbf24]/10 rounded-xl flex items-center justify-center border border-[#fbbf24]/20 shrink-0">
+                <Crown className="text-[#fbbf24] fill-[#fbbf24] w-5.5 h-5.5" />
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="text-[9px] text-[#fbbf24] font-black uppercase tracking-wider">Your Active Plan</span>
+                <h4 className="text-sm font-black text-white mt-0.5 truncate">{user.premiumPlan.planName || 'Premium Plan'}</h4>
+                <p className="text-[11px] text-zinc-400 font-semibold mt-0.5">
+                  Expires: <span className="text-white">{getExpiryDateStr()}</span>
+                </p>
+              </div>
+            </div>
+            <div className="bg-[#fbbf24]/10 border border-[#fbbf24]/30 text-[#fbbf24] px-4 py-2 rounded-xl text-xs font-black select-none tracking-wide text-center shrink-0">
+              {getDaysRemaining()}
+            </div>
+          </div>
+        )}
 
         {/* Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-5xl mt-2 items-stretch">
