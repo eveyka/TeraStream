@@ -481,13 +481,34 @@ const Home = () => {
 
   const handleDownloadHistoryVideo = async (e, video) => {
     e.stopPropagation();
+    // Open a blank tab immediately to satisfy browser user gesture rules and avoid popup blocking
+    const newTab = window.open('about:blank', '_blank');
+    if (newTab) {
+      newTab.document.write(`
+        <div style="background:#0d0f12; color:#f8fafc; font-family:sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; margin:0; text-align:center; padding:20px;">
+          <h2 style="font-weight:900; font-size:20px; color:#2563eb;">TeraStream Downloader</h2>
+          <p style="color:#94a3b8; font-size:14px; margin-top:8px;">Resolving your direct high-speed download link... Please wait.</p>
+          <div style="width:36px; height:36px; border:4px solid rgba(255,255,255,0.08); border-top-color:#2563eb; border-radius:50%; margin-top:20px; animation:spin 1s linear infinite;"></div>
+          <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+        </div>
+      `);
+      newTab.document.title = "TeraStream - Downloading...";
+    }
+
     try {
       const res = await api.post('/video/download', { videoId: video.id });
       if (res.data.status === 'success' && res.data.dlink) {
-        window.open(res.data.dlink, '_blank');
+        if (newTab) {
+          newTab.location.href = res.data.dlink;
+        } else {
+          window.location.href = res.data.dlink;
+        }
+      } else {
+        if (newTab) newTab.close();
       }
     } catch (err) {
       console.error('Download failed:', err.message);
+      if (newTab) newTab.close();
     }
   };
 
@@ -495,6 +516,21 @@ const Home = () => {
   const handleDownloadActive = async () => {
     if (!video || downloadingActive) return;
     setDownloadingActive(true);
+
+    // Open a blank tab immediately to satisfy browser user gesture rules and avoid popup blocking
+    const newTab = window.open('about:blank', '_blank');
+    if (newTab) {
+      newTab.document.write(`
+        <div style="background:#0d0f12; color:#f8fafc; font-family:sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; margin:0; text-align:center; padding:20px;">
+          <h2 style="font-weight:900; font-size:20px; color:#2563eb;">TeraStream Downloader</h2>
+          <p style="color:#94a3b8; font-size:14px; margin-top:8px;">Resolving your direct high-speed download link... Please wait.</p>
+          <div style="width:36px; height:36px; border:4px solid rgba(255,255,255,0.08); border-top-color:#2563eb; border-radius:50%; margin-top:20px; animation:spin 1s linear infinite;"></div>
+          <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+        </div>
+      `);
+      newTab.document.title = "TeraStream - Downloading...";
+    }
+
     try {
       const res = await api.post('/video/download', {
         videoId: video.id,
@@ -506,11 +542,17 @@ const Home = () => {
         thumbnail: video.thumbnail
       });
       if (res.data.status === 'success' && res.data.dlink) {
-        window.open(res.data.dlink, '_blank');
+        if (newTab) {
+          newTab.location.href = res.data.dlink;
+        } else {
+          window.location.href = res.data.dlink;
+        }
       } else {
+        if (newTab) newTab.close();
         alert('Download link not available. Please try again.');
       }
     } catch (err) {
+      if (newTab) newTab.close();
       alert(err.response?.data?.message || 'Failed to start download.');
     } finally {
       setDownloadingActive(false);
