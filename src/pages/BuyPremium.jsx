@@ -376,14 +376,6 @@ const BuyPremium = () => {
                   {plan.btnText ? (plan.btnText.includes('₹') ? plan.btnText : `${plan.btnText} (₹${plan.price})`) : `Pay with UPI (₹${plan.price})`}
                 </button>
 
-                {plan.hasSecondaryBtn && (
-                  <button
-                    onClick={() => handleOpenCheckout(plan.id, true)}
-                    className={`w-full py-3 rounded-2xl font-black text-xs uppercase tracking-wider transition-all duration-200 cursor-pointer shadow-md ${plan.secBtnColor}`}
-                  >
-                    {plan.secBtnText}
-                  </button>
-                )}
               </div>
             </div>
           ))}
