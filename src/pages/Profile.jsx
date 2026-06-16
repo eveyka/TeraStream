@@ -1,18 +1,27 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import GlassCard from '../components/GlassCard';
 import CoinsRewardWidget from '../components/CoinsRewardWidget';
 import api from '../services/api';
-import { User, Calendar, ShieldCheck, Play, Download, Save, CheckCircle, Crown, Coins } from 'lucide-react';
+import { User, Calendar, ShieldCheck, Play, Download, Save, CheckCircle, Crown, Coins, LogOut } from 'lucide-react';
 
 const Profile = () => {
-  const { user, updateProfileState, isGuest } = useAuth();
+  const { user, updateProfileState, isGuest, logout, isAdmin } = useAuth();
+  const navigate = useNavigate();
   
   const [username, setUsername] = useState(user?.username || '');
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || '');
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
+
+  const handleLogout = async () => {
+    if (window.confirm('Are you sure you want to log out?')) {
+      await logout();
+      navigate('/');
+    }
+  };
 
   const handleUpdate = async (e) => {
     e.preventDefault();
@@ -160,11 +169,31 @@ const Profile = () => {
           <GlassCard className="flex flex-col gap-3 border border-white/5 text-sm" hover={false}>
             <div className="flex items-center gap-3 text-brand-muted">
               <Calendar className="w-4.5 h-4.5" />
-              <div className="flex flex-col">
+              <div className="flex flex-col text-left">
                 <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider">Member Since</span>
                 <span className="text-white font-semibold mt-0.5">{getJoinedDate()}</span>
               </div>
             </div>
+          </GlassCard>
+
+          {/* Action Center */}
+          <GlassCard className="flex flex-col gap-3 border border-white/5 text-sm" hover={false}>
+            {isAdmin && (
+              <button
+                onClick={() => navigate('/admin')}
+                className="w-full flex items-center justify-center gap-2 bg-[#2563eb] hover:bg-[#1d4ed8] text-white py-2.5 px-4 rounded-xl text-xs font-black transition-colors cursor-pointer select-none"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>ADMIN PANEL</span>
+              </button>
+            )}
+            <button
+              onClick={handleLogout}
+              className="w-full flex items-center justify-center gap-2 bg-[#ef4444]/15 hover:bg-[#ef4444]/25 border border-[#ef4444]/25 text-[#ef4444] py-2.5 px-4 rounded-xl text-xs font-black transition-colors cursor-pointer select-none"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>LOGOUT ACCOUNT</span>
+            </button>
           </GlassCard>
         </div>
 

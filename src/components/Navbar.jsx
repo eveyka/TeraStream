@@ -30,22 +30,21 @@ const Navbar = () => {
     { label: 'Support', path: '/support', icon: HelpCircle },
   ];
 
+  const navLinksMobile = [
+    { label: 'Home', path: isLoggedIn ? '/home' : '/landing', icon: Home },
+    { label: 'Viral', path: '/viral-videos', icon: Tv },
+    { label: 'Premium', path: '/buy-premium', icon: Crown, isPremium: true },
+    { label: 'Saved', path: '/favorites', icon: Bookmark },
+    { label: 'Profile', path: isLoggedIn ? '/profile' : '/login', icon: User },
+  ];
+
   return (
     <header className="sticky top-0 z-50 w-full flex flex-col">
       {/* Main Header Row */}
       <nav className="w-full bg-brand-bg py-3 px-4 md:px-12 flex items-center justify-between transition-all duration-300 shadow-md border-b border-brand-border relative">
         
-        {/* Left Side: Hamburger & Logo */}
+        {/* Left Side: Logo */}
         <div className="flex items-center gap-2">
-          {/* Hamburger button (Opens mobile menu drawer) */}
-          <button 
-            onClick={() => setIsOpen(!isOpen)} 
-            className="lg:hidden p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-brand-muted hover:text-white transition-colors cursor-pointer mr-1"
-            aria-label="Toggle menu"
-          >
-            {isOpen ? <X className="w-4.5 h-4.5" /> : <Menu className="w-4.5 h-4.5" />}
-          </button>
-
           {/* Logo Section */}
           <Link to={isLoggedIn ? '/home' : '/landing'} className="flex items-center gap-2.5 font-black text-xl text-brand-text hover:opacity-95 transition-opacity">
             <div className="bg-gradient-to-tr from-[#2563eb] via-[#3b82f6] to-[#60a5fa] w-8 h-8 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20 border border-white/10">
@@ -167,89 +166,33 @@ const Navbar = () => {
         </div>
       </nav>
 
-      {/* Mobile Drawer menu (Opens on toggle click) */}
-      {isOpen && (
-        <div className="absolute top-[60px] left-0 w-full bg-brand-bg/95 backdrop-blur-md border-b border-brand-border py-4 px-6 flex flex-col gap-4 lg:hidden z-40 transition-all duration-300">
-          <div className="flex flex-col gap-2">
-            {navLinks.map((link) => {
-              const Icon = link.icon;
-              const isActive = location.pathname === link.path;
-              return (
-                <Link 
-                  key={link.path} 
-                  to={link.path} 
-                  onClick={() => setIsOpen(false)}
-                  className={`flex items-center gap-3 text-sm font-semibold py-2.5 px-4 rounded-xl transition-all duration-200 ${
-                    isActive 
-                      ? 'bg-brand-border border border-brand-border text-brand-text font-bold' 
-                      : link.isPremium 
-                        ? 'text-[#fbbf24] hover:bg-brand-border'
-                        : 'text-brand-muted hover:text-brand-text hover:bg-brand-border'
-                  }`}
-                >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-white' : link.isPremium ? 'text-[#fbbf24]' : 'text-[#94a3b8]'}`} />
-                  <span>{link.label}</span>
-                </Link>
-              );
-            })}
-            
-            {isLoggedIn && (
-              <>
-                <hr className="border-white/5 my-1" />
-                <Link 
-                  to="/profile" 
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-3 text-sm font-semibold text-[#94a3b8] hover:text-white py-2.5 px-4 rounded-xl hover:bg-white/5 transition-all duration-200"
-                >
-                  <User className="w-4 h-4" />
-                  <span>My Profile</span>
-                </Link>
-                <Link 
-                  to="/settings" 
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-3 text-sm font-semibold text-[#94a3b8] hover:text-white py-2.5 px-4 rounded-xl hover:bg-white/5 transition-all duration-200"
-                >
-                  <Settings className="w-4 h-4" />
-                  <span>Settings</span>
-                </Link>
-              </>
-            )}
-          </div>
-
-          <hr className="border-white/5" />
-
-          {isLoggedIn ? (
-            <div className="flex items-center justify-between gap-4 py-1.5">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-[#2563eb]/20 border border-[#2563eb]/30 flex items-center justify-center font-extrabold text-xs text-[#3b82f6]">
-                  {user.username ? user.username.charAt(0).toUpperCase() : 'G'}
-                </div>
-                <div className="flex flex-col text-left">
-                  <span className="text-xs font-bold text-brand-text leading-tight">{user.username}</span>
-                  <span className="text-[10px] text-brand-muted leading-none mt-1 uppercase">
-                    {isAdmin ? 'ADMIN' : user.role === 'premium' ? 'PREMIUM' : 'FREE'} PLAN
-                  </span>
-                </div>
-              </div>
-              <button 
-                onClick={handleLogout} 
-                className="py-1.5 px-3 rounded-lg bg-brand-error/15 border border-brand-error/20 text-brand-error font-bold text-xs cursor-pointer active:scale-95 transition-transform"
-              >
-                Logout
-              </button>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <Link to="/login" onClick={() => setIsOpen(false)} className="btn-secondary w-full py-2 text-center text-xs font-bold">
-                Login
-              </Link>
-              <Link to="/register" onClick={() => setIsOpen(false)} className="btn-primary w-full py-2 text-center text-xs font-bold">
-                Sign Up
-              </Link>
-            </div>
-          )}
-        </div>
-      )}
+      {/* Mobile Bottom Navigation Bar */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0d0f12]/95 backdrop-blur-md border-t border-white/5 py-2 px-2 flex justify-around items-center shadow-2xl safe-bottom">
+        {navLinksMobile.map((link) => {
+          const Icon = link.icon;
+          const isActive = location.pathname === link.path;
+          return (
+            <Link
+              key={link.path}
+              to={link.path}
+              className={`flex flex-col items-center gap-1 py-1 px-3 rounded-xl transition-all duration-200 cursor-pointer ${
+                isActive 
+                  ? link.isPremium 
+                    ? 'text-[#fbbf24]' 
+                    : 'text-[#2563eb]' 
+                  : link.isPremium 
+                    ? 'text-[#d97706]/70' 
+                    : 'text-[#94a3b8] hover:text-white'
+              }`}
+            >
+              <Icon className={`w-5 h-5 ${isActive ? 'scale-110' : 'opacity-80'}`} />
+              <span className={`text-[9px] font-black tracking-wider uppercase ${isActive ? 'font-black' : 'font-semibold'}`}>
+                {link.label}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
       {/* Coins Claim Rewards Modal */}
       {showCoinsModal && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 animate-in fade-in duration-200">
