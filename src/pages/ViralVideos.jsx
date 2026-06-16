@@ -305,12 +305,46 @@ const ViralVideos = () => {
     }
 
     // Sort by active tab
-    if (activeTab === 'Trending' || activeTab === 'Popular') {
+    if (activeTab === 'Trending') {
+      // Filter videos parsed within the last 7 days
+      const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      let trendingList = list.filter(video => {
+        const parsedTime = video.parsedAt?._seconds 
+          ? video.parsedAt._seconds * 1000 
+          : video.parsedAt?.seconds 
+            ? video.parsedAt.seconds * 1000 
+            : new Date(video.parsedAt).getTime();
+        return parsedTime >= sevenDaysAgo;
+      });
+
+      // Fallback: If less than 4 trending videos in last 7 days, extend to 30 days
+      if (trendingList.length < 4) {
+        const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+        trendingList = list.filter(video => {
+          const parsedTime = video.parsedAt?._seconds 
+            ? video.parsedAt._seconds * 1000 
+            : video.parsedAt?.seconds 
+              ? video.parsedAt.seconds * 1000 
+              : new Date(video.parsedAt).getTime();
+          return parsedTime >= thirtyDaysAgo;
+        });
+      }
+
+      return trendingList.sort((a, b) => (b.viewsCount || 0) - (a.viewsCount || 0));
+    } else if (activeTab === 'Popular') {
       return list.sort((a, b) => (b.viewsCount || 0) - (a.viewsCount || 0));
     } else if (activeTab === 'Recent') {
       return list.sort((a, b) => {
-        const dateA = a.parsedAt?._seconds ? a.parsedAt._seconds * 1000 : new Date(a.parsedAt).getTime();
-        const dateB = a.parsedAt?._seconds ? a.parsedAt._seconds * 1000 : new Date(a.parsedAt).getTime();
+        const dateA = a.parsedAt?._seconds 
+          ? a.parsedAt._seconds * 1000 
+          : a.parsedAt?.seconds 
+            ? a.parsedAt.seconds * 1000 
+            : new Date(a.parsedAt).getTime();
+        const dateB = b.parsedAt?._seconds 
+          ? b.parsedAt._seconds * 1000 
+          : b.parsedAt?.seconds 
+            ? b.parsedAt.seconds * 1000 
+            : new Date(b.parsedAt).getTime();
         return dateB - dateA;
       });
     } else if (activeTab === 'For You') {
