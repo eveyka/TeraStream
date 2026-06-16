@@ -373,7 +373,9 @@ const BuyPremium = () => {
                   onClick={() => handleOpenCheckout(plan.id)}
                   className={`w-full py-3 rounded-2xl font-black text-xs uppercase tracking-wider transition-all duration-200 cursor-pointer shadow-md ${plan.btnColor}`}
                 >
-                  {plan.btnText ? (plan.btnText.includes('₹') ? plan.btnText : `${plan.btnText} (₹${plan.price})`) : `Pay with UPI (₹${plan.price})`}
+                  {user && user.role === 'premium' 
+                    ? `Extend Premium (₹${plan.price})`
+                    : (plan.btnText ? (plan.btnText.includes('₹') ? plan.btnText : `${plan.btnText} (₹${plan.price})`) : `Pay with UPI (₹${plan.price})`)}
                 </button>
 
               </div>
@@ -426,7 +428,7 @@ const BuyPremium = () => {
               className="w-full py-3.5 bg-emerald-500 hover:bg-emerald-600 active:scale-98 text-black font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all duration-150 cursor-pointer shadow-lg shadow-emerald-500/10 flex items-center justify-center gap-2"
             >
               <Zap className="w-3.5 h-3.5 fill-black" />
-              <span>Pay with UPI</span>
+              <span>{user && user.role === 'premium' ? 'Extend Premium' : 'Pay with UPI'}</span>
             </button>
           </div>
 
