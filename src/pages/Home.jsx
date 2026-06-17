@@ -1606,18 +1606,23 @@ const Home = () => {
       )}
 
       {coinAlert && (
-        <div className="fixed bottom-6 right-6 z-50 animate-in slide-in-from-bottom duration-300">
-          <div className="bg-[#1a150b] border border-[#fbbf24]/30 text-white rounded-2xl px-5 py-4 flex items-center gap-3.5 shadow-2xl shadow-yellow-500/10">
-            <div className="w-10 h-10 rounded-full bg-[#fbbf24]/10 border border-[#fbbf24]/30 flex items-center justify-center text-[#fbbf24] animate-bounce">
-              <Coins className="w-5.5 h-5.5 fill-[#fbbf24]" />
-            </div>
-            <div className="flex flex-col text-left">
-              <span className="text-xs font-black text-[#fbbf24] tracking-wide uppercase">Coin Earned!</span>
-              <span className="text-xs font-semibold mt-0.5">You earned 1 Coin for watching a new video.</span>
+        <div className="fixed bottom-6 left-4 right-4 sm:left-auto sm:right-6 sm:w-[360px] z-50 animate-in slide-in-from-bottom duration-300">
+          <div className="bg-[#1a150b]/90 backdrop-blur-md border border-[#fbbf24]/30 text-white rounded-2xl p-4 flex items-center justify-between gap-3 shadow-2xl shadow-yellow-500/15">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-full bg-[#fbbf24]/10 border border-[#fbbf24]/30 flex items-center justify-center text-[#fbbf24] shrink-0 animate-bounce">
+                <Coins className="w-5.5 h-5.5 fill-[#fbbf24]" />
+              </div>
+              <div className="flex flex-col text-left min-w-0">
+                <span className="text-[11px] font-black text-[#fbbf24] tracking-wider uppercase">Coin Earned!</span>
+                <span className="text-[11px] text-zinc-300 font-semibold mt-0.5 leading-snug break-words">
+                  You earned 1 Coin for watching a new video.
+                </span>
+              </div>
             </div>
             <button 
               onClick={() => setCoinAlert(false)}
-              className="p-1 rounded-lg hover:bg-white/5 text-zinc-500 hover:text-white transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg hover:bg-white/5 text-zinc-500 hover:text-white transition-colors cursor-pointer shrink-0"
+              aria-label="Close alert"
             >
               <X className="w-4 h-4" />
             </button>
