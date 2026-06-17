@@ -905,7 +905,14 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
             if (autoPlay && !isBlocked) {
               videoRef.current.play()
                 .then(() => setIsPlaying(true))
-                .catch(e => console.warn("[VideoPlayer] Autoplay prevented on canplay:", e.message));
+                .catch(e => {
+                  console.warn("[VideoPlayer] Autoplay prevented on canplay, attempting muted fallback:", e.message);
+                  videoRef.current.muted = true;
+                  setIsMuted(true);
+                  videoRef.current.play()
+                    .then(() => setIsPlaying(true))
+                    .catch(err => console.error("[VideoPlayer] Muted autoplay also prevented on canplay:", err.message));
+                });
             }
           }}
           onWaiting={() => setVideoLoading(true)}
