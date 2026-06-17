@@ -22,9 +22,9 @@ const ViralVideos = () => {
       return [];
     }
   });
-  const [lastKey, setLastKey] = useState(null);
-  const [hasMore, setHasMore] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageCursors, setPageCursors] = useState({ 1: null });
+  const [nextCursor, setNextCursor] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(() => {
     try {
@@ -57,60 +57,90 @@ const ViralVideos = () => {
   const [isAdultAccepted, setIsAdultAccepted] = useState(() => localStorage.getItem('is_adult_accepted') === 'true');
   const [showTermsModal, setShowTermsModal] = useState(false);
 
-  const loadMoreVideos = async () => {
-    if (loadingMore || !lastKey) return;
-    setLoadingMore(true);
+  const fetchPage = async (pageNum) => {
+    if (loading) return;
+    setLoading(true);
     setError(null);
+
+    const limit = window.innerWidth >= 1024 ? 60 : 30;
+    const orderParam = activeTab === 'Recent' ? 'parsedAt' : 'viewsCount';
+    const cursor = pageCursors[pageNum] || null;
+
     try {
-      const currentLimit = window.innerWidth >= 1024 ? 60 : 30;
-      const orderParam = activeTab === 'Recent' ? 'parsedAt' : 'viewsCount';
-      const res = await api.get(`/video/search?order=${orderParam}&limit=${currentLimit}&lastKey=${lastKey}`);
-      
+      const res = await api.get(`/video/search?order=${orderParam}&limit=${limit}&lastKey=${cursor || ''}`);
       if (res.data.status === 'success') {
         const newData = res.data.data || [];
-        const nextCursor = res.data.lastKey;
+        setVideos(newData);
         
-        setVideos(prev => {
-          const updated = [...prev, ...newData];
-          const unique = [];
-          const seen = new Set();
-          updated.forEach(item => {
-            if (!seen.has(item.id)) {
-              seen.add(item.id);
-              unique.push(item);
-            }
-          });
-          return unique;
-        });
+        const nextCursorVal = res.data.lastKey;
+        setNextCursor(nextCursorVal);
 
-        setLastKey(nextCursor);
-        setHasMore(!!nextCursor && newData.length >= currentLimit);
+        const updatedCursors = { ...pageCursors };
+        if (nextCursorVal) {
+          updatedCursors[pageNum + 1] = nextCursorVal;
+        }
+        setPageCursors(updatedCursors);
+        setCurrentPage(pageNum);
+        
+        try {
+          sessionStorage.setItem(`teraviral_videos_${activeTab}`, JSON.stringify(newData));
+          sessionStorage.setItem(`teraviral_page_${activeTab}`, String(pageNum));
+          sessionStorage.setItem(`teraviral_cursors_${activeTab}`, JSON.stringify(updatedCursors));
+        } catch (_) {}
       }
     } catch (err) {
-      console.error('Failed to load more videos:', err.message);
+      console.error(`Failed to fetch page ${pageNum}:`, err.message);
+      setError('Failed to load videos. Please try again.');
     } finally {
-      setLoadingMore(false);
+      setLoading(false);
+    }
+  };
+
+  const handlePageChange = (pageNum) => {
+    if (pageNum === currentPage || pageNum < 1) return;
+    fetchPage(pageNum);
+    const element = document.getElementById('viral-video-grid-start');
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      window.scrollTo({ top: 300, behavior: 'smooth' });
     }
   };
 
   const handleRefresh = () => {
-    try { sessionStorage.removeItem(`teraviral_videos_${activeTab}`); } catch (_) {}
-    setLastKey(null);
-    setHasMore(false);
+    try {
+      sessionStorage.removeItem(`teraviral_videos_${activeTab}`);
+      sessionStorage.removeItem(`teraviral_page_${activeTab}`);
+      sessionStorage.removeItem(`teraviral_cursors_${activeTab}`);
+    } catch (_) {}
     
-    const getLimit = window.innerWidth >= 1024 ? 60 : 30;
-    const orderParam = activeTab === 'Recent' ? 'parsedAt' : 'viewsCount';
-    
+    setVideos([]);
+    setCurrentPage(1);
+    setPageCursors({ 1: null });
+    setNextCursor(null);
     setLoading(true);
     setError(null);
-    api.get(`/video/search?order=${orderParam}&limit=${getLimit}`)
+    
+    const limit = window.innerWidth >= 1024 ? 60 : 30;
+    const orderParam = activeTab === 'Recent' ? 'parsedAt' : 'viewsCount';
+    
+    api.get(`/video/search?order=${orderParam}&limit=${limit}`)
       .then(res => {
         if (res.data.status === 'success') {
           const newData = res.data.data || [];
           setVideos(newData);
-          setLastKey(res.data.lastKey);
-          setHasMore(!!res.data.lastKey && newData.length >= getLimit);
+          const nextCursorVal = res.data.lastKey;
+          setNextCursor(nextCursorVal);
+          
+          const newCursors = { 1: null };
+          if (nextCursorVal) {
+            newCursors[2] = nextCursorVal;
+          }
+          setPageCursors(newCursors);
+          
           sessionStorage.setItem(`teraviral_videos_${activeTab}`, JSON.stringify(newData));
+          sessionStorage.setItem(`teraviral_page_${activeTab}`, '1');
+          sessionStorage.setItem(`teraviral_cursors_${activeTab}`, JSON.stringify(newCursors));
         }
       })
       .catch(err => {
@@ -136,8 +166,12 @@ const ViralVideos = () => {
 
   useEffect(() => {
     let hasCache = false;
+    let cachedPage = 1;
+    let cachedCursors = { 1: null };
     try {
       const cached = sessionStorage.getItem(`teraviral_videos_${activeTab}`);
+      const pageStr = sessionStorage.getItem(`teraviral_page_${activeTab}`);
+      const cursorsStr = sessionStorage.getItem(`teraviral_cursors_${activeTab}`);
       if (cached) {
         setVideos(JSON.parse(cached));
         setLoading(false);
@@ -146,13 +180,26 @@ const ViralVideos = () => {
         setVideos([]);
         setLoading(true);
       }
+      if (pageStr) {
+        cachedPage = parseInt(pageStr, 10);
+        setCurrentPage(cachedPage);
+      } else {
+        setCurrentPage(1);
+      }
+      if (cursorsStr) {
+        cachedCursors = JSON.parse(cursorsStr);
+        setPageCursors(cachedCursors);
+      } else {
+        setPageCursors({ 1: null });
+      }
     } catch (_) {
       setVideos([]);
+      setCurrentPage(1);
+      setPageCursors({ 1: null });
       setLoading(true);
     }
 
-    setLastKey(null);
-    setHasMore(false);
+    setNextCursor(cachedCursors[cachedPage + 1] || null);
 
     const getLimit = window.innerWidth >= 1024 ? 60 : 30;
     const orderParam = activeTab === 'Recent' ? 'parsedAt' : 'viewsCount';
@@ -163,16 +210,26 @@ const ViralVideos = () => {
         setLoading(true);
       }
       try {
-        const res = await api.get(`/video/search?order=${orderParam}&limit=${getLimit}`);
+        const cursor = cachedCursors[cachedPage] || null;
+        const res = await api.get(`/video/search?order=${orderParam}&limit=${getLimit}&lastKey=${cursor || ''}`);
         if (res.data.status === 'success') {
           const newData = res.data.data || [];
           setVideos(newData);
-          setLastKey(res.data.lastKey);
-          setHasMore(!!res.data.lastKey && newData.length >= getLimit);
+          const nextCursorVal = res.data.lastKey;
+          setNextCursor(nextCursorVal);
+          
+          const updatedCursors = { ...cachedCursors };
+          if (nextCursorVal) {
+            updatedCursors[cachedPage + 1] = nextCursorVal;
+          }
+          setPageCursors(updatedCursors);
+
           sessionStorage.setItem(`teraviral_videos_${activeTab}`, JSON.stringify(newData));
+          sessionStorage.setItem(`teraviral_page_${activeTab}`, String(cachedPage));
+          sessionStorage.setItem(`teraviral_cursors_${activeTab}`, JSON.stringify(updatedCursors));
         }
       } catch (err) {
-        console.error('Failed to load first page:', err.message);
+        console.error('Failed to load page:', err.message);
         if (!hasCache) {
           setError('Failed to load viral videos. Please try again.');
         }
@@ -628,7 +685,7 @@ const ViralVideos = () => {
       </div>
 
       {/* Section Title */}
-      <div className="relative z-10 flex items-center gap-2 border-l-3 border-[#f97316] pl-2.5 mt-2">
+      <div id="viral-video-grid-start" className="relative z-10 flex items-center gap-2 border-l-3 border-[#f97316] pl-2.5 mt-2">
         <h2 className="text-base font-black text-white uppercase tracking-wider">
           {getSectionHeading()}
         </h2>
@@ -834,26 +891,44 @@ const ViralVideos = () => {
           </div>
         )}
 
-        {/* Load More Button */}
-        {hasMore && (
-          <div className="flex justify-center mt-10">
-            <button
-              onClick={loadMoreVideos}
-              disabled={loadingMore}
-              className="px-8 py-3.5 bg-white/5 border border-white/10 hover:border-[#2563eb]/30 hover:bg-[#2563eb]/10 text-white rounded-full text-xs font-black uppercase tracking-wider flex items-center gap-2.5 transition-all duration-300 disabled:opacity-50 cursor-pointer shadow-lg shadow-black/20"
-            >
-              {loadingMore ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin text-[#2563eb]" />
-                  <span>Loading More Streams...</span>
-                </>
-              ) : (
-                <>
-                  <Tv className="w-4 h-4 text-[#2563eb]" />
-                  <span>Load More Videos</span>
-                </>
-              )}
-            </button>
+        {/* Pagination Controls */}
+        {!loading && currentProcessedVideos.length > 0 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-10 border-t border-white/5 pt-6 relative z-10">
+            {/* Page indicator info */}
+            <span className="text-xs text-[#94a3b8] font-bold">
+              Showing page <span className="text-white font-extrabold">{currentPage}</span>
+              {nextCursor ? ' (More content available)' : ' (End of list)'}
+            </span>
+
+            {/* Pagination buttons */}
+            <div className="flex items-center gap-2">
+              {/* Prev Button */}
+              <button
+                type="button"
+                onClick={() => handlePageChange(currentPage - 1)}
+                disabled={currentPage === 1 || loading}
+                className="px-4 py-2 bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none text-white border border-white/5 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all duration-200 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Prev</span>
+              </button>
+
+              {/* Page Number indicator badge */}
+              <div className="px-4 py-2 bg-[#2563eb]/10 border border-[#2563eb]/20 text-[#2563eb] rounded-xl text-xs font-black">
+                Page {currentPage}
+              </div>
+
+              {/* Next Button */}
+              <button
+                type="button"
+                onClick={() => handlePageChange(currentPage + 1)}
+                disabled={!nextCursor || loading}
+                className="px-4 py-2 bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none text-white border border-white/5 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all duration-200 cursor-pointer"
+              >
+                <span>Next</span>
+                <ArrowLeft className="w-3.5 h-3.5 transform rotate-180" />
+              </button>
+            </div>
           </div>
         )}
       </div>

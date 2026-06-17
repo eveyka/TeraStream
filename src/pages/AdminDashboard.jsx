@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import GlassCard from '../components/GlassCard';
 import api from '../services/api';
 import { 
@@ -9,6 +9,7 @@ import {
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -24,6 +25,12 @@ const AdminDashboard = () => {
   const [imagePreview, setImagePreview] = useState('');
   const [broadcastLoading, setBroadcastLoading] = useState(false);
   const [broadcastSuccess, setBroadcastSuccess] = useState(false);
+
+  // Announcements Management States
+  const [adminPosts, setAdminPosts] = useState([]);
+  const [loadingAdminPosts, setLoadingAdminPosts] = useState(false);
+  const [editingPostId, setEditingPostId] = useState(null);
+  const [broadcastMsg, setBroadcastMsg] = useState(null);
 
   const POST_SUGGESTIONS = [
     {
@@ -53,6 +60,48 @@ const AdminDashboard = () => {
       type: "news",
       message: "We have successfully migrated our platform to a faster, more secure domain structure. Access all your history, bookmarks, and premium packages on our new home: terastream.xyz. Please update your bookmark folders!",
       imageUrl: "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?q=80&w=400&auto=format&fit=crop"
+    },
+    {
+      label: "💰 Price Drop",
+      title: "Premium Memberships Price Cut! 💎",
+      type: "news",
+      message: "Great news! We have dropped our Premium membership rates. You can now get buffer-free 1080P streaming, unlimited multi-threaded high-speed downloads, and zero ads starting at only ₹29/week or ₹99/month! Upgrade today to experience the ultimate streaming experience.",
+      imageUrl: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=400&auto=format&fit=crop"
+    },
+    {
+      label: "🚀 Faster Servers",
+      title: "New High-Speed Streaming Servers Deployed! ⚡",
+      type: "news",
+      message: "We have integrated brand new, high-performance edge streaming servers! This upgrade delivers up to 300% faster HLS H.264 stream loading times and virtually eliminates mid-video buffering/stalls. Try it out now by playing any Terabox link above!",
+      imageUrl: "https://images.unsplash.com/photo-1600132806370-bf17e65e942f?q=80&w=400&auto=format&fit=crop"
+    },
+    {
+      label: "🏷️ Premium Pricing",
+      title: "New Premium Plans Launched! 🚀",
+      type: "news",
+      message: "We are excited to announce our brand new, flexible Premium pricing! Get unlimited high-speed downloads, ad-free streaming, and priority support. Choose from our Daily plan at ₹9, Weekly plan at ₹29, or Monthly plan at ₹79. Upgrade now to enjoy uninterrupted entertainment!",
+      imageUrl: "https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?q=80&w=400&auto=format&fit=crop"
+    },
+    {
+      label: "⚡ Speed Server Upgrade",
+      title: "Speed Server Upgrade: 10Gbps Network Online! ⚡",
+      type: "news",
+      message: "Our tech team has deployed new 10Gbps bandwidth streaming servers in Mumbai and Singapore regions. This means instant video start times, zero lag, and ultra-smooth scrubbing/seeking even on slow internet connections. Paste your Terabox links and experience the speed boost today!",
+      imageUrl: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?q=80&w=400&auto=format&fit=crop"
+    },
+    {
+      label: "🤖 Telegram Bot",
+      title: "Official Telegram Resolving Bot Online! 🤖",
+      type: "info",
+      message: "Great news! You can now resolve and play your TeraBox links directly through our new official Telegram bot. Search for @TeraStreamPlayerBot on Telegram, send any link, and get instant streaming & download URLs on your phone!",
+      imageUrl: "https://images.unsplash.com/photo-1614680376593-902f74fa0d41?q=80&w=400&auto=format&fit=crop"
+    },
+    {
+      label: "🎉 Referral Reward",
+      title: "Invite Friends & Get Free Premium Days! 🎉",
+      type: "info",
+      message: "Spread the word and earn rewards! Share your unique referral link (available in your Profile dashboard) with your friends. For every friend who registers and streams a video, both of you will receive 3 days of ad-free Premium access instantly!",
+      imageUrl: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?q=80&w=400&auto=format&fit=crop"
     }
   ];
 
@@ -188,12 +237,33 @@ const AdminDashboard = () => {
     fetchCookies();
     fetchPlans();
     fetchReports();
+    fetchAdminPosts();
   }, []);
+
+  useEffect(() => {
+    if (location.state && location.state.editPost) {
+      handleStartEditPost(location.state.editPost);
+      // Clear location state to prevent re-triggering
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location.state, navigate]);
+
+  const fetchAdminPosts = async () => {
+    setLoadingAdminPosts(true);
+    try {
+      const res = await api.get('/admin/notifications');
+      if (res.data.status === 'success') {
+        setAdminPosts(res.data.data || []);
+      }
+    } catch (_) {}
+    setLoadingAdminPosts(false);
+  };
 
   const handleBroadcast = async (e) => {
     e.preventDefault();
     setBroadcastLoading(true);
     setBroadcastSuccess(false);
+    setBroadcastMsg(null);
 
     const formData = new FormData();
     formData.append('title', title);
@@ -206,27 +276,83 @@ const AdminDashboard = () => {
     }
 
     try {
-      const res = await api.post('/admin/notifications', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data'
-        }
-      });
+      let res;
+      if (editingPostId) {
+        res = await api.put(`/admin/notifications/${editingPostId}`, formData, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+      } else {
+        res = await api.post('/admin/notifications', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+      }
+
       if (res.data.status === 'success') {
         setBroadcastSuccess(true);
+        setBroadcastMsg({
+          type: 'success',
+          text: editingPostId ? 'Announcement updated successfully!' : 'Announcement broadcasted successfully!'
+        });
         setTitle('');
         setMessage('');
         setImageUrl('');
         setImageFile(null);
         setImagePreview('');
+        setEditingPostId(null);
         try { localStorage.removeItem('notifications_cache'); } catch (_) {}
-        setTimeout(() => setBroadcastSuccess(false), 3000);
+        fetchAdminPosts();
+        setTimeout(() => {
+          setBroadcastSuccess(false);
+          setBroadcastMsg(null);
+        }, 3000);
       }
     } catch (err) {
       console.error('Failed to post announcement:', err.message);
-      alert(err.response?.data?.message || err.message || 'Failed to post announcement.');
+      setBroadcastMsg({
+        type: 'error',
+        text: err.response?.data?.message || err.message || 'Failed to submit announcement.'
+      });
     } finally {
       setBroadcastLoading(false);
     }
+  };
+
+  const handleDeletePost = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this announcement?')) return;
+    setBroadcastMsg(null);
+    try {
+      const res = await api.delete(`/admin/notifications/${id}`);
+      if (res.data.status === 'success') {
+        setBroadcastMsg({ type: 'success', text: 'Announcement deleted successfully.' });
+        try { localStorage.removeItem('notifications_cache'); } catch (_) {}
+        fetchAdminPosts();
+      }
+    } catch (err) {
+      setBroadcastMsg({ type: 'error', text: 'Failed to delete announcement.' });
+    }
+  };
+
+  const handleStartEditPost = (post) => {
+    setEditingPostId(post.id);
+    setTitle(post.title || '');
+    setMessage(post.message || '');
+    setType(post.type || 'info');
+    setTargetRole(post.targetRole || 'all');
+    setImageUrl(post.image || '');
+    setImagePreview(post.image || '');
+    setImageFile(null);
+    window.scrollTo({ top: 350, behavior: 'smooth' });
+  };
+
+  const handleCancelEdit = () => {
+    setEditingPostId(null);
+    setTitle('');
+    setMessage('');
+    setType('info');
+    setTargetRole('all');
+    setImageUrl('');
+    setImagePreview('');
+    setImageFile(null);
   };
 
   const handleAddCookie = async (e) => {
@@ -421,7 +547,7 @@ const AdminDashboard = () => {
             
             {/* System Status Panel */}
             <div className="lg:col-span-5">
-              <GlassCard className="border border-white/5 h-full flex flex-col gap-6" hover={false}>
+              <GlassCard className="border border-white/5 flex flex-col gap-6" hover={false}>
                 <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
                   <Server className="w-4.5 h-4.5 text-brand-accent" />
                   <span>Server Diagnostics</span>
@@ -453,6 +579,63 @@ const AdminDashboard = () => {
                   </div>
                 </div>
               </GlassCard>
+
+              {/* Announcements Manager */}
+              <div className="mt-8">
+                <GlassCard className="border border-white/5 flex flex-col gap-6" hover={false}>
+                  <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                    <Megaphone className="w-4.5 h-4.5 text-brand-primary" />
+                    <span>Manage Previous Posts</span>
+                  </h3>
+
+                  {loadingAdminPosts ? (
+                    <div className="text-center py-6 text-brand-muted text-xs font-semibold">Loading announcements...</div>
+                  ) : adminPosts.length === 0 ? (
+                    <div className="text-center py-6 text-brand-muted text-xs font-semibold italic bg-black/20 rounded-xl border border-white/5">
+                      No announcements posted yet.
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-4 overflow-y-auto max-h-[400px] pr-1.5 scrollbar-thin">
+                      {adminPosts.map((post) => (
+                        <div key={post.id} className="p-3.5 bg-white/5 border border-white/5 rounded-2xl flex flex-col gap-2.5 hover:border-white/10 transition-all">
+                          <div className="flex justify-between items-start gap-2">
+                            <div className="flex flex-col gap-1 min-w-0">
+                              <span className="text-xs font-black text-white leading-snug break-all line-clamp-1">{post.title}</span>
+                              <span className="text-[9px] text-brand-muted font-bold">
+                                {post.createdAt ? new Date(post.createdAt._seconds ? post.createdAt._seconds * 1000 : post.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''}
+                                {' • '}
+                                <span className="uppercase text-brand-primary font-black text-[8px]">{post.type}</span>
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleStartEditPost(post)}
+                                className="px-2 py-1 bg-brand-primary/10 border border-brand-primary/20 hover:bg-brand-primary/20 text-brand-primary text-[10px] font-bold rounded-lg transition-colors cursor-pointer"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeletePost(post.id)}
+                                className="px-2 py-1 bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 text-[#ef4444] text-[10px] font-bold rounded-lg transition-colors cursor-pointer"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </div>
+                          {post.image && (
+                            <div className="aspect-video w-full rounded-lg overflow-hidden bg-black/40 border border-white/5">
+                              <img src={post.image} alt="Announcement" className="w-full h-full object-cover" />
+                            </div>
+                          )}
+                          <p className="text-[11px] text-[#94a3b8] leading-relaxed line-clamp-2">{post.message}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </GlassCard>
+              </div>
             </div>
 
             {/* Broadcast Notice Form */}
@@ -460,7 +643,7 @@ const AdminDashboard = () => {
               <GlassCard className="border border-white/5" hover={false}>
                 <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2 mb-4">
                   <Megaphone className="w-4.5 h-4.5 text-brand-primary" />
-                  <span>Broadcast System Announcement</span>
+                  <span>{editingPostId ? 'Edit System Announcement' : 'Broadcast System Announcement'}</span>
                 </h3>
 
                 {/* Suggestions block */}
@@ -480,10 +663,14 @@ const AdminDashboard = () => {
                   </div>
                 </div>
 
-                {broadcastSuccess && (
-                  <div className="mb-6 p-4 rounded-xl bg-brand-success/15 border border-brand-success/30 text-brand-success text-sm flex items-center gap-2.5">
+                {broadcastMsg && (
+                  <div className={`mb-6 p-4 rounded-xl text-sm flex items-center gap-2.5 border ${
+                    broadcastMsg.type === 'success'
+                      ? 'bg-brand-success/15 border-brand-success/30 text-brand-success'
+                      : 'bg-brand-error/15 border-brand-error/30 text-brand-error'
+                  }`}>
                     <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
-                    <span>Broadcast announcement launched successfully!</span>
+                    <span>{broadcastMsg.text}</span>
                   </div>
                 )}
 
@@ -610,14 +797,26 @@ const AdminDashboard = () => {
                     </select>
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={broadcastLoading}
-                    className="btn-primary py-3 px-6 text-sm font-bold flex items-center justify-center gap-2 mt-4"
-                  >
-                    <Send className="w-4 h-4" />
-                    <span>{broadcastLoading ? 'Broadcasting...' : 'Launch Broadcast'}</span>
-                  </button>
+                  <div className="flex gap-3 mt-4">
+                    <button
+                      type="submit"
+                      disabled={broadcastLoading}
+                      className="flex-1 btn-primary py-3 px-6 text-sm font-bold flex items-center justify-center gap-2"
+                    >
+                      <Send className="w-4 h-4" />
+                      <span>{broadcastLoading ? 'Saving...' : (editingPostId ? 'Save Changes' : 'Launch Broadcast')}</span>
+                    </button>
+
+                    {editingPostId && (
+                      <button
+                        type="button"
+                        onClick={handleCancelEdit}
+                        className="px-6 py-3 bg-white/5 border border-white/10 hover:bg-white/10 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
+                      >
+                        Cancel Edit
+                      </button>
+                    )}
+                  </div>
                 </form>
               </GlassCard>
             </div>

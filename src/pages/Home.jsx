@@ -103,6 +103,22 @@ const Home = () => {
     }
   };
 
+  const handleDeletePost = async (postId) => {
+    if (!postId) return;
+    if (!window.confirm('Are you sure you want to permanently delete this announcement? This action cannot be undone.')) return;
+    try {
+      const res = await api.delete(`/admin/notifications/${postId}`);
+      if (res.data.status === 'success') {
+        alert('Announcement deleted successfully.');
+        setPosts(prev => prev.filter(p => p.id !== postId));
+        try { localStorage.removeItem('notifications_cache'); } catch (_) {}
+        setSelectedPost(null);
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || err.message || 'Failed to delete announcement.');
+    }
+  };
+
   const handleEditVideoSubmit = async (e) => {
     e.preventDefault();
     if (!video) return;
@@ -1411,6 +1427,28 @@ const Home = () => {
             <div className="text-xs text-[#94a3b8] font-semibold leading-relaxed text-left max-h-60 overflow-y-auto pr-1 whitespace-pre-wrap">
               {selectedPost.message}
             </div>
+
+            {isAdmin && (
+              <div className="flex gap-2.5 mt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedPost(null);
+                    navigate('/admin', { state: { editPost: selectedPost } });
+                  }}
+                  className="flex-1 px-4 py-2.5 bg-brand-primary/10 border border-brand-primary/20 hover:bg-brand-primary/20 text-brand-primary text-xs font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer text-center"
+                >
+                  Edit Post
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDeletePost(selectedPost.id)}
+                  className="flex-1 px-4 py-2.5 bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 text-[#ef4444] text-xs font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer text-center"
+                >
+                  Delete Post
+                </button>
+              </div>
+            )}
 
             <button 
               onClick={() => setSelectedPost(null)}
