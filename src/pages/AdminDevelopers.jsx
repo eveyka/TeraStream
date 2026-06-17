@@ -141,7 +141,7 @@ const AdminDevelopers = () => {
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to Admin Dashboard
         </Link>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl md:text-3xl font-black text-white">Developer API Management</h1>
             <p className="text-sm text-brand-muted mt-0.5">Review and manage developer API key subscriptions</p>
@@ -149,10 +149,11 @@ const AdminDevelopers = () => {
           <button
             onClick={fetchDevelopers}
             disabled={loading}
-            className="p-2.5 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl text-brand-muted hover:text-white transition-all duration-200"
+            className="w-full sm:w-auto p-2.5 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl text-brand-muted hover:text-white transition-all duration-200 flex items-center justify-center gap-2"
             title="Refresh"
           >
             <RefreshCw className={`w-4.5 h-4.5 ${loading ? 'animate-spin' : ''}`} />
+            <span className="sm:hidden text-xs font-bold">Refresh Applicants</span>
           </button>
         </div>
       </div>
@@ -329,6 +330,29 @@ const AdminDevelopers = () => {
                         </div>
                       </div>
                     )}
+
+                    {/* API Usage Statistics (Mobile only) */}
+                    <div className="md:hidden flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-white uppercase tracking-wider">API Usage Progress</label>
+                      <div className="p-3 bg-black/40 border border-white/10 rounded-xl">
+                        <div className="flex justify-between text-[10px] text-brand-muted font-bold">
+                          <span>Requests:</span>
+                          <span className="text-white">{keyUsed.toLocaleString()} / {keyLimit.toLocaleString()}</span>
+                        </div>
+                        <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden mt-2">
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${
+                              usePct > 80 ? 'bg-brand-error' : usePct > 50 ? 'bg-brand-warning' : 'bg-gradient-to-r from-brand-primary to-brand-secondary'
+                            }`}
+                            style={{ width: `${usePct}%` }}
+                          />
+                        </div>
+                        <div className="flex justify-between text-[9px] text-brand-muted font-bold mt-1.5">
+                          <span>Usage Percentage:</span>
+                          <span className="text-white">{usePct}%</span>
+                        </div>
+                      </div>
+                    </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                       {/* Status Select */}

@@ -13,6 +13,7 @@ const Navbar = () => {
   const { theme, toggleTheme } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
   const [showCoinsModal, setShowCoinsModal] = useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -33,7 +34,9 @@ const Navbar = () => {
   const navLinksMobile = [
     { label: 'Home', path: isLoggedIn ? '/home' : '/landing', icon: Home },
     { label: 'Viral', path: '/viral-videos', icon: Tv },
-    { label: 'Premium', path: '/buy-premium', icon: Crown, isPremium: true },
+    isAdmin 
+      ? { label: 'Admin', path: '/admin', icon: ShieldAlert, isAdminLink: true }
+      : { label: 'Premium', path: '/buy-premium', icon: Crown, isPremium: true },
     { label: 'Saved', path: '/favorites', icon: Bookmark },
     { label: 'Profile', path: isLoggedIn ? '/profile' : '/login', icon: User },
   ];
@@ -107,8 +110,11 @@ const Navbar = () => {
 
           {/* User Profile Plan Badge */}
           {isLoggedIn ? (
-            <div className="relative group flex items-center">
-              <div className="flex items-center gap-2 bg-brand-card hover:bg-brand-border border border-brand-border py-1 px-1 sm:pr-3 sm:gap-2.5 rounded-full transition-all duration-200 cursor-pointer">
+            <div className="relative flex items-center">
+              <div 
+                onClick={() => setShowProfileMenu(!showProfileMenu)}
+                className="flex items-center gap-2 bg-brand-card hover:bg-brand-border border border-brand-border py-1 px-1 sm:pr-3 sm:gap-2.5 rounded-full transition-all duration-200 cursor-pointer"
+              >
                 {/* Initial Avatar */}
                 <div className="w-7 h-7 rounded-full bg-[#2563eb]/20 border border-[#2563eb]/30 flex items-center justify-center font-extrabold text-xs text-[#3b82f6]">
                   {user.username ? user.username.charAt(0).toUpperCase() : 'G'}
@@ -122,36 +128,56 @@ const Navbar = () => {
                     {isAdmin ? 'ADMIN PLAN' : user.role === 'premium' ? 'PREMIUM PLAN' : 'FREE PLAN'}
                   </span>
                 </div>
-                <svg className="hidden sm:block w-3 h-3 text-brand-muted group-hover:text-brand-text transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="hidden sm:block w-3 h-3 text-brand-muted transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M19 9l-7 7-7-7" />
                 </svg>
               </div>
 
-              {/* Hover Dropdown Menu */}
-              <div className="absolute right-0 top-full mt-2 w-48 bg-brand-card border border-brand-border rounded-2xl py-2 shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-250 z-50">
-                <Link to="/profile" className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-brand-muted hover:text-brand-text hover:bg-brand-border transition-colors">
-                  <User className="w-4 h-4 text-brand-muted" />
-                  <span>My Profile</span>
-                </Link>
-                <Link to="/settings" className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-brand-muted hover:text-brand-text hover:bg-brand-border transition-colors">
-                  <Settings className="w-4 h-4 text-brand-muted" />
-                  <span>Settings</span>
-                </Link>
-                {isAdmin && (
-                  <Link to="/admin" className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-brand-muted hover:text-brand-text hover:bg-brand-border transition-colors">
-                    <ShieldAlert className="w-4 h-4 text-brand-muted" />
-                    <span>Admin Panel</span>
-                  </Link>
-                )}
-                <hr className="border-white/5 my-1" />
-                <button 
-                  onClick={handleLogout} 
-                  className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-brand-error hover:bg-brand-error/5 transition-colors text-left cursor-pointer"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span>Logout</span>
-                </button>
-              </div>
+              {/* Click Toggle Dropdown Menu */}
+              {showProfileMenu && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setShowProfileMenu(false)} />
+                  <div className="absolute right-0 top-full mt-2 w-48 bg-brand-card border border-brand-border rounded-2xl py-2 shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                    <Link 
+                      to="/profile" 
+                      onClick={() => setShowProfileMenu(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-brand-muted hover:text-brand-text hover:bg-brand-border transition-colors"
+                    >
+                      <User className="w-4 h-4 text-brand-muted" />
+                      <span>My Profile</span>
+                    </Link>
+                    <Link 
+                      to="/settings" 
+                      onClick={() => setShowProfileMenu(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-brand-muted hover:text-brand-text hover:bg-brand-border transition-colors"
+                    >
+                      <Settings className="w-4 h-4 text-brand-muted" />
+                      <span>Settings</span>
+                    </Link>
+                    {isAdmin && (
+                      <Link 
+                        to="/admin" 
+                        onClick={() => setShowProfileMenu(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-brand-muted hover:text-brand-text hover:bg-brand-border transition-colors"
+                      >
+                        <ShieldAlert className="w-4 h-4 text-brand-muted" />
+                        <span>Admin Panel</span>
+                      </Link>
+                    )}
+                    <hr className="border-white/5 my-1" />
+                    <button 
+                      onClick={() => {
+                        handleLogout();
+                        setShowProfileMenu(false);
+                      }} 
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-brand-error hover:bg-brand-error/5 transition-colors text-left cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      <span>Logout</span>
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           ) : (
             <div className="hidden sm:flex items-center gap-3">
@@ -179,15 +205,23 @@ const Navbar = () => {
                 isActive 
                   ? link.isPremium 
                     ? 'text-[#fbbf24] bg-yellow-500/5' 
-                    : 'text-[#2563eb] bg-blue-500/5' 
+                    : link.isAdminLink
+                      ? 'text-[#ef4444] bg-red-500/5'
+                      : 'text-[#2563eb] bg-blue-500/5' 
                   : link.isPremium 
                     ? 'text-[#d97706]/70' 
-                    : 'text-[#94a3b8] hover:text-white'
+                    : link.isAdminLink
+                      ? 'text-[#ef4444]/70 hover:text-[#ef4444]'
+                      : 'text-[#94a3b8] hover:text-white'
               }`}
             >
               {isActive && (
                 <span className={`absolute top-0 left-1/2 -translate-x-1/2 w-6.5 h-0.75 rounded-full ${
-                  link.isPremium ? 'bg-[#fbbf24] shadow-[0_0_8px_rgba(251,191,36,0.5)]' : 'bg-[#2563eb] shadow-[0_0_8px_rgba(37,99,235,0.5)]'
+                  link.isPremium 
+                    ? 'bg-[#fbbf24] shadow-[0_0_8px_rgba(251,191,36,0.5)]' 
+                    : link.isAdminLink
+                      ? 'bg-[#ef4444] shadow-[0_0_8px_rgba(239,68,68,0.5)]'
+                      : 'bg-[#2563eb] shadow-[0_0_8px_rgba(37,99,235,0.5)]'
                 }`} />
               )}
               <Icon className={`w-5 h-5 transition-transform duration-300 ${isActive ? 'scale-110' : 'opacity-70'}`} />

@@ -280,10 +280,10 @@ const AdminDashboard = () => {
           <p className="text-sm text-brand-muted">System-wide metrics and control panels</p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-3 w-full sm:w-auto">
           <button 
             onClick={() => navigate('/admin/developers')}
-            className="bg-white/5 border border-white/10 hover:bg-white/10 text-white py-2.5 px-4 rounded-xl text-xs font-bold flex items-center gap-2 transition-all duration-200"
+            className="w-full sm:w-auto bg-white/5 border border-white/10 hover:bg-white/10 text-white py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all duration-200"
           >
             <Key className="w-4 h-4 text-brand-primary animate-pulse" />
             <span>API Management</span>
@@ -291,7 +291,7 @@ const AdminDashboard = () => {
           
           <button 
             onClick={() => navigate('/admin/users')}
-            className="btn-primary py-2.5 px-4 text-xs font-bold flex items-center gap-2"
+            className="w-full sm:w-auto btn-primary py-2.5 px-4 text-xs font-bold flex items-center justify-center gap-2"
           >
             <UserCheck className="w-4 h-4" />
             <span>User Registry</span>
@@ -315,44 +315,44 @@ const AdminDashboard = () => {
         <div className="flex flex-col gap-8">
           
           {/* Stats grid */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-            <GlassCard className="flex items-center gap-4 border border-white/5 p-5" hover={false}>
-              <div className="p-3 bg-brand-primary/10 text-brand-primary rounded-xl">
-                <Users className="w-6 h-6" />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <GlassCard className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 border border-white/5 p-4 sm:p-5 text-center sm:text-left" hover={false}>
+              <div className="p-3 bg-brand-primary/10 text-brand-primary rounded-xl shrink-0">
+                <Users className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <div className="flex flex-col">
-                <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider">Total Users</span>
-                <span className="text-2xl font-black text-white mt-0.5">{stats.totalUsers}</span>
-              </div>
-            </GlassCard>
-
-            <GlassCard className="flex items-center gap-4 border border-white/5 p-5" hover={false}>
-              <div className="p-3 bg-brand-secondary/10 text-brand-secondary rounded-xl">
-                <Play className="w-6 h-6 fill-brand-secondary" />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider">Total Streams</span>
-                <span className="text-2xl font-black text-white mt-0.5">{stats.totalStreams}</span>
+              <div className="flex flex-col min-w-0">
+                <span className="text-[9px] sm:text-[10px] text-brand-muted font-bold uppercase tracking-wider truncate">Total Users</span>
+                <span className="text-xl sm:text-2xl font-black text-white mt-0.5">{stats.totalUsers}</span>
               </div>
             </GlassCard>
 
-            <GlassCard className="flex items-center gap-4 border border-white/5 p-5" hover={false}>
-              <div className="p-3 bg-brand-accent/10 text-brand-accent rounded-xl">
-                <Download className="w-6 h-6" />
+            <GlassCard className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 border border-white/5 p-4 sm:p-5 text-center sm:text-left" hover={false}>
+              <div className="p-3 bg-brand-secondary/10 text-brand-secondary rounded-xl shrink-0">
+                <Play className="w-5 h-5 sm:w-6 sm:h-6 fill-brand-secondary" />
               </div>
-              <div className="flex flex-col">
-                <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider">Downloads</span>
-                <span className="text-2xl font-black text-white mt-0.5">{stats.totalDownloads}</span>
+              <div className="flex flex-col min-w-0">
+                <span className="text-[9px] sm:text-[10px] text-brand-muted font-bold uppercase tracking-wider truncate">Total Streams</span>
+                <span className="text-xl sm:text-2xl font-black text-white mt-0.5">{stats.totalStreams}</span>
               </div>
             </GlassCard>
 
-            <GlassCard className="flex items-center gap-4 border border-white/5 p-5" hover={false}>
-              <div className="p-3 bg-brand-success/10 text-brand-success rounded-xl">
-                <DollarSign className="w-6 h-6" />
+            <GlassCard className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 border border-white/5 p-4 sm:p-5 text-center sm:text-left" hover={false}>
+              <div className="p-3 bg-brand-accent/10 text-brand-accent rounded-xl shrink-0">
+                <Download className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <div className="flex flex-col">
-                <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider">SaaS Revenue</span>
-                <span className="text-2xl font-black text-white mt-0.5">{stats.revenue}</span>
+              <div className="flex flex-col min-w-0">
+                <span className="text-[9px] sm:text-[10px] text-brand-muted font-bold uppercase tracking-wider truncate">Downloads</span>
+                <span className="text-xl sm:text-2xl font-black text-white mt-0.5">{stats.totalDownloads}</span>
+              </div>
+            </GlassCard>
+
+            <GlassCard className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 border border-white/5 p-4 sm:p-5 text-center sm:text-left" hover={false}>
+              <div className="p-3 bg-brand-success/10 text-brand-success rounded-xl shrink-0">
+                <DollarSign className="w-5 h-5 sm:w-6 sm:h-6" />
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="text-[9px] sm:text-[10px] text-brand-muted font-bold uppercase tracking-wider truncate">SaaS Revenue</span>
+                <span className="text-xl sm:text-2xl font-black text-white mt-0.5">{stats.revenue}</span>
               </div>
             </GlassCard>
           </div>
@@ -599,27 +599,27 @@ const AdminDashboard = () => {
                             </div>
                           </div>
 
-                          <div className="flex items-center justify-end gap-2 border-t border-white/5 pt-2 mt-1">
+                          <div className="grid grid-cols-3 gap-2 border-t border-white/5 pt-2 mt-1">
                             <button
                               type="button"
                               disabled={verifyingCookieId === cookie.id}
                               onClick={() => handleVerifyCookie(cookie.id)}
-                              className="text-[9px] text-brand-primary hover:underline font-bold px-2.5 py-1 rounded bg-brand-primary/5 border border-brand-primary/10 hover:bg-brand-primary/10 transition-all disabled:opacity-50 flex items-center gap-1 cursor-pointer"
+                              className="text-xs sm:text-[10px] text-brand-primary font-bold py-2 rounded bg-brand-primary/5 border border-brand-primary/10 hover:bg-brand-primary/10 transition-all disabled:opacity-50 flex items-center justify-center gap-1 cursor-pointer"
                             >
-                              {verifyingCookieId === cookie.id && <RefreshCw className="w-2.5 h-2.5 animate-spin" />}
+                              {verifyingCookieId === cookie.id && <RefreshCw className="w-3 h-3 animate-spin" />}
                               <span>Verify</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => handleToggleStatus(cookie.id, 'active')}
-                              className="text-[9px] text-brand-warning hover:underline font-bold px-2.5 py-1 rounded bg-brand-warning/5 border border-brand-warning/10 hover:bg-brand-warning/10 transition-all"
+                              className="text-xs sm:text-[10px] text-brand-warning font-bold py-2 rounded bg-brand-warning/5 border border-brand-warning/10 hover:bg-brand-warning/10 transition-all flex items-center justify-center"
                             >
                               Expire
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDeleteCookie(cookie.id)}
-                              className="text-[9px] text-brand-error hover:underline font-bold px-2.5 py-1 rounded bg-brand-error/5 border border-brand-error/10 hover:bg-brand-error/10 transition-all"
+                              className="text-xs sm:text-[10px] text-brand-error font-bold py-2 rounded bg-brand-error/5 border border-brand-error/10 hover:bg-brand-error/10 transition-all flex items-center justify-center"
                             >
                               Delete
                             </button>
@@ -706,34 +706,34 @@ const AdminDashboard = () => {
                               </button>
                             </div>
                           ) : (
-                            <div className="flex items-center justify-end gap-2 border-t border-white/5 pt-2 mt-1">
+                            <div className="grid grid-cols-2 gap-2 border-t border-white/5 pt-2 mt-1">
                               <button
                                 type="button"
                                 disabled={verifyingCookieId === cookie.id}
                                 onClick={() => handleVerifyCookie(cookie.id)}
-                                className="text-[9px] text-brand-primary hover:underline font-bold px-2.5 py-1 rounded bg-brand-primary/5 border border-brand-primary/10 hover:bg-brand-primary/10 transition-all disabled:opacity-50 flex items-center gap-1 cursor-pointer"
+                                className="text-xs sm:text-[10px] text-brand-primary font-bold py-2 rounded bg-brand-primary/5 border border-brand-primary/10 hover:bg-brand-primary/10 transition-all disabled:opacity-50 flex items-center justify-center gap-1 cursor-pointer"
                               >
-                                {verifyingCookieId === cookie.id && <RefreshCw className="w-2.5 h-2.5 animate-spin" />}
+                                {verifyingCookieId === cookie.id && <RefreshCw className="w-3 h-3 animate-spin" />}
                                 <span>Verify</span>
                               </button>
                               <button
                                 type="button"
                                 onClick={() => { setEditingCookieId(cookie.id); setEditingValue(''); }}
-                                className="text-[9px] text-brand-success hover:underline font-bold px-2.5 py-1 rounded bg-brand-success/5 border border-brand-success/10 hover:bg-brand-success/10 transition-all"
+                                className="text-xs sm:text-[10px] text-brand-success font-bold py-2 rounded bg-brand-success/5 border border-brand-success/10 hover:bg-brand-success/10 transition-all flex items-center justify-center"
                               >
-                                Update & Reactivate
+                                Update ndus
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleToggleStatus(cookie.id, 'expired')}
-                                className="text-[9px] text-purple-400 hover:underline font-bold px-2.5 py-1 rounded bg-purple-500/5 border border-purple-500/10 hover:bg-purple-500/10 transition-all"
+                                className="text-xs sm:text-[10px] text-purple-400 font-bold py-2 rounded bg-purple-500/5 border border-purple-500/10 hover:bg-purple-500/10 transition-all flex items-center justify-center"
                               >
-                                Force Reactivate
+                                Force Active
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleDeleteCookie(cookie.id)}
-                                className="text-[9px] text-brand-error hover:underline font-bold px-2.5 py-1 rounded bg-brand-error/5 border border-brand-error/10 hover:bg-brand-error/10 transition-all"
+                                className="text-xs sm:text-[10px] text-brand-error font-bold py-2 rounded bg-brand-error/5 border border-brand-error/10 hover:bg-brand-error/10 transition-all flex items-center justify-center"
                               >
                                 Delete
                               </button>
@@ -904,23 +904,23 @@ const AdminDashboard = () => {
                     <div className="flex items-center gap-2 w-full md:w-auto">
                       <button
                         onClick={() => window.open(`/home?id=${report.videoId}`, '_blank')}
-                        className="flex-1 md:flex-none text-[10px] font-bold text-white px-3 py-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
+                        className="flex-1 md:flex-none text-[10px] sm:text-xs font-bold text-white py-2 px-3.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors text-center"
                       >
-                        Preview Video
+                        Preview
                       </button>
                       {report.status === 'pending' && (
                         <>
                           <button
                             onClick={() => handleResolveReport(report.id, 'public')}
-                            className="flex-1 md:flex-none text-[10px] font-bold text-black px-3 py-2 rounded-xl bg-brand-success hover:bg-brand-success/85 transition-colors"
+                            className="flex-1 md:flex-none text-[10px] sm:text-xs font-bold text-black py-2 px-3.5 rounded-xl bg-brand-success hover:bg-brand-success/85 transition-colors text-center"
                           >
-                            Approve (Restore Public)
+                            Approve
                           </button>
                           <button
                             onClick={() => handleResolveReport(report.id, 'delete')}
-                            className="flex-1 md:flex-none text-[10px] font-bold text-white px-3 py-2 rounded-xl bg-brand-error hover:bg-brand-error/85 transition-colors"
+                            className="flex-1 md:flex-none text-[10px] sm:text-xs font-bold text-white py-2 px-3.5 rounded-xl bg-brand-error hover:bg-brand-error/85 transition-colors text-center animate-pulse"
                           >
-                            Delete Video
+                            Delete
                           </button>
                         </>
                       )}
