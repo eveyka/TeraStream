@@ -12,19 +12,23 @@ const ViralVideos = () => {
   const navigate = useNavigate();
   const { isLoggedIn, isAdmin } = useAuth();
 
+  const [activeTab, setActiveTab] = useState('Trending'); // 'Trending' | 'For You' | 'Popular' | 'Recent'
   // Load from sessionStorage if available to prevent page loading flicker when returning back
   const [videos, setVideos] = useState(() => {
     try {
-      const cached = sessionStorage.getItem('teraviral_videos');
+      const cached = sessionStorage.getItem('teraviral_videos_Trending');
       return cached ? JSON.parse(cached) : [];
     } catch (_) {
       return [];
     }
   });
+  const [lastKey, setLastKey] = useState(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(() => {
     try {
-      const cached = sessionStorage.getItem('teraviral_videos');
+      const cached = sessionStorage.getItem('teraviral_videos_Trending');
       return cached ? false : true; // only show initial full-screen loader if no cache is available
     } catch (_) {
       return true;
@@ -41,8 +45,6 @@ const ViralVideos = () => {
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState(null);
   const [editingVideoId, setEditingVideoId] = useState(null);
-
-  const [activeTab, setActiveTab] = useState('Trending'); // 'Trending' | 'For You' | 'Popular' | 'Recent'
   const [favoriteIds, setFavoriteIds] = useState(() => {
     try {
       const cached = sessionStorage.getItem('teraviral_favorite_ids');
@@ -55,27 +57,69 @@ const ViralVideos = () => {
   const [isAdultAccepted, setIsAdultAccepted] = useState(() => localStorage.getItem('is_adult_accepted') === 'true');
   const [showTermsModal, setShowTermsModal] = useState(false);
 
-  const fetchVideos = async (forceLoader = false) => {
-    if (forceLoader) {
-      setLoading(true);
-    }
+  const loadMoreVideos = async () => {
+    if (loadingMore || !lastKey) return;
+    setLoadingMore(true);
     setError(null);
     try {
-      const res = await api.get('/video/search?order=parsedAt');
+      const currentLimit = window.innerWidth >= 1024 ? 60 : 30;
+      const orderParam = activeTab === 'Recent' ? 'parsedAt' : 'viewsCount';
+      const res = await api.get(`/video/search?order=${orderParam}&limit=${currentLimit}&lastKey=${lastKey}`);
+      
       if (res.data.status === 'success') {
-        const data = res.data.data || [];
-        setVideos(data);
-        sessionStorage.setItem('teraviral_videos', JSON.stringify(data));
+        const newData = res.data.data || [];
+        const nextCursor = res.data.lastKey;
+        
+        setVideos(prev => {
+          const updated = [...prev, ...newData];
+          const unique = [];
+          const seen = new Set();
+          updated.forEach(item => {
+            if (!seen.has(item.id)) {
+              seen.add(item.id);
+              unique.push(item);
+            }
+          });
+          return unique;
+        });
+
+        setLastKey(nextCursor);
+        setHasMore(!!nextCursor && newData.length >= currentLimit);
       }
     } catch (err) {
-      console.error('Failed to fetch viral videos:', err.message);
-      // Only show error on screen if we have no cached videos to display
-      if (videos.length === 0) {
-        setError('Failed to load viral videos. Please try again.');
-      }
+      console.error('Failed to load more videos:', err.message);
     } finally {
-      setLoading(false);
+      setLoadingMore(false);
     }
+  };
+
+  const handleRefresh = () => {
+    try { sessionStorage.removeItem(`teraviral_videos_${activeTab}`); } catch (_) {}
+    setLastKey(null);
+    setHasMore(false);
+    
+    const getLimit = window.innerWidth >= 1024 ? 60 : 30;
+    const orderParam = activeTab === 'Recent' ? 'parsedAt' : 'viewsCount';
+    
+    setLoading(true);
+    setError(null);
+    api.get(`/video/search?order=${orderParam}&limit=${getLimit}`)
+      .then(res => {
+        if (res.data.status === 'success') {
+          const newData = res.data.data || [];
+          setVideos(newData);
+          setLastKey(res.data.lastKey);
+          setHasMore(!!res.data.lastKey && newData.length >= getLimit);
+          sessionStorage.setItem(`teraviral_videos_${activeTab}`, JSON.stringify(newData));
+        }
+      })
+      .catch(err => {
+        console.error('Failed to refresh videos:', err.message);
+        setError('Failed to refresh list.');
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   };
 
   const fetchFavorites = async () => {
@@ -91,11 +135,55 @@ const ViralVideos = () => {
   };
 
   useEffect(() => {
-    // If cache is empty, show loading state. If cached, fetch silently in the background
-    const hasCache = videos.length > 0;
-    fetchVideos(!hasCache);
+    let hasCache = false;
+    try {
+      const cached = sessionStorage.getItem(`teraviral_videos_${activeTab}`);
+      if (cached) {
+        setVideos(JSON.parse(cached));
+        setLoading(false);
+        hasCache = true;
+      } else {
+        setVideos([]);
+        setLoading(true);
+      }
+    } catch (_) {
+      setVideos([]);
+      setLoading(true);
+    }
+
+    setLastKey(null);
+    setHasMore(false);
+
+    const getLimit = window.innerWidth >= 1024 ? 60 : 30;
+    const orderParam = activeTab === 'Recent' ? 'parsedAt' : 'viewsCount';
+    
+    const loadFirstPage = async () => {
+      setError(null);
+      if (!hasCache) {
+        setLoading(true);
+      }
+      try {
+        const res = await api.get(`/video/search?order=${orderParam}&limit=${getLimit}`);
+        if (res.data.status === 'success') {
+          const newData = res.data.data || [];
+          setVideos(newData);
+          setLastKey(res.data.lastKey);
+          setHasMore(!!res.data.lastKey && newData.length >= getLimit);
+          sessionStorage.setItem(`teraviral_videos_${activeTab}`, JSON.stringify(newData));
+        }
+      } catch (err) {
+        console.error('Failed to load first page:', err.message);
+        if (!hasCache) {
+          setError('Failed to load viral videos. Please try again.');
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadFirstPage();
     fetchFavorites();
-  }, [isLoggedIn]);
+  }, [isLoggedIn, activeTab]);
 
   useEffect(() => {
     const originalTitle = document.title;
@@ -322,7 +410,7 @@ const ViralVideos = () => {
     return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
   };
 
-  // Filter and sort videos based on search input and active tab
+  // Filter videos based on search input (pre-sorted by backend)
   const getProcessedVideos = () => {
     let list = [...videos];
 
@@ -330,58 +418,6 @@ const ViralVideos = () => {
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       list = list.filter(video => (video.title || '').toLowerCase().includes(q));
-    }
-
-    // Sort by active tab
-    if (activeTab === 'Trending') {
-      // Filter videos parsed within the last 7 days
-      const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-      let trendingList = list.filter(video => {
-        const parsedTime = video.parsedAt?._seconds 
-          ? video.parsedAt._seconds * 1000 
-          : video.parsedAt?.seconds 
-            ? video.parsedAt.seconds * 1000 
-            : new Date(video.parsedAt).getTime();
-        return parsedTime >= sevenDaysAgo;
-      });
-
-      // Fallback: If less than 4 trending videos in last 7 days, extend to 30 days
-      if (trendingList.length < 4) {
-        const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-        trendingList = list.filter(video => {
-          const parsedTime = video.parsedAt?._seconds 
-            ? video.parsedAt._seconds * 1000 
-            : video.parsedAt?.seconds 
-              ? video.parsedAt.seconds * 1000 
-              : new Date(video.parsedAt).getTime();
-          return parsedTime >= thirtyDaysAgo;
-        });
-      }
-
-      return trendingList.sort((a, b) => (b.viewsCount || 0) - (a.viewsCount || 0));
-    } else if (activeTab === 'Popular') {
-      return list.sort((a, b) => (b.viewsCount || 0) - (a.viewsCount || 0));
-    } else if (activeTab === 'Recent') {
-      return list.sort((a, b) => {
-        const dateA = a.parsedAt?._seconds 
-          ? a.parsedAt._seconds * 1000 
-          : a.parsedAt?.seconds 
-            ? a.parsedAt.seconds * 1000 
-            : new Date(a.parsedAt).getTime();
-        const dateB = b.parsedAt?._seconds 
-          ? b.parsedAt._seconds * 1000 
-          : b.parsedAt?.seconds 
-            ? b.parsedAt.seconds * 1000 
-            : new Date(b.parsedAt).getTime();
-        return dateB - dateA;
-      });
-    } else if (activeTab === 'For You') {
-      // Engagment score combination of views and title lengths
-      return list.sort((a, b) => {
-        const scoreA = (a.viewsCount || 0) * 0.4 + (a.title?.length || 0) * 0.6;
-        const scoreB = (b.viewsCount || 0) * 0.4 + (b.title?.length || 0) * 0.6;
-        return scoreB - scoreA;
-      });
     }
 
     return list;
@@ -582,7 +618,7 @@ const ViralVideos = () => {
 
         {/* Refresh Icon */}
         <button 
-          onClick={fetchVideos}
+          onClick={handleRefresh}
           disabled={loading}
           className="p-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/5 text-[#94a3b8] hover:text-white cursor-pointer ml-auto"
           title="Refresh List"
@@ -795,6 +831,29 @@ const ViralVideos = () => {
                 </div>
               </GlassCard>
             ))}
+          </div>
+        )}
+
+        {/* Load More Button */}
+        {hasMore && (
+          <div className="flex justify-center mt-10">
+            <button
+              onClick={loadMoreVideos}
+              disabled={loadingMore}
+              className="px-8 py-3.5 bg-white/5 border border-white/10 hover:border-[#2563eb]/30 hover:bg-[#2563eb]/10 text-white rounded-full text-xs font-black uppercase tracking-wider flex items-center gap-2.5 transition-all duration-300 disabled:opacity-50 cursor-pointer shadow-lg shadow-black/20"
+            >
+              {loadingMore ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin text-[#2563eb]" />
+                  <span>Loading More Streams...</span>
+                </>
+              ) : (
+                <>
+                  <Tv className="w-4 h-4 text-[#2563eb]" />
+                  <span>Load More Videos</span>
+                </>
+              )}
+            </button>
           </div>
         )}
       </div>
