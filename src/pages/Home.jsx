@@ -142,6 +142,7 @@ const Home = () => {
   // Trial Claim & Countdown states
   const [trialClaimed, setTrialClaimed] = useState(false);
   const [trialTimeRemaining, setTrialTimeRemaining] = useState(600);
+  const [premiumTimeRemaining, setPremiumTimeRemaining] = useState(null);
 
   const getLocalDateKey = () => {
     const d = new Date();
@@ -163,6 +164,20 @@ const Home = () => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const formatPremiumCountdown = (totalSeconds) => {
+    if (totalSeconds === -1) return "Lifetime Plan Active";
+    if (totalSeconds === 0) return "Expired";
+    const days = Math.floor(totalSeconds / (3600 * 24));
+    const hours = Math.floor((totalSeconds % (3600 * 24)) / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    
+    if (days > 0) {
+      return `${days}d ${hours}h ${minutes}m ${seconds}s`;
+    }
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   };
 
   const fetchFavorites = async () => {
@@ -223,6 +238,34 @@ const Home = () => {
     const interval = setInterval(checkTrial, 1000);
     return () => clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    const updatePremiumTime = () => {
+      if (!user || user.role !== 'premium' || !user.premiumPlan) {
+        setPremiumTimeRemaining(null);
+        return;
+      }
+      if (!user.premiumPlan.expiresAt) {
+        setPremiumTimeRemaining(-1);
+        return;
+      }
+      const expiry = new Date(
+        user.premiumPlan.expiresAt._seconds 
+          ? user.premiumPlan.expiresAt._seconds * 1000 
+          : user.premiumPlan.expiresAt
+      );
+      const diff = expiry.getTime() - Date.now();
+      if (diff <= 0) {
+        setPremiumTimeRemaining(0);
+      } else {
+        setPremiumTimeRemaining(Math.floor(diff / 1000));
+      }
+    };
+
+    updatePremiumTime();
+    const interval = setInterval(updatePremiumTime, 1000);
+    return () => clearInterval(interval);
+  }, [user]);
 
   useEffect(() => {
     fetchFavorites();
@@ -634,9 +677,29 @@ const Home = () => {
         <h1 className="text-xl sm:text-2xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-500 tracking-tight leading-tight">
           TeraBox Video Player & Downloader Online
         </h1>
-        <p className="text-[10px] md:text-sm text-brand-muted font-bold tracking-wide">
-          <span className="text-[#fbbf24] hover:underline cursor-pointer" onClick={() => navigate('/profile')}>Upgrade</span> to premium for unlimited features - Plans starting from just ₹{startingPrice}!
-        </p>
+        {user && user.role === 'premium' ? (
+          <div className="flex flex-col items-center mt-1">
+            <div className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1b150b] border border-[#fbbf24]/30 text-[#fbbf24] text-[10px] md:text-xs font-mono font-black select-none tracking-wider uppercase">
+              <Crown className="w-3.5 h-3.5 fill-[#fbbf24] text-[#fbbf24]" />
+              <span>
+                {premiumTimeRemaining === -1 
+                  ? 'Lifetime Premium Active'
+                  : `Premium Expires: ${premiumTimeRemaining !== null ? formatPremiumCountdown(premiumTimeRemaining) : 'Calculating...'}`}
+              </span>
+            </div>
+          </div>
+        ) : trialClaimed && trialTimeRemaining > 0 ? (
+          <div className="flex flex-col items-center mt-1">
+            <div className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1b150b] border border-[#fbbf24]/30 text-[#fbbf24] text-[10px] md:text-xs font-mono font-black select-none tracking-wider uppercase">
+              <span className="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+              <span>Free Trial Active: {formatCountdown(trialTimeRemaining)}</span>
+            </div>
+          </div>
+        ) : (
+          <p className="text-[10px] md:text-sm text-brand-muted font-bold tracking-wide">
+            <span className="text-[#fbbf24] hover:underline cursor-pointer" onClick={() => navigate('/profile')}>Upgrade</span> to premium for unlimited features - Plans starting from just ₹{startingPrice}!
+          </p>
+        )}
       </div>
 
       {/* Parser Box */}
