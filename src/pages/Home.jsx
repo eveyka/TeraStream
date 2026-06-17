@@ -205,11 +205,26 @@ const Home = () => {
   };
 
   const fetchPosts = async () => {
+    // Cache notifications for 10 minutes to avoid repeated Firestore reads
+    const CACHE_KEY = 'notifications_cache';
+    const CACHE_TTL = 10 * 60 * 1000; // 10 minutes
+    try {
+      const cached = localStorage.getItem(CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Date.now() - parsed.ts < CACHE_TTL) {
+          setPosts(parsed.data || []);
+          return;
+        }
+      }
+    } catch (_) {}
     setLoadingPosts(true);
     try {
       const res = await api.get('/notifications');
       if (res.data.status === 'success') {
-        setPosts(res.data.data || []);
+        const data = res.data.data || [];
+        setPosts(data);
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data })); } catch (_) {}
       }
     } catch (err) {
       console.error('Failed to fetch announcements:', err.message);
@@ -217,6 +232,7 @@ const Home = () => {
     setLoadingPosts(false);
   };
 
+  // SINGLE init useEffect: fetch favorites + history + notifications ONCE on mount
   useEffect(() => {
     fetchFavorites();
     fetchHistory();
@@ -267,25 +283,44 @@ const Home = () => {
     return () => clearInterval(interval);
   }, [user]);
 
+  // When user/guest changes: re-fetch user-specific data & plans price
+  // (but NOT notifications — those are cached above)
   useEffect(() => {
-    fetchFavorites();
-    fetchHistory();
-    fetchPosts();
+    // Re-fetch user-specific data when user changes (login/logout)
+    if (user && !isGuest) {
+      fetchFavorites();
+      fetchHistory();
+    }
 
     const fetchStartingPrice = async () => {
+      // Cache plans for 30 minutes — they rarely change
+      const CACHE_KEY = 'plans_price_cache';
+      const CACHE_TTL = 30 * 60 * 1000;
+      try {
+        const cached = localStorage.getItem(CACHE_KEY);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (Date.now() - parsed.ts < CACHE_TTL) {
+            setStartingPrice(parsed.minPrice);
+            return;
+          }
+        }
+      } catch (_) {}
       try {
         const res = await api.get('/users/plans');
         if (res.data.status === 'success' && res.data.data && res.data.data.length > 0) {
           const prices = res.data.data.map(p => p.price);
           const minPrice = Math.min(...prices);
           setStartingPrice(minPrice);
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), minPrice })); } catch (_) {}
         }
       } catch (err) {
         console.error('[Home] Failed to load premium plans for starting price:', err.message);
       }
     };
     fetchStartingPrice();
-  }, [user, isGuest]);
+  }, [user?.uid, isGuest]); // Use user.uid not full user object to avoid re-runs
+
 
   useEffect(() => {
     if (!videoId) {
@@ -334,15 +369,9 @@ const Home = () => {
           });
           setUrl(data.rawUrl || data.shortUrl || '');
           
+          // Use already-fetched favorites state — NO extra API call!
           if (user && !isGuest) {
-            try {
-              const resFav = await api.get('/favorites');
-              if (resFav.data.status === 'success') {
-                setIsFavorited(resFav.data.data.some(item => item.id === videoId));
-              }
-            } catch (_) {}
-            
-            // Watch history progress check removed to always play videos from the beginning (0:00)
+            setIsFavorited(favorites.some(item => item.id === videoId));
           }
         } else {
           throw new Error('Video details not found.');
@@ -353,6 +382,7 @@ const Home = () => {
         setLoadingVideo(false);
       }
     };
+
 
     loadVideoDetails();
   }, [videoId, user, isGuest]);

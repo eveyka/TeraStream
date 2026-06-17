@@ -461,24 +461,14 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     setShowQualityMenu(false);
   };
 
-  // Verify if video is in favorites
+  // Verify if video is in favorites — uses isFavorited prop passed from Home (no extra API call)
   useEffect(() => {
-    const checkFavoriteStatus = async () => {
-      if (isLoggedIn && !isGuest && videoId) {
-        try {
-          const res = await api.get('/favorites');
-          if (res.data.status === 'success') {
-            const list = res.data.data;
-            const found = list.some(item => item.id === videoId);
-            setIsFavorited(found);
-          }
-        } catch (_) {}
-      }
-    };
-    checkFavoriteStatus();
+    // isFavorited is already set by the parent (Home.jsx) from cached favorites
+    // No API call needed here
   }, [videoId, isLoggedIn, isGuest]);
 
-  // Periodically send watch progress to history API (every 5 seconds)
+  // Periodically send watch progress to history API
+  // Throttled to every 30 seconds to minimize Firestore writes
   useEffect(() => {
     if (!isLoggedIn || isGuest || !videoId || !isPlaying) return;
 
@@ -496,10 +486,11 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           } catch (_) {}
         }
       }
-    }, 5000);
+    }, 30000); // Every 30s instead of 5s = 6x fewer Firestore writes
 
     return () => clearInterval(interval);
   }, [isPlaying, videoId, isLoggedIn, isGuest]);
+
 
   const togglePlay = () => {
     if (isBlocked) return;
