@@ -32,11 +32,9 @@ const Player = () => {
   const checkFavoriteStatus = async () => {
     if (isLoggedIn && !isGuest && videoId) {
       try {
-        const res = await api.get('/favorites');
+        const res = await api.get(`/favorites/check/${videoId}`);
         if (res.data.status === 'success') {
-          const list = res.data.data;
-          const found = list.some(item => item.id === videoId);
-          setIsFavorited(found);
+          setIsFavorited(res.data.isFavorited);
         }
       } catch (_) {}
     }

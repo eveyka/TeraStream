@@ -81,9 +81,9 @@ const ViralVideos = () => {
   const fetchFavorites = async () => {
     if (!isLoggedIn) return;
     try {
-      const res = await api.get('/favorites');
+      const res = await api.get('/favorites/ids');
       if (res.data.status === 'success') {
-        const idsArray = res.data.data.map(v => v.id);
+        const idsArray = res.data.data || [];
         setFavoriteIds(new Set(idsArray));
         sessionStorage.setItem('teraviral_favorite_ids', JSON.stringify(idsArray));
       }

@@ -19,8 +19,51 @@ const AdminDashboard = () => {
   const [message, setMessage] = useState('');
   const [type, setType] = useState('info'); // 'info' | 'alert' | 'news'
   const [targetRole, setTargetRole] = useState('all'); // 'all' | 'user' | 'admin'
+  const [imageUrl, setImageUrl] = useState('');
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState('');
   const [broadcastLoading, setBroadcastLoading] = useState(false);
   const [broadcastSuccess, setBroadcastSuccess] = useState(false);
+
+  const POST_SUGGESTIONS = [
+    {
+      label: "🔧 Maintenance",
+      title: "Scheduled Server Maintenance 🛠️",
+      type: "alert",
+      message: "Attention Streamers! We are scheduling an edge server upgrade to improve video resolving and buffer speeds on June 20th, from 2:00 AM to 4:00 AM IST. You may experience temporary streaming interruptions during this window. Thank you for your patience!",
+      imageUrl: "https://images.unsplash.com/photo-1588702547923-7093a6c3ba33?q=80&w=400&auto=format&fit=crop"
+    },
+    {
+      label: "👑 HD Premium",
+      title: "Enjoy 1080P Full HD Video Streaming! 💎",
+      type: "news",
+      message: "We have deployed ultra-high-speed CDN nodes to support Full HD 1080P playback without any buffering for our Premium users. Upgrade your membership today to unlock cinema-quality streams, multi-threaded high-speed downloading, and a completely ad-free portal!",
+      imageUrl: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=400&auto=format&fit=crop"
+    },
+    {
+      label: "🪙 Coins Reward",
+      title: "Earn Coins & Redeem Free Premium Days! 🪙",
+      type: "info",
+      message: "Did you know you can earn free premium access? Watch your favorite streams and get 1 Coin per video. Accumulate 10 coins for a 1-day trial, 50 coins for a 7-day pack, or 100 coins for a 30-day Premium membership! Navigate to your user profile menu to view and claim your coins rewards.",
+      imageUrl: "https://images.unsplash.com/photo-1621416894569-0f39ed31d247?q=80&w=400&auto=format&fit=crop"
+    },
+    {
+      label: "🌐 New Domain",
+      title: "TeraStream Domain Migration Successful! 🌐",
+      type: "news",
+      message: "We have successfully migrated our platform to a faster, more secure domain structure. Access all your history, bookmarks, and premium packages on our new home: terastream.xyz. Please update your bookmark folders!",
+      imageUrl: "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?q=80&w=400&auto=format&fit=crop"
+    }
+  ];
+
+  const handleSelectSuggestion = (sug) => {
+    setTitle(sug.title);
+    setMessage(sug.message);
+    setType(sug.type);
+    setImageUrl(sug.imageUrl || '');
+    setImagePreview(sug.imageUrl || '');
+    setImageFile(null);
+  };
 
   // Cookie Manager States
   const [cookies, setCookies] = useState([]);
@@ -152,21 +195,38 @@ const AdminDashboard = () => {
     setBroadcastLoading(true);
     setBroadcastSuccess(false);
 
+    const formData = new FormData();
+    formData.append('title', title);
+    formData.append('message', message);
+    formData.append('type', type);
+    formData.append('targetRole', targetRole);
+    formData.append('imageUrl', imageUrl);
+    if (imageFile) {
+      formData.append('image', imageFile);
+    }
+
     try {
-      const res = await api.post('/admin/notifications', {
-        title,
-        message,
-        type,
-        targetRole
+      const res = await api.post('/admin/notifications', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
       });
       if (res.data.status === 'success') {
         setBroadcastSuccess(true);
         setTitle('');
         setMessage('');
+        setImageUrl('');
+        setImageFile(null);
+        setImagePreview('');
+        try { localStorage.removeItem('notifications_cache'); } catch (_) {}
         setTimeout(() => setBroadcastSuccess(false), 3000);
       }
-    } catch (_) {}
-    setBroadcastLoading(false);
+    } catch (err) {
+      console.error('Failed to post announcement:', err.message);
+      alert(err.response?.data?.message || err.message || 'Failed to post announcement.');
+    } finally {
+      setBroadcastLoading(false);
+    }
   };
 
   const handleAddCookie = async (e) => {
@@ -398,10 +458,27 @@ const AdminDashboard = () => {
             {/* Broadcast Notice Form */}
             <div className="lg:col-span-7">
               <GlassCard className="border border-white/5" hover={false}>
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2 mb-6">
+                <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2 mb-4">
                   <Megaphone className="w-4.5 h-4.5 text-brand-primary" />
                   <span>Broadcast System Announcement</span>
                 </h3>
+
+                {/* Suggestions block */}
+                <div className="flex flex-col gap-2 border-b border-white/5 pb-4 mb-4">
+                  <label className="text-[10px] font-bold text-brand-muted uppercase tracking-wider">Quick Suggestions (Click to fill)</label>
+                  <div className="flex flex-wrap gap-2">
+                    {POST_SUGGESTIONS.map((sug, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => handleSelectSuggestion(sug)}
+                        className="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:border-brand-primary/30 hover:bg-brand-primary/10 text-[10px] text-[#e2e8f0] font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <span>{sug.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
                 {broadcastSuccess && (
                   <div className="mb-6 p-4 rounded-xl bg-brand-success/15 border border-brand-success/30 text-brand-success text-sm flex items-center gap-2.5">
@@ -435,6 +512,76 @@ const AdminDashboard = () => {
                         <option value="news" className="bg-brand-bg text-white">News Release</option>
                         <option value="alert" className="bg-brand-bg text-white">Alert (Critical)</option>
                       </select>
+                    </div>
+                  </div>
+
+                  {/* Image Selector Row */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-b border-white/5 pb-4">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-bold text-white uppercase tracking-wider">Announcement Image</label>
+                      <div className="flex flex-col gap-2">
+                        {/* URL input */}
+                        <input
+                          type="text"
+                          value={imageUrl}
+                          onChange={(e) => {
+                            setImageUrl(e.target.value);
+                            setImagePreview(e.target.value);
+                            setImageFile(null); // Clear file if URL is set
+                          }}
+                          placeholder="Paste image URL (optional)"
+                          className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl focus:border-brand-primary focus:outline-none text-xs text-white"
+                        />
+                        <span className="text-[10px] text-brand-muted font-bold text-center select-none">— OR —</span>
+                        {/* File upload input */}
+                        <label className="flex items-center justify-center gap-2 px-4 py-2 bg-[#2563eb]/10 hover:bg-[#2563eb]/20 border border-[#2563eb]/20 text-[#2563eb] text-xs font-bold rounded-xl cursor-pointer transition-colors text-center">
+                          <Send className="w-3.5 h-3.5 transform -rotate-45" />
+                          <span className="truncate">{imageFile ? imageFile.name : 'Upload Image File'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              if (e.target.files && e.target.files[0]) {
+                                const file = e.target.files[0];
+                                setImageFile(file);
+                                setImageUrl(''); // Clear URL if file is set
+                                const reader = new FileReader();
+                                reader.onloadend = () => {
+                                  setImagePreview(reader.result);
+                                };
+                                reader.readAsDataURL(file);
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* Image Preview Block */}
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-bold text-white uppercase tracking-wider">Image Preview</label>
+                      <div className="flex-1 aspect-video rounded-xl bg-black/30 border border-white/5 flex items-center justify-center overflow-hidden relative min-h-[96px]">
+                        {imagePreview ? (
+                          <>
+                            <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setImagePreview('');
+                                setImageUrl('');
+                                setImageFile(null);
+                              }}
+                              className="absolute top-2 right-2 w-5 h-5 rounded-full bg-black/60 hover:bg-black text-white text-[10px] flex items-center justify-center cursor-pointer font-bold border border-white/10"
+                              title="Remove image"
+                            >
+                              ✕
+                            </button>
+                          </>
+                        ) : (
+                          <span className="text-[10px] text-brand-muted font-bold">No image set</span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
