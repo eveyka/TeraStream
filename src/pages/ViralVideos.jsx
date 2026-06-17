@@ -63,7 +63,7 @@ const ViralVideos = () => {
     setError(null);
 
     const limit = window.innerWidth >= 1024 ? 60 : 30;
-    const orderParam = activeTab === 'Recent' ? 'parsedAt' : (activeTab === 'Popular' ? 'viewsCount' : (activeTab === 'Trending' ? 'trending' : 'viewsCount'));
+    const orderParam = activeTab === 'Recent' ? 'parsedAt' : (activeTab === 'Popular' ? 'viewsCount' : (activeTab === 'Trending' ? 'trending' : (activeTab === 'For You' ? 'forYou' : 'viewsCount')));
     const cursor = pageCursors[pageNum] || null;
 
     try {
@@ -122,7 +122,7 @@ const ViralVideos = () => {
     setError(null);
     
     const limit = window.innerWidth >= 1024 ? 60 : 30;
-    const orderParam = activeTab === 'Recent' ? 'parsedAt' : (activeTab === 'Popular' ? 'viewsCount' : (activeTab === 'Trending' ? 'trending' : 'viewsCount'));
+    const orderParam = activeTab === 'Recent' ? 'parsedAt' : (activeTab === 'Popular' ? 'viewsCount' : (activeTab === 'Trending' ? 'trending' : (activeTab === 'For You' ? 'forYou' : 'viewsCount')));
     
     api.get(`/video/search?order=${orderParam}&limit=${limit}`)
       .then(res => {
@@ -202,7 +202,7 @@ const ViralVideos = () => {
     setNextCursor(cachedCursors[cachedPage + 1] || null);
 
     const getLimit = window.innerWidth >= 1024 ? 60 : 30;
-    const orderParam = activeTab === 'Recent' ? 'parsedAt' : (activeTab === 'Popular' ? 'viewsCount' : (activeTab === 'Trending' ? 'trending' : 'viewsCount'));
+    const orderParam = activeTab === 'Recent' ? 'parsedAt' : (activeTab === 'Popular' ? 'viewsCount' : (activeTab === 'Trending' ? 'trending' : (activeTab === 'For You' ? 'forYou' : 'viewsCount')));
     
     const loadFirstPage = async () => {
       setError(null);
