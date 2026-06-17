@@ -652,7 +652,9 @@ const Home = () => {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 md:py-12 flex flex-col gap-6 md:gap-8 relative">
-      <div className="absolute top-20 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full glow-overlay-pink filter blur-3xl opacity-10 pointer-events-none"></div>
+      {/* Ambient glow orbs */}
+      <div className="absolute top-10 left-1/2 -translate-x-1/2 w-96 h-96 rounded-full pointer-events-none" style={{background: 'radial-gradient(circle, rgba(59,130,246,0.06) 0%, transparent 70%)'}} />
+      <div className="absolute top-32 right-0 w-64 h-64 rounded-full pointer-events-none" style={{background: 'radial-gradient(circle, rgba(99,102,241,0.05) 0%, transparent 70%)'}} />
 
       {/* Guest Mode Alert Banner */}
       {isGuest && (
@@ -673,125 +675,123 @@ const Home = () => {
       )}
 
       {/* Header welcome banner */}
-      <div className="flex flex-col gap-1.5 md:gap-2.5 text-center mt-2">
-        <h1 className="text-xl sm:text-2xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-500 tracking-tight leading-tight">
-          TeraBox Video Player & Downloader Online
+      <div className="flex flex-col gap-2 md:gap-3 text-center mt-2 animate-fade-up">
+        <h1 className="text-xl sm:text-2xl md:text-4xl lg:text-5xl font-black tracking-tight leading-tight">
+          <span className="text-white">TeraBox </span>
+          <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-400 to-violet-400">Video Player</span>
+          <span className="text-white"> & Downloader</span>
         </h1>
         {user && user.role === 'premium' ? (
-          <div className="flex flex-col items-center mt-1">
-            <div className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1b150b] border border-[#fbbf24]/30 text-[#fbbf24] text-[10px] md:text-xs font-mono font-black select-none tracking-wider uppercase">
-              <Crown className="w-3.5 h-3.5 fill-[#fbbf24] text-[#fbbf24]" />
+          <div className="flex justify-center mt-1">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#fbbf24]/10 border border-[#fbbf24]/25 text-[#fbbf24] text-[10px] font-black select-none tracking-wider uppercase shadow-[0_0_20px_rgba(251,191,36,0.1)]">
+              <Crown className="w-3.5 h-3.5 fill-[#fbbf24]" />
               <span>
                 {premiumTimeRemaining === -1 
-                  ? 'Lifetime Premium Active'
+                  ? '👑 Lifetime Premium Active'
                   : `Premium Expires: ${premiumTimeRemaining !== null ? formatPremiumCountdown(premiumTimeRemaining) : 'Calculating...'}`}
               </span>
             </div>
           </div>
         ) : trialClaimed && trialTimeRemaining > 0 ? (
-          <div className="flex flex-col items-center mt-1">
-            <div className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1b150b] border border-[#fbbf24]/30 text-[#fbbf24] text-[10px] md:text-xs font-mono font-black select-none tracking-wider uppercase">
-              <span className="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
-              <span>Free Trial Active: {formatCountdown(trialTimeRemaining)}</span>
+          <div className="flex justify-center mt-1">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#fbbf24]/10 border border-[#fbbf24]/25 text-[#fbbf24] text-[10px] font-black select-none tracking-wider uppercase">
+              <span className="w-2 h-2 rounded-full bg-red-500 animate-ping flex-shrink-0"></span>
+              <span>🔴 Free Trial Active: {formatCountdown(trialTimeRemaining)}</span>
             </div>
           </div>
         ) : (
-          <p className="text-[10px] md:text-sm text-brand-muted font-bold tracking-wide">
-            <span className="text-[#fbbf24] hover:underline cursor-pointer" onClick={() => navigate('/profile')}>Upgrade</span> to premium for unlimited features - Plans starting from just ₹{startingPrice}!
+          <p className="text-[11px] md:text-sm text-[#64748b] font-semibold">
+            <span className="text-[#fbbf24] hover:text-[#f59e0b] cursor-pointer transition-colors" onClick={() => navigate('/profile')}>Upgrade to Premium</span> — Plans starting from just ₹{startingPrice} · Unlimited streaming!
           </p>
         )}
       </div>
 
       {/* Parser Box */}
-      <GlassCard className="border border-white/5 bg-[#16181d] p-5.5 md:p-7 rounded-3xl" hover={false}>
-        <form onSubmit={(e) => handleAction(e, 'play')} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            
-            {/* Input wrapper with embedded PASTE button */}
-            <div className="relative">
-              <Link2 className="absolute left-4 top-1/2 -translate-y-1/2 text-[#94a3b8] w-4.5 h-4.5" />
-              <input
-                type="text"
-                required
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder="Paste your TeraBox link here..."
-                className="w-full pl-11 pr-24 py-4 bg-[#0d0f12] border border-zinc-800 rounded-xl focus:border-[#2563eb] focus:outline-none text-xs text-white placeholder-brand-muted font-semibold"
-              />
-              <button
-                type="button"
-                onClick={handlePasteFromClipboard}
-                className="absolute right-2 top-1/2 -translate-y-1/2 bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-[10px] font-black px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer select-none"
-              >
-                <Clipboard className="w-3.5 h-3.5" />
-                <span>PASTE</span>
-              </button>
-            </div>
-
-            {/* Action buttons below */}
-            <div className="flex gap-2.5 sm:gap-3 mt-1.5">
-              <button
-                type="button"
-                onClick={(e) => handleAction(e, 'play')}
-                disabled={loading}
-                className="flex-1 btn-play py-3 px-4 md:py-3.5 md:px-6 rounded-xl flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer"
-              >
-                {loading && activeAction === 'play' ? (
-                  <div className="w-4 h-4 md:w-5 md:h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                ) : (
-                  <>
-                    <Play className="fill-white w-3.5 h-3.5 md:w-4 md:h-4 translate-x-0.5" />
-                    <span>Play</span>
-                  </>
-                )}
-              </button>
-              
-              <button
-                type="button"
-                onClick={(e) => handleAction(e, 'download')}
-                disabled={loading}
-                className="flex-1 btn-download py-3 px-4 md:py-3.5 md:px-6 rounded-xl flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer"
-              >
-                {loading && activeAction === 'download' ? (
-                  <div className="w-4 h-4 md:w-5 md:h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                ) : (
-                  <>
-                    <Download className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                    <span>Download</span>
-                  </>
-                )}
-              </button>
-            </div>
-
+      <div className="bg-[#10131a] border border-white/[0.07] rounded-3xl p-5 md:p-7 shadow-[0_24px_80px_rgba(0,0,0,0.4)] animate-fade-up">
+        <form onSubmit={(e) => handleAction(e, 'play')} className="flex flex-col gap-3.5">
+          
+          {/* Input wrapper with embedded PASTE button */}
+          <div className="relative">
+            <Link2 className="absolute left-4 top-1/2 -translate-y-1/2 text-[#4b5563] w-4 h-4" />
+            <input
+              type="text"
+              required
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="Paste your TeraBox link here..."
+              className="w-full pl-11 pr-24 py-4 bg-[#080a0f] border border-white/[0.08] rounded-xl text-sm text-white placeholder-[#4b5563] font-semibold"
+            />
+            <button
+              type="button"
+              onClick={handlePasteFromClipboard}
+              className="absolute right-2 top-1/2 -translate-y-1/2 bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-black px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition-all duration-200 cursor-pointer select-none active:scale-95"
+            >
+              <Clipboard className="w-3.5 h-3.5" />
+              <span>PASTE</span>
+            </button>
           </div>
+
+          {/* Action buttons */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={(e) => handleAction(e, 'play')}
+              disabled={loading}
+              className="btn-play py-3 px-4 md:py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer"
+            >
+              {loading && activeAction === 'play' ? (
+                <div className="w-4 h-4 md:w-5 md:h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              ) : (
+                <>
+                  <Play className="fill-white w-3.5 h-3.5 md:w-4 md:h-4 translate-x-0.5" />
+                  <span>Play Now</span>
+                </>
+              )}
+            </button>
+            
+            <button
+              type="button"
+              onClick={(e) => handleAction(e, 'download')}
+              disabled={loading}
+              className="btn-download py-3 px-4 md:py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer"
+            >
+              {loading && activeAction === 'download' ? (
+                <div className="w-4 h-4 md:w-5 md:h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              ) : (
+                <>
+                  <Download className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                  <span>Download</span>
+                </>
+              )}
+            </button>
+          </div>
+
         </form>
 
         {error && (
-          <div className="mt-4 p-3.5 rounded-xl bg-brand-error/10 border border-brand-error/20 text-brand-error text-xs flex items-center gap-2.5">
-            <ShieldAlert className="w-4.5 h-4.5 flex-shrink-0" />
+          <div className="mt-4 p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2.5">
+            <ShieldAlert className="w-4 h-4 flex-shrink-0" />
             <p className="leading-relaxed font-semibold">{error}</p>
           </div>
         )}
-      </GlassCard>
+      </div>
 
       {/* Promo Banner Card */}
       <div 
         onClick={() => navigate('/viral-videos')}
-        className="border border-[#059669]/30 bg-[#059669]/5 rounded-2xl py-3 px-4 flex items-center justify-between text-[11px] sm:text-xs text-white cursor-pointer select-none hover:border-[#059669]/50 transition-colors duration-200"
+        className="bg-gradient-to-r from-emerald-500/10 via-green-500/5 to-emerald-500/10 border border-emerald-500/20 hover:border-emerald-500/40 rounded-2xl py-3 px-4 flex items-center justify-between cursor-pointer select-none transition-all duration-200 hover:shadow-[0_0_24px_rgba(16,185,129,0.1)] group"
       >
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="bg-[#059669] text-white text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0">
-            PROMO
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="bg-emerald-500 text-white text-[8px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0">
+            VIRAL
           </span>
-          <span className="font-bold text-[#34d399] truncate">
+          <span className="font-bold text-emerald-400 truncate text-xs">
             🎥 🔞 Watch Insta Viral Trending Videos 🌚 Click Here 👉
           </span>
         </div>
-        <button 
-          className="w-6 h-6 rounded-full bg-[#059669] hover:bg-[#047857] flex items-center justify-center text-white shrink-0 ml-2"
-        >
+        <div className="w-7 h-7 rounded-full bg-emerald-500 group-hover:bg-emerald-400 flex items-center justify-center text-white shrink-0 ml-3 transition-colors">
           <ArrowRight className="w-3.5 h-3.5" />
-        </button>
+        </div>
       </div>
 
       {/* Adsterra Native Recommendation Ads */}
