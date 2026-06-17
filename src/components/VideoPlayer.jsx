@@ -272,9 +272,19 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
               setVideoLoading(false);
             })
             .catch(e => {
-              console.warn("Autoplay was prevented by browser security permissions:", e);
-              setIsPlaying(false);
-              setVideoLoading(false);
+              console.warn("Autoplay was prevented by browser security permissions, attempting muted fallback:", e);
+              videoRef.current.muted = true;
+              setIsMuted(true);
+              videoRef.current.play()
+                .then(() => {
+                  setIsPlaying(true);
+                  setVideoLoading(false);
+                })
+                .catch(err => {
+                  console.error("Muted autoplay also prevented:", err);
+                  setIsPlaying(false);
+                  setVideoLoading(false);
+                });
             });
         }
       } else {
@@ -361,8 +371,17 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
                 setIsPlaying(true);
               })
               .catch(e => {
-                console.warn("HLS Autoplay prevented:", e);
-                setIsPlaying(false);
+                console.warn("HLS Autoplay prevented, attempting muted fallback:", e);
+                video.muted = true;
+                setIsMuted(true);
+                video.play()
+                  .then(() => {
+                    setIsPlaying(true);
+                  })
+                  .catch(err => {
+                    console.error("HLS muted autoplay also prevented:", err);
+                    setIsPlaying(false);
+                  });
               });
           }
         } else {
@@ -408,8 +427,15 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         video.play().then(() => {
           setIsPlaying(true);
         }).catch(e => {
-          console.warn("Native HLS Autoplay prevented:", e);
-          setIsPlaying(false);
+          console.warn("Native HLS Autoplay prevented, attempting muted fallback:", e);
+          video.muted = true;
+          setIsMuted(true);
+          video.play().then(() => {
+            setIsPlaying(true);
+          }).catch(err => {
+            console.error("Native HLS muted autoplay also prevented:", err);
+            setIsPlaying(false);
+          });
         });
       } else {
         setIsPlaying(false);
