@@ -13,10 +13,12 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const videoRef = externalVideoRef || defaultVideoRef;
   const abortControllerRef = useRef(null);
   const hasTrackedPlay = useRef(false);
+  const hasRefreshedRef = useRef(false);
 
   // Reset tracking flag when video changes
   useEffect(() => {
     hasTrackedPlay.current = false;
+    hasRefreshedRef.current = false;
   }, [videoId]);
 
   // Playback control states
@@ -883,10 +885,42 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
             }
           }}
           onPause={() => setIsPlaying(false)}
-          onError={(e) => {
+          onError={async (e) => {
             const vid = e.target;
             const errCode = vid.error?.code;
             console.error('[VideoPlayer] Video error code:', errCode, vid.error?.message);
+            
+            // If we haven't tried refreshing the token/link yet, call backend details API with forceRefresh=true
+            if (!hasRefreshedRef.current) {
+              console.warn('[VideoPlayer] Stream failed. Attempting to resolve a fresh link from backend...');
+              hasRefreshedRef.current = true;
+              setVideoLoading(true);
+              setVideoError(null);
+              
+              try {
+                const resDetail = await api.get(`/video/details?id=${videoId}&forceRefresh=true`);
+                if (resDetail.data.status === 'success' && resDetail.data.data) {
+                  const freshData = resDetail.data.data;
+                  const newSrc = freshData.streamUrl || freshData.dlink;
+                  console.log('[VideoPlayer] Successfully resolved fresh stream URL:', newSrc);
+                  setCurrentSrc(newSrc);
+                  // Reset state for retry
+                  setTriedProxy(false);
+                  
+                  // Reload video element and play
+                  setTimeout(() => {
+                    if (videoRef.current) {
+                      videoRef.current.load();
+                      videoRef.current.play().catch(err => console.warn('[VideoPlayer] Retry play failed:', err.message));
+                    }
+                  }, 100);
+                  return;
+                }
+              } catch (refreshErr) {
+                console.error('[VideoPlayer] Failed to refresh stream link:', refreshErr.message);
+              }
+            }
+
             // Fallback: try alternative url (direct dlink) if primary proxy fails
             if (!triedProxy && proxyUrl) {
               console.warn('[VideoPlayer] Primary proxy stream failed. Falling back to direct CDN...');
@@ -902,7 +936,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           }}
           preload={isBlocked ? "none" : "auto"}
           autoPlay={isBlocked ? false : autoPlay}
-          poster={poster}
+          poster=""
           playsInline
         />
 

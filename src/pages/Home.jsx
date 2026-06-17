@@ -886,7 +886,7 @@ const Home = () => {
                     size={video.size}
                     hideActions={true}
                     autoPlay={autoplay}
-                    poster={video.thumbnail || 'https://picsum.photos/300/400'}
+                    poster=""
                     rawUrl={video.rawUrl}
                     shortUrl={video.shortUrl}
                     fs_id={video.fs_id}
