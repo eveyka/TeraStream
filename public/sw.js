@@ -36,13 +36,16 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
 
-  // Bypass caching for API endpoints, video streams, or external scripts
+  // Bypass caching for any external origins (ad networks, external APIs, CDN, etc.)
+  if (url.origin !== self.location.origin) {
+    return; // network only
+  }
+
+  // Bypass caching for local API endpoints or video streams
   if (
     url.pathname.startsWith('/api/') || 
     url.pathname.includes('/hls/') || 
-    url.pathname.includes('/video/') || 
-    url.hostname.includes('razorpay.com') ||
-    url.hostname.includes('effectivecpmnetwork.com')
+    url.pathname.includes('/video/')
   ) {
     return; // network only
   }
@@ -59,7 +62,6 @@ self.addEventListener('fetch', (e) => {
         if (
           e.request.method === 'GET' && 
           networkResponse.status === 200 &&
-          url.origin === self.location.origin &&
           !url.pathname.startsWith('/src/') // skip caching hot reload modules in dev mode
         ) {
           const cacheCopy = networkResponse.clone();
@@ -68,11 +70,13 @@ self.addEventListener('fetch', (e) => {
           });
         }
         return networkResponse;
-      }).catch(() => {
+      }).catch((err) => {
         // Fallback to index.html for client-side routing when offline
         if (e.request.mode === 'navigate') {
           return caches.match('/index.html');
         }
+        // Rethrow the fetch error so it is treated as a standard network error instead of a TypeError crash
+        throw err;
       });
     })
   );
