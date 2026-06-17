@@ -412,7 +412,7 @@ const ViralVideos = () => {
       {/* Header View: Back, Title, and Search Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
         
-        {/* Back and Title */}
+        {/* Back Button */}
         <div className="flex items-center gap-3">
           <button 
             onClick={() => navigate('/home')}
@@ -421,18 +421,6 @@ const ViralVideos = () => {
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          
-          <div className="flex items-center gap-2.5">
-            {/* Custom Logo look inside page */}
-            <div className="bg-gradient-to-tr from-[#ff2e93] via-[#ff6b35] to-[#ffab00] w-9 h-9 rounded-xl flex items-center justify-center shadow-lg shadow-pink-500/20 border border-white/10">
-              <Flame className="fill-white text-white w-4.5 h-4.5" />
-            </div>
-            <div className="flex items-center select-none font-black text-2xl tracking-tight leading-none">
-              <span className="text-white">Tera</span>
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-[#ff2e93] to-[#ff8c32] drop-shadow-[0_2px_8px_rgba(255,46,147,0.3)]">Viral</span>
-              <span className="ml-1.5 text-[9px] px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[#a5b4fc] uppercase tracking-wider font-extrabold">Hub</span>
-            </div>
-          </div>
         </div>
 
         {/* Search Input Box */}

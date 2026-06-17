@@ -76,6 +76,7 @@ const Navbar = () => {
                 <div className="flex items-center select-none font-black text-xl tracking-tight leading-none">
                   <span className="text-white">Tera</span>
                   <span className="bg-clip-text text-transparent bg-gradient-to-r from-[#ff2e93] to-[#ff8c32] drop-shadow-[0_2px_8px_rgba(255,46,147,0.3)]">Viral</span>
+                  <span className="ml-1 text-[9px] px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-[#a5b4fc] uppercase tracking-wider font-extrabold">Hub</span>
                 </div>
               </>
             ) : (
