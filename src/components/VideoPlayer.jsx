@@ -53,7 +53,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const [showQualityMenu, setShowQualityMenu] = useState(false);
   const [isHlsActive, setIsHlsActive] = useState(false);
 
-  const [streamMode, setStreamMode] = useState('progressive');
+  const [streamMode, setStreamMode] = useState('hls');
   const [showPreviewWarning, setShowPreviewWarning] = useState(false);
 
   // 10-Minute Premium Daily Trial & Guest Limits States
@@ -253,7 +253,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
   // Sync stream mode and reset warnings when HLS URL changes
   useEffect(() => {
-    setStreamMode('progressive');
+    setStreamMode('hls');
     setShowPreviewWarning(false);
   }, [hlsMasterUrl]);
 

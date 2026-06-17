@@ -61,7 +61,7 @@ const AppRoutes = () => {
       <Route path="/home" element={<Home />} />
       <Route path="/search" element={<Search />} />
       <Route path="/support" element={<Support />} />
-      <Route path="/viral-videos" element={<ViralVideos />} />
+      <Route path="/viral-videos" element={<UserRoute><ViralVideos /></UserRoute>} />
 
       {/* Fully Protected Registered User Routes */}
       <Route path="/downloads" element={<UserRoute><Downloads /></UserRoute>} />

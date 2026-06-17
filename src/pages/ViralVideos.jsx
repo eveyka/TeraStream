@@ -52,6 +52,8 @@ const ViralVideos = () => {
     }
   });
   const [copiedId, setCopiedId] = useState(null);
+  const [isAdultAccepted, setIsAdultAccepted] = useState(() => localStorage.getItem('is_adult_accepted') === 'true');
+  const [showTermsModal, setShowTermsModal] = useState(false);
 
   const fetchVideos = async (forceLoader = false) => {
     if (forceLoader) {
@@ -404,6 +406,125 @@ const ViralVideos = () => {
     { id: 'Popular', name: 'Popular', icon: TrendingUp },
     { id: 'Recent', name: 'Recent', icon: Clock }
   ];
+
+  const handleAccept18 = () => {
+    localStorage.setItem('is_adult_accepted', 'true');
+    setIsAdultAccepted(true);
+  };
+
+  const handleExit18 = () => {
+    navigate('/home');
+  };
+
+  if (!isAdultAccepted) {
+    return (
+      <div className="fixed inset-0 bg-[#07080a] z-[100] flex flex-col items-center justify-center p-4 font-sans select-none overflow-y-auto">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-blue-600/10 filter blur-3xl rounded-full pointer-events-none"></div>
+        
+        {/* Warning Card */}
+        <div className="w-full max-w-md bg-[#111317]/90 border border-zinc-800 rounded-3xl p-8 md:p-10 flex flex-col items-center text-center shadow-2xl relative z-10 backdrop-blur-md">
+          {/* 18+ Icon */}
+          <div className="w-16 h-16 rounded-full bg-red-600 border-4 border-white flex items-center justify-center text-white font-extrabold text-2xl shadow-lg shadow-red-600/20 mb-6">
+            18+
+          </div>
+
+          {/* Title */}
+          <h2 className="text-2xl md:text-3xl font-black text-white leading-tight mb-3">
+            Adult Content Warning
+          </h2>
+
+          {/* Description */}
+          <p className="text-sm text-zinc-400 font-bold leading-relaxed mb-8">
+            This website contains content intended for adults only. You must be at least 18 years old to proceed.
+          </p>
+
+          {/* Accept Button */}
+          <button
+            onClick={handleAccept18}
+            className="w-full py-4 bg-[#2563eb] hover:bg-[#1d4ed8] active:scale-98 text-white font-black text-sm uppercase tracking-wider rounded-2xl transition-all duration-200 cursor-pointer shadow-lg shadow-blue-500/15 mb-4"
+          >
+            I am 18+ (Enter)
+          </button>
+
+          {/* Decline Button */}
+          <button
+            onClick={handleExit18}
+            className="text-xs font-bold text-zinc-500 hover:text-white transition-colors cursor-pointer mb-6"
+          >
+            I am Under 18 (Exit)
+          </button>
+
+          {/* Terms Footer */}
+          <p className="text-[11px] text-zinc-500 font-bold">
+            By entering, you agree to our{' '}
+            <button 
+              onClick={() => setShowTermsModal(true)}
+              className="text-[#2563eb] hover:underline font-extrabold cursor-pointer"
+            >
+              Terms of Service
+            </button>
+            .
+          </p>
+        </div>
+
+        {/* Terms of Service Modal */}
+        {showTermsModal && (
+          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fadeIn">
+            <div className="absolute inset-0" onClick={() => setShowTermsModal(false)}></div>
+            <div className="w-full max-w-lg bg-[#16181d] border border-zinc-800 rounded-3xl p-6 md:p-8 flex flex-col gap-4 relative z-10 text-left shadow-2xl">
+              {/* Close Button */}
+              <button 
+                onClick={() => setShowTermsModal(false)}
+                className="absolute top-4 right-4 p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-[#94a3b8] hover:text-white cursor-pointer transition-colors"
+                aria-label="Close Terms"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              <h3 className="text-lg font-extrabold text-white">Terms of Service</h3>
+              <p className="text-[10px] text-zinc-500 font-extrabold uppercase tracking-wider">Please read these terms carefully before using our service.</p>
+
+              <hr className="border-white/5" />
+
+              <div className="text-xs text-zinc-400 font-semibold leading-relaxed flex flex-col gap-4 overflow-y-auto max-h-80 pr-1">
+                <div>
+                  <h4 className="font-extrabold text-white mb-1">1. Acceptance of Terms</h4>
+                  <p>By accessing TeraViralHub, you agree to comply with these Terms of Service. If you do not agree, please do not use our indexing tools.</p>
+                </div>
+                
+                <div>
+                  <h4 className="font-extrabold text-white mb-1">2. Service Description</h4>
+                  <p>TVH provides an indexing and metadata-browsing interface for publicly shared TeraBox links. We do not provide file hosting services. All content is accessed directly from third-party sources.</p>
+                </div>
+
+                <div>
+                  <h4 className="font-extrabold text-white mb-1">3. Prohibited Use</h4>
+                  <p>Users must not use the service for any illegal activities or to access unauthorized content. Any attempt to disrupt the service through automated scraps or attacks is strictly prohibited.</p>
+                </div>
+
+                <div>
+                  <h4 className="font-extrabold text-white mb-1">4. Limitation of Liability</h4>
+                  <p>TVH is provided "as is". We are not responsible for the availability, quality, or legality of the content indexed. Users are responsible for evaluating the content they access.</p>
+                </div>
+
+                <div>
+                  <h4 className="font-extrabold text-white mb-1">5. Modifications</h4>
+                  <p>We reserve the right to modify or terminate the service at any time without prior notice. These terms may be updated periodically.</p>
+                </div>
+              </div>
+
+              <button 
+                onClick={() => setShowTermsModal(false)}
+                className="w-full py-3 bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl cursor-pointer transition-colors mt-2"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-12 py-6 md:py-10 flex flex-col gap-6 md:gap-8 relative">
