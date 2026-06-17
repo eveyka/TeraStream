@@ -981,12 +981,15 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           playsInline
         />
 
-        {/* Buffering / Loading Spinner Overlay */}
-        {videoLoading && isPlaying && !videoError && (
+        {/* Buffering / Loading Spinner Overlay - show during initial load OR while buffering mid-play */}
+        {videoLoading && !videoError && !isBlocked && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/60 pointer-events-none z-10">
-            <div className="w-14 h-14 border-4 border-white/10 border-t-brand-primary rounded-full animate-spin" />
-            <span className="text-xs font-bold text-white/70">
-              {triedProxy ? 'Proxy failed. Trying direct CDN...' : 'Buffering stream...'}
+            <div className="relative flex items-center justify-center">
+              <div className="w-16 h-16 border-4 border-white/10 border-t-brand-primary rounded-full animate-spin" />
+              <div className="absolute w-10 h-10 rounded-full bg-brand-primary/10 animate-ping" />
+            </div>
+            <span className="text-xs font-black text-white tracking-wide bg-black/50 px-4 py-1.5 rounded-full">
+              {triedProxy ? '🔄 Trying direct CDN...' : '⚡ Buffering stream...'}
             </span>
           </div>
         )}

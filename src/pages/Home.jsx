@@ -804,15 +804,27 @@ const Home = () => {
           {(loadingVideo || (loading && activeAction === 'play')) && (
             <GlassCard className="border border-white/5 bg-[#16181d] p-4 md:p-6 rounded-3xl flex flex-col gap-4 relative" hover={false}>
               {/* Mock Video Player Box (Skeleton) */}
-              <div className="relative rounded-2xl overflow-hidden border border-white/5 animate-shimmer aspect-video flex flex-col items-center justify-center gap-3">
+              <div className="relative rounded-2xl overflow-hidden border border-white/5 bg-black aspect-video flex flex-col items-center justify-center gap-4">
                 {/* Pulsing loading spinner in the center */}
-                <div className="relative flex items-center justify-center bg-black/40 p-6 rounded-2xl">
-                  <div className="w-12 h-12 rounded-full border-4 border-brand-primary/20 border-t-brand-primary animate-spin" />
-                  <div className="absolute w-8 h-8 rounded-full bg-brand-primary/10 animate-ping" />
+                <div className="relative flex items-center justify-center">
+                  <div className="w-16 h-16 rounded-full border-4 border-brand-primary/20 border-t-brand-primary animate-spin" />
+                  <div className="absolute w-10 h-10 rounded-full bg-brand-primary/10 animate-ping" />
                 </div>
-                <span className="text-white text-xs font-black tracking-wide bg-black/40 px-3 py-1.5 rounded-full select-none">
-                  Resolving video stream details...
-                </span>
+                {/* Step indicator */}
+                <div className="flex flex-col items-center gap-2">
+                  <span className="text-white text-xs font-black tracking-wide bg-black/60 px-4 py-2 rounded-full select-none border border-white/10">
+                    ⚡ Resolving &amp; Buffering Stream...
+                  </span>
+                  <span className="text-[10px] text-white/40 font-semibold select-none">
+                    Video will play automatically once buffered
+                  </span>
+                </div>
+                {/* Progress dots */}
+                <div className="flex items-center gap-1.5">
+                  <div className="w-1.5 h-1.5 rounded-full bg-brand-primary animate-bounce" style={{animationDelay: '0ms'}}></div>
+                  <div className="w-1.5 h-1.5 rounded-full bg-brand-primary animate-bounce" style={{animationDelay: '150ms'}}></div>
+                  <div className="w-1.5 h-1.5 rounded-full bg-brand-primary animate-bounce" style={{animationDelay: '300ms'}}></div>
+                </div>
               </div>
 
               {/* Mock Title (Skeleton) */}
