@@ -95,6 +95,14 @@ const ViralVideos = () => {
     fetchFavorites();
   }, [isLoggedIn]);
 
+  useEffect(() => {
+    const originalTitle = document.title;
+    document.title = "TeraViral - Watch & Download Viral TeraBox Videos Online";
+    return () => {
+      document.title = originalTitle;
+    };
+  }, []);
+
   const playVideo = (video) => {
     navigate(`/home?id=${video.id}&autoplay=true`, { state: { video } });
   };

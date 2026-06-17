@@ -5,7 +5,7 @@ import { useTheme } from '../context/ThemeContext';
 import CoinsRewardWidget from './CoinsRewardWidget';
 import { 
   Play, Menu, X, Sun, Moon, LogOut, User, Settings, 
-  Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Heart, Coins
+  Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Heart, Coins, Flame
 } from 'lucide-react';
 
 const Navbar = () => {
@@ -23,7 +23,14 @@ const Navbar = () => {
     setIsOpen(false);
   };
 
-  const navLinks = [
+  const isViralPage = location.pathname === '/viral-videos' || location.pathname === '/player' || location.pathname.startsWith('/video/');
+
+  const navLinks = isViralPage ? [
+    { label: 'Viral Home', path: '/viral-videos', icon: Flame },
+    { label: 'Bookmarks', path: '/favorites', icon: Bookmark },
+    { label: 'Support', path: '/support', icon: HelpCircle },
+    { label: 'Go to TeraStream', path: isLoggedIn ? '/home' : '/landing', icon: Play, isTeraStreamLink: true },
+  ] : [
     { label: 'Home', path: isLoggedIn ? '/home' : '/landing', icon: Home },
     { label: 'Buy Premium', path: '/buy-premium', icon: Crown, isPremium: true },
     { label: 'TeraBox Videos', path: '/viral-videos', icon: Tv },
@@ -31,7 +38,15 @@ const Navbar = () => {
     { label: 'Support', path: '/support', icon: HelpCircle },
   ];
 
-  const navLinksMobile = [
+  const navLinksMobile = isViralPage ? [
+    { label: 'Viral', path: '/viral-videos', icon: Flame },
+    { label: 'Saved', path: '/favorites', icon: Bookmark },
+    isAdmin 
+      ? { label: 'Admin', path: '/admin', icon: ShieldAlert, isAdminLink: true }
+      : { label: 'Premium', path: '/buy-premium', icon: Crown, isPremium: true },
+    { label: 'Player', path: isLoggedIn ? '/home' : '/landing', icon: Play, isTeraStreamLink: true },
+    { label: 'Profile', path: isLoggedIn ? '/profile' : '/login', icon: User },
+  ] : [
     { label: 'Home', path: isLoggedIn ? '/home' : '/landing', icon: Home },
     { label: 'Viral', path: '/viral-videos', icon: Tv },
     isAdmin 
@@ -49,14 +64,31 @@ const Navbar = () => {
         {/* Left Side: Logo */}
         <div className="flex items-center gap-2">
           {/* Logo Section */}
-          <Link to={isLoggedIn ? '/home' : '/landing'} className="flex items-center gap-2.5 font-black text-xl text-brand-text hover:opacity-95 transition-opacity">
-            <div className="bg-gradient-to-tr from-[#2563eb] via-[#3b82f6] to-[#60a5fa] w-8 h-8 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20 border border-white/10">
-              <Play className="fill-white text-white w-3.5 h-3.5 translate-x-0.5" />
-            </div>
-            <div className="flex items-center select-none font-black text-xl tracking-tight leading-none">
-              <span className="text-white">Tera</span>
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-[#3b82f6] to-[#60a5fa] drop-shadow-[0_2px_8px_rgba(59,130,246,0.3)]">Stream</span>
-            </div>
+          <Link 
+            to={isViralPage ? '/viral-videos' : (isLoggedIn ? '/home' : '/landing')} 
+            className="flex items-center gap-2.5 font-black text-xl text-brand-text hover:opacity-95 transition-opacity"
+          >
+            {isViralPage ? (
+              <>
+                <div className="bg-gradient-to-tr from-[#ff2e93] via-[#ff6b35] to-[#ffab00] w-8 h-8 rounded-xl flex items-center justify-center shadow-lg shadow-pink-500/20 border border-white/10">
+                  <Flame className="fill-white text-white w-3.5 h-3.5" />
+                </div>
+                <div className="flex items-center select-none font-black text-xl tracking-tight leading-none">
+                  <span className="text-white">Tera</span>
+                  <span className="bg-clip-text text-transparent bg-gradient-to-r from-[#ff2e93] to-[#ff8c32] drop-shadow-[0_2px_8px_rgba(255,46,147,0.3)]">Viral</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="bg-gradient-to-tr from-[#2563eb] via-[#3b82f6] to-[#60a5fa] w-8 h-8 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20 border border-white/10">
+                  <Play className="fill-white text-white w-3.5 h-3.5 translate-x-0.5" />
+                </div>
+                <div className="flex items-center select-none font-black text-xl tracking-tight leading-none">
+                  <span className="text-white">Tera</span>
+                  <span className="bg-clip-text text-transparent bg-gradient-to-r from-[#3b82f6] to-[#60a5fa] drop-shadow-[0_2px_8px_rgba(59,130,246,0.3)]">Stream</span>
+                </div>
+              </>
+            )}
           </Link>
         </div>
 
@@ -207,7 +239,11 @@ const Navbar = () => {
                     ? 'text-[#fbbf24] bg-yellow-500/5' 
                     : link.isAdminLink
                       ? 'text-[#ef4444] bg-red-500/5'
-                      : 'text-[#2563eb] bg-blue-500/5' 
+                      : link.isTeraStreamLink
+                        ? 'text-[#2563eb] bg-blue-500/5'
+                        : isViralPage
+                          ? 'text-[#ff2e93] bg-[#ff2e93]/5'
+                          : 'text-[#2563eb] bg-blue-500/5' 
                   : link.isPremium 
                     ? 'text-[#d97706]/70' 
                     : link.isAdminLink
@@ -221,7 +257,11 @@ const Navbar = () => {
                     ? 'bg-[#fbbf24] shadow-[0_0_8px_rgba(251,191,36,0.5)]' 
                     : link.isAdminLink
                       ? 'bg-[#ef4444] shadow-[0_0_8px_rgba(239,68,68,0.5)]'
-                      : 'bg-[#2563eb] shadow-[0_0_8px_rgba(37,99,235,0.5)]'
+                      : link.isTeraStreamLink
+                        ? 'bg-[#2563eb] shadow-[0_0_8px_rgba(37,99,235,0.5)]'
+                        : isViralPage
+                          ? 'bg-gradient-to-r from-[#ff2e93] to-[#ff8c32] shadow-[0_0_8px_rgba(255,46,147,0.5)]'
+                          : 'bg-[#2563eb] shadow-[0_0_8px_rgba(37,99,235,0.5)]'
                 }`} />
               )}
               <Icon className={`w-5 h-5 transition-transform duration-300 ${isActive ? 'scale-110' : 'opacity-70'}`} />

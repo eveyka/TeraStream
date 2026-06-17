@@ -5,19 +5,14 @@ import { ThemeProvider } from './context/ThemeContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AppRoutes from './routes/AppRoutes';
-import ViralNavbar from './components/ViralNavbar';
-import ViralFooter from './components/ViralFooter';
-import SubdomainSimulator from './components/SubdomainSimulator';
-import { isViralSubdomain } from './config/subdomain';
 
 // Main entry point layout component
 const MainLayout = () => {
   const location = useLocation();
   const { user, loading } = useAuth();
-  const isViral = isViralSubdomain();
   
-  // Hide Navbar & Footer on Splash Screen (only when on main domain - on viral subdomain there is no splash screen)
-  const isSplash = !isViral && location.pathname === '/';
+  // Hide Navbar & Footer on Splash Screen
+  const isSplash = location.pathname === '/';
 
   useEffect(() => {
     // Wait until loading finishes
@@ -64,14 +59,13 @@ const MainLayout = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-brand-bg text-brand-text font-sans">
-      {!isSplash && (isViral ? <ViralNavbar /> : <Navbar />)}
+      {!isSplash && <Navbar />}
       
       <main className="flex-1 w-full mx-auto pb-16 lg:pb-0">
         <AppRoutes />
       </main>
 
-      {!isSplash && (isViral ? <ViralFooter /> : <Footer />)}
-      <SubdomainSimulator />
+      {!isSplash && <Footer />}
     </div>
   );
 };
