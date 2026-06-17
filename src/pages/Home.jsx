@@ -885,7 +885,7 @@ const Home = () => {
                     hlsMasterUrl={video.hlsMasterUrl}
                     size={video.size}
                     hideActions={true}
-                    autoPlay={autoplay}
+                    autoPlay={true}
                     poster=""
                     rawUrl={video.rawUrl}
                     shortUrl={video.shortUrl}

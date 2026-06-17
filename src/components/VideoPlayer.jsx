@@ -873,7 +873,15 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           onTimeUpdate={handleTimeUpdate}
           onLoadedMetadata={handleLoadedMetadata}
           onClick={handlePlayerClick}
-          onCanPlay={() => { setVideoLoading(false); setVideoError(null); }}
+          onCanPlay={() => {
+            setVideoLoading(false);
+            setVideoError(null);
+            if (autoPlay && !isBlocked) {
+              videoRef.current.play()
+                .then(() => setIsPlaying(true))
+                .catch(e => console.warn("[VideoPlayer] Autoplay prevented on canplay:", e.message));
+            }
+          }}
           onWaiting={() => setVideoLoading(true)}
           onPlaying={() => setVideoLoading(false)}
           onPlay={() => {
