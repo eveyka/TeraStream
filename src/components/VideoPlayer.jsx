@@ -949,13 +949,25 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         />
 
         {/* Buffering / Loading Spinner Overlay */}
-        {videoLoading && !videoError && (
+        {videoLoading && isPlaying && !videoError && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/60 pointer-events-none z-10">
             <div className="w-14 h-14 border-4 border-white/10 border-t-brand-primary rounded-full animate-spin" />
             <span className="text-xs font-bold text-white/70">
               {triedProxy ? 'Proxy failed. Trying direct CDN...' : 'Buffering stream...'}
             </span>
           </div>
+        )}
+
+        {/* Big Play Button Overlay when Paused */}
+        {!isPlaying && !videoLoading && !videoError && !isBlocked && (
+          <button 
+            onClick={togglePlay}
+            className="absolute inset-0 flex items-center justify-center bg-black/30 hover:bg-black/40 transition-colors z-10 group/playbtn cursor-pointer"
+          >
+            <div className="w-16 h-16 rounded-full bg-brand-primary/95 text-white flex items-center justify-center shadow-lg group-hover/playbtn:scale-110 transition-transform duration-200">
+              <Play className="w-8 h-8 fill-white ml-1" />
+            </div>
+          </button>
         )}
 
         {/* Error Overlay */}
