@@ -22,7 +22,8 @@ const defaultForm = {
     const d = new Date();
     d.setMonth(d.getMonth() + 1);
     return d.toISOString().slice(0, 10);
-  })()
+  })(),
+  allowDownload: true
 };
 
 const AdminDevelopers = () => {
@@ -51,6 +52,7 @@ const AdminDevelopers = () => {
             expiresAt: dev.developerPlan?.expiresAt
               ? new Date(dev.developerPlan.expiresAt).toISOString().slice(0, 10)
               : defaultForm.expiresAt,
+            allowDownload: dev.developerPlan?.allowDownload !== false,
           };
         });
         setEditForms(forms);
@@ -82,6 +84,7 @@ const AdminDevelopers = () => {
         requestLimit: parseInt(form.requestLimit),
         pricePaid: parseFloat(form.pricePaid),
         expiresAt: new Date(form.expiresAt).toISOString(),
+        allowDownload: form.allowDownload
       });
       await fetchDevelopers();
       setExpandedUid(null);
@@ -104,6 +107,7 @@ const AdminDevelopers = () => {
         expiresAt: form.expiresAt
           ? new Date(form.expiresAt).toISOString()
           : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        allowDownload: form.allowDownload !== undefined ? form.allowDownload : (dev?.developerPlan?.allowDownload !== false),
       });
       await fetchDevelopers();
     } catch (err) {
@@ -419,6 +423,27 @@ const AdminDevelopers = () => {
                           className="bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-brand-primary/50 transition-colors"
                         />
                       </div>
+                    </div>
+
+                    {/* Access Permissions */}
+                    <div className="flex items-center justify-between p-3.5 bg-black/40 border border-white/10 rounded-xl mt-1">
+                      <div className="flex flex-col text-left gap-0.5">
+                        <span className="text-xs font-bold text-white">Allow Download API Access (dlink)</span>
+                        <span className="text-[10px] text-brand-muted">If disabled, the resolved parse API payload will exclude the direct download link, making it Play-Only.</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleFormChange(dev.uid, 'allowDownload', !form.allowDownload)}
+                        className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                          form.allowDownload ? 'bg-brand-primary' : 'bg-zinc-700'
+                        }`}
+                      >
+                        <span
+                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                            form.allowDownload ? 'translate-x-5' : 'translate-x-0'
+                          }`}
+                        />
+                      </button>
                     </div>
 
                     {/* Requested date info */}
