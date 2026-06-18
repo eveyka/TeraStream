@@ -5,7 +5,7 @@ import { useTheme } from '../context/ThemeContext';
 import CoinsRewardWidget from './CoinsRewardWidget';
 import { 
   Play, Menu, X, Sun, Moon, LogOut, User, Settings, 
-  Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Coins, Flame
+  Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Coins, Flame, Terminal
 } from 'lucide-react';
 
 const Navbar = () => {
@@ -211,6 +211,14 @@ const Navbar = () => {
                     >
                       <User className="w-4 h-4" />
                       <span>My Profile</span>
+                    </Link>
+                    <Link 
+                      to="/developer" 
+                      onClick={() => setShowProfileMenu(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-[#94a3b8] hover:text-white hover:bg-white/[0.04] transition-colors rounded-lg mx-1"
+                    >
+                      <Terminal className="w-4 h-4" />
+                      <span>Developer API</span>
                     </Link>
                     <Link 
                       to="/settings" 
