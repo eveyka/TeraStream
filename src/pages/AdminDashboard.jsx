@@ -132,6 +132,12 @@ const AdminDashboard = () => {
   const [planSavingId, setPlanSavingId] = useState(null);
   const [plansMsg, setPlansMsg] = useState(null);
 
+  // Developer Plans Manager States
+  const [devPlans, setDevPlans] = useState([]);
+  const [loadingDevPlans, setLoadingDevPlans] = useState(false);
+  const [devPlanSavingId, setDevPlanSavingId] = useState(null);
+  const [devPlansMsg, setDevPlansMsg] = useState(null);
+
   const { fetchSettings } = useAuth();
 
   // System Settings States
@@ -223,6 +229,46 @@ const AdminDashboard = () => {
     }
   };
 
+  const fetchDevPlans = async () => {
+    setLoadingDevPlans(true);
+    try {
+      const res = await api.get('/admin/developer-plans');
+      if (res.data.status === 'success') {
+        setDevPlans(res.data.data || []);
+      }
+    } catch (_) {}
+    setLoadingDevPlans(false);
+  };
+
+  const handleDevPlanInputChange = (id, field, value) => {
+    setDevPlans(prev => prev.map(p => {
+      if (p.id === id) {
+        return { ...p, [field]: value };
+      }
+      return p;
+    }));
+  };
+
+  const handleUpdateDevPlan = async (planId, price, origPrice, requestLimit) => {
+    setDevPlanSavingId(planId);
+    setDevPlansMsg(null);
+    try {
+      const res = await api.put(`/admin/developer-plans/${planId}`, {
+        price: parseFloat(price),
+        origPrice: parseFloat(origPrice),
+        requestLimit: parseInt(requestLimit)
+      });
+      if (res.data.status === 'success') {
+        setDevPlansMsg({ type: 'success', text: 'Developer plan pricing updated successfully!' });
+        fetchDevPlans();
+      }
+    } catch (err) {
+      setDevPlansMsg({ type: 'error', text: err.response?.data?.message || 'Failed to update developer plan pricing.' });
+    } finally {
+      setDevPlanSavingId(null);
+    }
+  };
+
   const fetchCookies = async () => {
     setLoadingCookies(true);
     try {
@@ -282,6 +328,7 @@ const AdminDashboard = () => {
     fetchAdminStats();
     fetchCookies();
     fetchPlans();
+    fetchDevPlans();
     fetchReports();
     fetchAdminPosts();
     fetchSysSettings();
@@ -1224,6 +1271,110 @@ const AdminDashboard = () => {
                           <CheckCircle2 className="w-4 h-4 text-black" />
                         )}
                         <span>Save Pricing</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </GlassCard>
+
+          {/* ─── Developer API Pricing Plans Manager ─── */}
+          <GlassCard className="border border-white/5 mt-8" hover={false}>
+            <div className="flex items-center justify-between gap-4 border-b border-white/5 pb-4 mb-5">
+              <div className="flex items-center gap-2.5">
+                <Crown className="w-5 h-5 text-brand-primary fill-brand-primary/20" />
+                <div>
+                  <h3 className="text-sm font-bold text-white uppercase tracking-wider">Developer API Pricing Plans Manager</h3>
+                  <p className="text-xs text-brand-muted mt-0.5">Manage rates and request limits for Monthly and Yearly Developer API plans</p>
+                </div>
+              </div>
+            </div>
+
+            {devPlansMsg && (
+              <div className={`mb-5 p-3.5 rounded-xl text-xs font-semibold border ${
+                devPlansMsg.type === 'success'
+                  ? 'bg-brand-success/15 border-brand-success/30 text-brand-success'
+                  : 'bg-brand-error/15 border-brand-error/30 text-brand-error'
+              }`}>
+                {devPlansMsg.text}
+              </div>
+            )}
+
+            {loadingDevPlans ? (
+              <div className="text-center py-10 text-brand-muted text-xs font-semibold">Loading developer plans configuration...</div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {devPlans.map((plan) => {
+                  const discountVal = plan.origPrice ? Math.round(((plan.origPrice - plan.price) / plan.origPrice) * 100) : 0;
+                  return (
+                    <div key={plan.id} className="flex flex-col gap-4 p-5 bg-white/5 border border-white/5 rounded-2xl hover:border-white/10 transition-all duration-200">
+                      <div className="flex items-center justify-between">
+                        <div className="flex flex-col">
+                          <span className="text-xs font-black text-white">{plan.name}</span>
+                          <span className="text-[10px] text-brand-muted mt-0.5 font-bold uppercase tracking-wider">{plan.badge || 'API Plan Option'}</span>
+                        </div>
+                        <span className="text-[9px] bg-brand-primary/10 border border-brand-primary/20 text-brand-primary px-2 py-0.5 rounded font-black uppercase tracking-wider">
+                          {discountVal}% OFF
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col gap-3.5 mt-2">
+                        {/* Price (Actual) */}
+                        <div className="flex flex-col gap-1.5">
+                          <label className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider">Discounted Price (₹)</label>
+                          <input
+                            type="number"
+                            required
+                            min="1"
+                            value={plan.price}
+                            onChange={(e) => handleDevPlanInputChange(plan.id, 'price', e.target.value)}
+                            placeholder="e.g. 1599"
+                            className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-brand-primary/50 transition-colors font-bold"
+                          />
+                        </div>
+
+                        {/* Original Price */}
+                        <div className="flex flex-col gap-1.5">
+                          <label className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider">Original Price (₹)</label>
+                          <input
+                            type="number"
+                            required
+                            min="1"
+                            value={plan.origPrice}
+                            onChange={(e) => handleDevPlanInputChange(plan.id, 'origPrice', e.target.value)}
+                            placeholder="e.g. 2499"
+                            className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-brand-primary/50 transition-colors font-bold"
+                          />
+                        </div>
+
+                        {/* Request Limit */}
+                        <div className="flex flex-col gap-1.5">
+                          <label className="text-[10px] font-bold text-[#94a3b8] uppercase tracking-wider">API Key Requests Limit</label>
+                          <input
+                            type="number"
+                            required
+                            min="1"
+                            value={plan.requestLimit}
+                            onChange={(e) => handleDevPlanInputChange(plan.id, 'requestLimit', e.target.value)}
+                            placeholder="e.g. 5000"
+                            className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-brand-primary/50 transition-colors font-bold"
+                          />
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={devPlanSavingId === plan.id}
+                        onClick={() => handleUpdateDevPlan(plan.id, plan.price, plan.origPrice, plan.requestLimit)}
+                        className="w-full mt-2 bg-brand-primary hover:bg-brand-primary/85 disabled:opacity-50 text-black py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer shadow-lg"
+                      >
+                        {devPlanSavingId === plan.id ? (
+                          <RefreshCw className="w-4 h-4 animate-spin text-black" />
+                        ) : (
+                          <CheckCircle2 className="w-4 h-4 text-black" />
+                        )}
+                        <span>Save Pricing & Limits</span>
                       </button>
                     </div>
                   );

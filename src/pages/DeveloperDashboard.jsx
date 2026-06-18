@@ -28,7 +28,8 @@ const DeveloperDashboard = () => {
   const [error, setError] = useState(null);
   const [revealKey, setRevealKey] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [selectedPlanId, setSelectedPlanId] = useState('api_play_only');
+  const [devPlans, setDevPlans] = useState([]);
+  const [selectedPlanId, setSelectedPlanId] = useState('');
 
   // Playground states
   const [testUrl, setTestUrl] = useState('https://terabox.com/s/1DAQBkVn96x6F94gjPI-zAQ');
@@ -42,11 +43,19 @@ const DeveloperDashboard = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.get('/developer/profile');
-      if (res.data.status === 'success') {
-        setProfile(res.data.data);
-        if (res.data.data.developerPlan?.apiKey) {
-          setTestApiKey(res.data.data.developerPlan.apiKey);
+      const profileRes = await api.get('/developer/profile');
+      if (profileRes.data.status === 'success') {
+        setProfile(profileRes.data.data);
+        if (profileRes.data.data.developerPlan?.apiKey) {
+          setTestApiKey(profileRes.data.data.developerPlan.apiKey);
+        }
+      }
+
+      const plansRes = await api.get('/developer/plans');
+      if (plansRes.data.status === 'success') {
+        setDevPlans(plansRes.data.data);
+        if (plansRes.data.data.length > 0) {
+          setSelectedPlanId(plansRes.data.data[0].id);
         }
       }
     } catch (err) {
@@ -87,7 +96,8 @@ const DeveloperDashboard = () => {
       const res = await api.post('/developer/key/create-order', { planId });
       if (res.data.status === 'success') {
         const orderData = res.data.data;
-        const planName = planId === 'api_play_only' ? 'Play-Only API Access' : 'Full Access API';
+        const selectedPlan = devPlans.find(p => p.id === planId);
+        const planName = selectedPlan?.name || 'Developer API Access';
         
         const options = {
           key: orderData.keyId,
@@ -230,26 +240,40 @@ const DeveloperDashboard = () => {
                     onChange={(e) => setSelectedPlanId(e.target.value)}
                     className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-brand-primary cursor-pointer"
                   >
-                    <option value="api_play_only">Play-Only API Access — ₹1,599/mo</option>
-                    <option value="api_full_access">Full Access API — ₹2,999/mo</option>
+                    {devPlans.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} — ₹{p.price.toLocaleString()}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
                 {/* Plan Details Card */}
-                <div className="bg-black/35 rounded-xl border border-white/5 p-4 flex flex-col gap-3">
-                  <div className="flex items-center justify-between text-xs font-bold text-white border-b border-white/5 pb-2">
-                    <span>{selectedPlanId === 'api_play_only' ? 'Play-Only Access' : 'Full Access'}</span>
-                    <span className="text-brand-primary text-sm font-black">
-                      {selectedPlanId === 'api_play_only' ? '₹1,599/mo' : '₹2,999/mo'}
-                    </span>
-                  </div>
-                  <ul className="text-[11px] text-[#94a3b8] flex flex-col gap-1.5 list-disc list-inside">
-                    <li>5,000 API requests limit</li>
-                    <li>Uncapped HLS streaming bandwidth</li>
-                    <li>Downloads (dlink): {selectedPlanId === 'api_play_only' ? '❌ Excluded' : '✅ Unlocked'}</li>
-                    <li>Android, Web & VLC Player embedding</li>
-                  </ul>
-                </div>
+                {(() => {
+                  const selPlan = devPlans.find(p => p.id === selectedPlanId);
+                  return (
+                    <div className="bg-black/35 rounded-xl border border-white/5 p-4 flex flex-col gap-3">
+                      <div className="flex items-center justify-between text-xs font-bold text-white border-b border-white/5 pb-2">
+                        <span>{selPlan?.name || 'API Access'}</span>
+                        <span className="text-brand-primary text-sm font-black">
+                          ₹{selPlan ? selPlan.price.toLocaleString() : '0'}
+                        </span>
+                      </div>
+                      <ul className="text-[11px] text-[#94a3b8] flex flex-col gap-1.5 list-disc list-inside">
+                        {selPlan?.features?.map((feat, idx) => (
+                          <li key={idx}>{feat}</li>
+                        )) || (
+                          <>
+                            <li>Capped API requests</li>
+                            <li>Uncapped streaming bandwidth</li>
+                            <li>Only video URL parsing</li>
+                            <li>VLC, HTML5, Android embedding support</li>
+                          </>
+                        )}
+                      </ul>
+                    </div>
+                  );
+                })()}
 
                 <div className="flex flex-col gap-3">
                   <button
@@ -481,7 +505,6 @@ axios.get('${window.location.origin}/api/developer/parse', {
 })
 .then(response => {
   console.log('Video Stream URL:', response.data.data.streamUrl);
-  console.log('Direct Download Link:', response.data.data.dlink);
 })
 .catch(error => {
   console.error('API Error:', error.response?.data?.message || error.message);
