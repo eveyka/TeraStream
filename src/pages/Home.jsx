@@ -7,7 +7,7 @@ import AdsterraNativeBanner from '../components/AdsterraNativeBanner';
 import api from '../services/api';
 import { 
   Play, Link2, ShieldAlert, Sparkles, TrendingUp, 
-  History, Compass, Heart, Clipboard, X, ArrowRight, Crown, Download, Bookmark, Tv, ChevronDown, Trash2, Eye, Share2, Loader2, Flag, Edit, Coins
+  History, Compass, Heart, Clipboard, X, ArrowRight, Crown, Download, Bookmark, Tv, ChevronDown, Trash2, Eye, Share2, Loader2, Flag, Edit, Coins, Move
 } from 'lucide-react';
 
 const Home = () => {
@@ -33,6 +33,22 @@ const Home = () => {
   const [copied, setCopied] = useState(false);
   const [resumeProgress, setResumeProgress] = useState(0);
   const [isMiniPlayer, setIsMiniPlayer] = useState(false);
+  const [miniPosition, setMiniPosition] = useState({ bottom: 24, right: 24 });
+  const [miniWidth, setMiniWidth] = useState(320);
+
+  const isDraggingRef = useRef(false);
+  const dragStartRef = useRef({ startX: 0, startY: 0, startBottom: 24, startRight: 24 });
+
+  const isResizingRef = useRef(false);
+  const resizeStartRef = useRef({ startX: 0, startWidth: 320 });
+
+  useEffect(() => {
+    if (!isMiniPlayer) {
+      setMiniPosition({ bottom: 24, right: 24 });
+      setMiniWidth(320);
+    }
+  }, [isMiniPlayer]);
+
   const videoRef = useRef(null);
   const playerCardRef = useRef(null);
   const lastLoadedRef = useRef({ videoId: null, uid: null });
@@ -919,23 +935,125 @@ const Home = () => {
                   </div>
                 )}
                 
-                <div className={
-                  isMiniPlayer 
-                    ? "fixed bottom-6 right-6 w-[280px] sm:w-[320px] aspect-video z-50 shadow-2xl rounded-2xl overflow-hidden border border-white/10 bg-black animate-mini-player"
-                    : "w-full h-full"
-                }>
+                <div 
+                  className={
+                    isMiniPlayer 
+                      ? "fixed z-50 shadow-2xl rounded-2xl overflow-hidden border border-white/10 bg-black animate-mini-player"
+                      : "w-full h-full"
+                  }
+                  style={
+                    isMiniPlayer
+                      ? {
+                          bottom: `${miniPosition.bottom}px`,
+                          right: `${miniPosition.right}px`,
+                          width: `${miniWidth}px`,
+                          height: `${Math.round((miniWidth * 9) / 16)}px`,
+                        }
+                      : {}
+                  }
+                >
                   {isMiniPlayer && (
-                    /* Close button for Mini Player */
-                    <button 
-                      onClick={() => {
-                        if (videoRef.current) videoRef.current.pause();
-                        setVideo(null);
-                      }}
-                      className="absolute top-2.5 right-2.5 z-50 p-1.5 rounded-full bg-black/60 hover:bg-black/80 text-white cursor-pointer transition-colors"
-                      title="Close Video"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
+                    <>
+                      {/* Resize Handle top-left */}
+                      <div 
+                        onPointerDown={(e) => {
+                          if (e.button !== 0) return;
+                          e.stopPropagation();
+                          isResizingRef.current = true;
+                          resizeStartRef.current = {
+                            startX: e.clientX,
+                            startWidth: miniWidth
+                          };
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                        }}
+                        onPointerMove={(e) => {
+                          if (!isResizingRef.current) return;
+                          e.stopPropagation();
+                          const dx = e.clientX - resizeStartRef.current.startX;
+                          let newWidth = resizeStartRef.current.startWidth - dx;
+                          const minWidth = 240;
+                          const maxWidth = Math.min(720, window.innerWidth - 32);
+                          newWidth = Math.max(minWidth, Math.min(maxWidth, newWidth));
+                          setMiniWidth(newWidth);
+                        }}
+                        onPointerUp={(e) => {
+                          e.stopPropagation();
+                          isResizingRef.current = false;
+                          try {
+                            e.currentTarget.releasePointerCapture(e.pointerId);
+                          } catch (err) {}
+                        }}
+                        onPointerCancel={(e) => {
+                          e.stopPropagation();
+                          isResizingRef.current = false;
+                          try {
+                            e.currentTarget.releasePointerCapture(e.pointerId);
+                          } catch (err) {}
+                        }}
+                        className="absolute top-0 left-0 w-8 h-8 cursor-nwse-resize z-[55] flex items-center justify-center group"
+                        title="Drag to resize"
+                      >
+                        <div className="w-3.5 h-3.5 border-t-2 border-l-2 border-white/40 group-hover:border-white transition-colors rounded-tl-sm" />
+                      </div>
+
+                      {/* Drag Handle Top Bar */}
+                      <div 
+                        onPointerDown={(e) => {
+                          if (e.button !== 0) return;
+                          isDraggingRef.current = true;
+                          dragStartRef.current = {
+                            startX: e.clientX,
+                            startY: e.clientY,
+                            startBottom: miniPosition.bottom,
+                            startRight: miniPosition.right
+                          };
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                        }}
+                        onPointerMove={(e) => {
+                          if (!isDraggingRef.current) return;
+                          const dx = e.clientX - dragStartRef.current.startX;
+                          const dy = e.clientY - dragStartRef.current.startY;
+                          let newRight = dragStartRef.current.startRight - dx;
+                          let newBottom = dragStartRef.current.startBottom - dy;
+                          
+                          const miniHeight = Math.round((miniWidth * 9) / 16);
+                          const maxRight = window.innerWidth - miniWidth - 8;
+                          const maxBottom = window.innerHeight - miniHeight - 8;
+                          newRight = Math.max(8, Math.min(maxRight, newRight));
+                          newBottom = Math.max(8, Math.min(maxBottom, newBottom));
+                          
+                          setMiniPosition({ bottom: newBottom, right: newRight });
+                        }}
+                        onPointerUp={(e) => {
+                          isDraggingRef.current = false;
+                          try {
+                            e.currentTarget.releasePointerCapture(e.pointerId);
+                          } catch (err) {}
+                        }}
+                        onPointerCancel={(e) => {
+                          isDraggingRef.current = false;
+                          try {
+                            e.currentTarget.releasePointerCapture(e.pointerId);
+                          } catch (err) {}
+                        }}
+                        className="absolute top-0 right-0 left-8 h-8 cursor-move z-50 flex items-center px-2 select-none bg-black/50 backdrop-blur-md border-b border-white/5 active:cursor-grabbing text-[10px] font-bold text-white/80"
+                      >
+                        <Move className="w-3.5 h-3.5 text-white/60 mr-1.5 shrink-0" />
+                        <span className="truncate pr-12">Mini Player - Drag to move</span>
+                      </div>
+
+                      {/* Close button for Mini Player */}
+                      <button 
+                        onClick={() => {
+                          if (videoRef.current) videoRef.current.pause();
+                          setVideo(null);
+                        }}
+                        className="absolute top-1.5 right-1.5 z-[51] p-1 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer transition-colors"
+                        title="Close Video"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </>
                   )}
                   
                   <VideoPlayer
