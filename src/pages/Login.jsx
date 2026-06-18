@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import GlassCard from '../components/GlassCard';
+import GlassCard from '@/components/ui/GlassCard';
 import { Mail, Lock, ShieldAlert, Sparkles, CheckCircle2 } from 'lucide-react';
 
 const Login = () => {

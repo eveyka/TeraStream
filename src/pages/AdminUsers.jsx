@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import GlassCard from '../components/GlassCard';
+import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
 import { ShieldAlert, Users, Search, Ban, Trash2, ArrowLeft, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import GlassCard from '../components/GlassCard';
+import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
 import { HelpCircle, Mail, FileText, Send, CheckCircle2, ShieldAlert } from 'lucide-react';
 

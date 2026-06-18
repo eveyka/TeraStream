@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import GlassCard from '../components/GlassCard';
+import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
 import { History as HistoryIcon, Play, Trash2, RotateCcw, Loader2 } from 'lucide-react';
 

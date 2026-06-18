@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import GlassCard from '../components/GlassCard';
+import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
 import { 
   Key, ShieldCheck, HelpCircle, Code, Copy, Eye, EyeOff, 

@@ -1,53 +1,30 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import GlassCard from '../components/GlassCard';
-import api from '../services/api';
+import React, { useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
+import GlassCard from '@/components/ui/GlassCard';
+import api from '@/services/api';
+import useCounter from '@/hooks/useCounter';
+import useIntersectionObserver from '@/hooks/useIntersectionObserver';
 import { 
   Play, Shield, Zap, Sparkles, HardDrive, Smartphone,
   ChevronDown, ChevronUp, Link2, Clipboard, Download, Crown, ArrowRight, ShieldAlert, CheckCircle2, Globe
 } from 'lucide-react';
 
-// Animated counter hook
-const useCounter = (target, duration = 2000, start = false) => {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    if (!start) return;
-    let startTime = null;
-    const step = (timestamp) => {
-      if (!startTime) startTime = timestamp;
-      const progress = Math.min((timestamp - startTime) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setCount(Math.floor(eased * target));
-      if (progress < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }, [target, duration, start]);
-  return count;
-};
-
 const Landing = () => {
-  const { isLoggedIn, loginAsGuest } = useAuth();
+  const { isLoggedIn, loginAsGuest, settings } = useAuth();
   const navigate = useNavigate();
 
   const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [activeAction, setActiveAction] = useState(null);
   const [error, setError] = useState(null);
-  const [statsVisible, setStatsVisible] = useState(false);
+  const [copied, setCopied] = useState(false);
+
   const statsRef = useRef(null);
+  const statsVisible = useIntersectionObserver(statsRef, { threshold: 0.2 });
 
-  const streamers = useCounter(10000, 2200, statsVisible);
-  const links = useCounter(1200000, 2500, statsVisible);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) setStatsVisible(true); },
-      { threshold: 0.4 }
-    );
-    if (statsRef.current) observer.observe(statsRef.current);
-    return () => observer.disconnect();
-  }, []);
+  const streamers = useCounter(10000, 2000, statsVisible);
+  const links = useCounter(1200000, 2200, statsVisible);
 
   const handleAction = async (e, actionType) => {
     e?.preventDefault();
@@ -84,7 +61,12 @@ const Landing = () => {
   const handlePasteFromClipboard = async () => {
     try {
       const text = await navigator.clipboard.readText();
-      if (text) { setUrl(text); setError(null); }
+      if (text) {
+        setUrl(text);
+        setError(null);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      }
     } catch (err) {
       console.warn('[Clipboard] Read failed:', err);
     }
@@ -141,80 +123,84 @@ const Landing = () => {
   const [activeFaq, setActiveFaq] = useState(null);
 
   return (
-    <div className="w-full relative min-h-screen overflow-x-hidden">
+    <div className="w-full relative min-h-screen overflow-x-hidden bg-mesh-dark">
       
-      {/* Background animated orbs */}
+      {/* Background animated glow orbs */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-        <div className="absolute top-[-10%] left-[20%] w-[500px] h-[500px] rounded-full opacity-[0.04] animate-orb" style={{ background: 'radial-gradient(circle, #3b82f6, transparent)' }} />
-        <div className="absolute top-[30%] right-[10%] w-[400px] h-[400px] rounded-full opacity-[0.035] animate-orb-delay" style={{ background: 'radial-gradient(circle, #6366f1, transparent)' }} />
-        <div className="absolute bottom-[10%] left-[5%] w-[350px] h-[350px] rounded-full opacity-[0.03] animate-orb" style={{ background: 'radial-gradient(circle, #8b5cf6, transparent)', animationDuration: '18s' }} />
+        <div className="absolute top-[-20%] left-[10%] w-[600px] h-[600px] rounded-full opacity-[0.05] animate-orb" style={{ background: 'radial-gradient(circle, #3b82f6 0%, transparent 70%)' }} />
+        <div className="absolute top-[25%] right-[-10%] w-[500px] h-[500px] rounded-full opacity-[0.04] animate-orb-delay" style={{ background: 'radial-gradient(circle, #6366f1 0%, transparent 70%)' }} />
+        <div className="absolute bottom-[-10%] left-[-5%] w-[450px] h-[450px] rounded-full opacity-[0.035] animate-orb" style={{ background: 'radial-gradient(circle, #8b5cf6 0%, transparent 70%)', animationDuration: '20s' }} />
       </div>
 
-      {/* ═══════════════════════════════════ HERO ═══════════════════════════════════ */}
-      <div className="max-w-3xl mx-auto px-4 pt-10 pb-6 md:pt-16 md:pb-8 flex flex-col gap-6 md:gap-8 relative z-10">
+      {/* Hero Section */}
+      <div className="max-w-4xl mx-auto px-4 pt-16 pb-12 md:pt-24 md:pb-16 flex flex-col gap-8 md:gap-12 relative z-10">
 
-        {/* Title */}
-        <div className="flex flex-col gap-3 text-center animate-fade-up">
-          {/* Badge */}
+        {/* Badge & Title */}
+        <div className="flex flex-col gap-4 text-center animate-fade-up">
           <div className="flex justify-center">
-            <div className="inline-flex items-center gap-1.5 bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[10px] font-black uppercase tracking-widest px-3.5 py-1.5 rounded-full">
-              <Sparkles className="w-3 h-3 fill-current" />
+            <div className="inline-flex items-center gap-1.5 bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[10px] font-black uppercase tracking-widest px-4 py-1.5 rounded-full select-none shadow-[0_0_15px_rgba(59,130,246,0.1)]">
+              <Sparkles className="w-3.5 h-3.5 fill-current" />
               <span>Free TeraBox Video Streaming</span>
             </div>
           </div>
           
-          <h1 className="text-3xl md:text-5xl lg:text-6xl font-black leading-[1.1] tracking-tight">
+          <h1 className="text-3xl sm:text-5xl md:text-6xl font-black leading-[1.1] tracking-tight">
             <span className="text-white">Stream Any </span>
             <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-400 to-violet-400 animate-gradient-x">TeraBox Video</span>
             <br />
-            <span className="text-white">Instantly Online</span>
+            <span className="text-white text-glow-blue">Instantly Online</span>
           </h1>
           <p className="text-sm md:text-base text-[#94a3b8] font-medium max-w-xl mx-auto leading-relaxed">
-            No app. No login required. Paste your TeraBox link and stream or download at full HD quality — completely free.
+            Skip boundaries. No app, no speed caps, no intrusive redirections. Paste your TeraBox share URL and play or download instantly.
           </p>
         </div>
 
-        {/* Parser Box */}
-        <div className="animate-fade-up" style={{ animationDelay: '0.1s' }}>
-          <div className="bg-[#10131a] border border-white/[0.07] rounded-3xl p-5 md:p-7 shadow-[0_24px_80px_rgba(0,0,0,0.5)]">
+        {/* Glassmorphic Parser Input Container */}
+        <div className="animate-fade-up max-w-2xl mx-auto w-full" style={{ animationDelay: '0.1s' }}>
+          <div className="bg-[#10131a]/80 border border-white/[0.06] rounded-3xl p-5 md:p-8 shadow-[0_30px_90px_rgba(0,0,0,0.6)] backdrop-blur-2xl transition-all duration-300 hover:border-white/[0.1]">
             <form onSubmit={(e) => handleAction(e, 'play')} className="flex flex-col gap-4">
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-4">
                 
-                {/* URL input */}
-                <div className="relative">
-                  <Link2 className="absolute left-4 top-1/2 -translate-y-1/2 text-[#4b5563] w-4 h-4" />
-                  <input
-                    type="text"
-                    required
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                    placeholder="Paste your TeraBox link here..."
-                    className="w-full pl-11 pr-24 py-4 bg-[#080a0f] border border-white/[0.08] rounded-xl text-sm text-white placeholder-[#4b5563] font-semibold transition-all duration-200"
-                  />
-                  <button
-                    type="button"
-                    onClick={handlePasteFromClipboard}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-black px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition-all duration-200 cursor-pointer select-none active:scale-95"
-                  >
-                    <Clipboard className="w-3.5 h-3.5" />
-                    <span>PASTE</span>
-                  </button>
+                {/* Embedded URL Input with dynamic copy-paste state */}
+                <div className="relative group">
+                  <div className="absolute inset-0 bg-blue-500/5 rounded-xl blur-lg transition-all duration-300 group-focus-within:bg-blue-500/10 group-focus-within:blur-xl" />
+                  <div className="relative">
+                    <Link2 className="absolute left-4.5 top-1/2 -translate-y-1/2 text-[#64748b] w-4.5 h-4.5 transition-colors group-focus-within:text-blue-400" />
+                    <input
+                      type="text"
+                      required
+                      value={url}
+                      onChange={(e) => setUrl(e.target.value)}
+                      placeholder="Paste your TeraBox link here..."
+                      className="w-full pl-12 pr-24 py-4.5 bg-[#080a0f] border border-white/[0.08] rounded-xl text-sm text-white placeholder-[#4b5563] font-semibold transition-all duration-200 focus:border-blue-500/40 focus:ring-1 focus:ring-blue-500/40"
+                    />
+                    <button
+                      type="button"
+                      onClick={handlePasteFromClipboard}
+                      className={`absolute right-2 top-1/2 -translate-y-1/2 ${
+                        copied ? 'bg-emerald-600' : 'bg-blue-600 hover:bg-blue-500'
+                      } text-white text-[10px] font-black px-4 py-2.5 rounded-lg flex items-center gap-1.5 transition-all duration-200 cursor-pointer select-none active:scale-95 shadow-lg shadow-blue-500/10`}
+                    >
+                      <Clipboard className="w-3.5 h-3.5" />
+                      <span>{copied ? 'PASTED!' : 'PASTE'}</span>
+                    </button>
+                  </div>
                 </div>
 
-                {/* Action Buttons */}
-                <div className="grid grid-cols-2 gap-3">
+                {/* Primary Action Buttons */}
+                <div className="grid grid-cols-2 gap-3.5">
                   <button
                     type="button"
                     onClick={(e) => handleAction(e, 'play')}
                     disabled={loading}
-                    className="btn-play py-3.5 px-6 rounded-xl flex items-center justify-center gap-2 text-sm font-extrabold select-none disabled:opacity-50"
+                    className="btn-play py-4 px-6 rounded-xl flex items-center justify-center gap-2 text-sm font-extrabold select-none disabled:opacity-50 active:scale-[0.98]"
                   >
                     {loading && activeAction === 'play' ? (
                       <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                     ) : (
                       <>
-                        <Play className="fill-white w-4 h-4 translate-x-0.5" />
-                        <span>Play Now</span>
+                        <Play className="fill-white w-4.5 h-4.5 translate-x-0.5" />
+                        <span>Play Stream</span>
                       </>
                     )}
                   </button>
@@ -223,126 +209,131 @@ const Landing = () => {
                     type="button"
                     onClick={(e) => handleAction(e, 'download')}
                     disabled={loading}
-                    className="btn-download py-3.5 px-6 rounded-xl flex items-center justify-center gap-2 text-sm font-extrabold select-none disabled:opacity-50"
+                    className="btn-download py-4 px-6 rounded-xl flex items-center justify-center gap-2 text-sm font-extrabold select-none disabled:opacity-50 active:scale-[0.98]"
                   >
                     {loading && activeAction === 'download' ? (
                       <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                     ) : (
                       <>
-                        <Download className="w-4 h-4" />
-                        <span>Download</span>
+                        <Download className="w-4.5 h-4.5" />
+                        <span>Download HD</span>
                       </>
                     )}
                   </button>
                 </div>
 
-                {/* Trust indicators */}
-                <div className="flex items-center justify-center gap-4 text-[10px] text-[#4b5563] font-semibold pt-1">
-                  <span className="flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-emerald-500" /> No signup needed</span>
-                  <span className="flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-emerald-500" /> 100% Free</span>
-                  <span className="flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-emerald-500" /> HD Quality</span>
+                {/* Trust Badges */}
+                <div className="flex items-center justify-center gap-5 text-[10px] text-[#64748b] font-extrabold uppercase tracking-wider pt-2 border-t border-white/[0.04] mt-1 select-none">
+                  <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> No signup needed</span>
+                  <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> 100% Free</span>
+                  <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> HD Quality</span>
                 </div>
 
               </div>
             </form>
 
             {error && (
-              <div className="mt-4 p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2.5">
-                <ShieldAlert className="w-4 h-4 flex-shrink-0" />
+              <div className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-3 animate-fade-up">
+                <ShieldAlert className="w-4.5 h-4.5 flex-shrink-0" />
                 <p className="leading-relaxed font-semibold">{error}</p>
               </div>
             )}
           </div>
         </div>
 
-        {/* Promo Banner */}
-        <div 
-          onClick={() => navigate('/viral-videos')}
-          className="bg-gradient-to-r from-emerald-500/10 via-green-500/5 to-emerald-500/10 border border-emerald-500/20 hover:border-emerald-500/40 rounded-2xl py-3 px-4 flex items-center justify-between cursor-pointer select-none transition-all duration-200 hover:shadow-[0_0_24px_rgba(16,185,129,0.1)] group"
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="bg-emerald-500 text-white text-[8px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0">
-              VIRAL
-            </span>
-            <span className="font-bold text-emerald-400 truncate text-xs">
-              🎥 🔞 Watch Insta Viral Trending Videos 🌚 Click Here 👉
-            </span>
-          </div>
-          <div className="w-7 h-7 rounded-full bg-emerald-500 group-hover:bg-emerald-400 flex items-center justify-center text-white shrink-0 ml-3 transition-colors">
-            <ArrowRight className="w-3.5 h-3.5" />
-          </div>
-        </div>
-
-        {/* Premium Trial Banner */}
-        <div className="bg-gradient-to-r from-[#1a1200] via-[#1c1400] to-[#1a1200] border border-[#fbbf24]/25 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4 hover:border-[#fbbf24]/40 hover:shadow-[0_0_30px_rgba(251,191,36,0.08)] transition-all duration-300">
-          <div className="flex items-center gap-4">
-            <div className="w-11 h-11 bg-gradient-to-br from-[#d97706] to-[#fbbf24] rounded-2xl flex items-center justify-center shadow-[0_4px_20px_rgba(251,191,36,0.3)] shrink-0">
-              <Crown className="text-black fill-black w-5 h-5" />
-            </div>
-            <div className="flex flex-col text-left">
-              <h4 className="text-sm font-extrabold text-white">Free 10-Minute Premium Trial</h4>
-              <p className="text-xs text-[#94a3b8] font-medium mt-0.5">Claim your daily free HD streaming session</p>
-            </div>
-          </div>
+        {/* Banners Layout (Viral & Premium Trial) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl mx-auto w-full animate-fade-up" style={{ animationDelay: '0.15s' }}>
           
-          <button
-            onClick={() => navigate('/profile')}
-            className="btn-premium py-2.5 px-5 rounded-xl text-xs font-black whitespace-nowrap shrink-0"
+          {/* Viral Promo Banner */}
+          <div 
+            onClick={() => navigate('/viral-videos')}
+            className="bg-gradient-to-r from-emerald-500/10 via-green-500/5 to-emerald-500/10 border border-emerald-500/15 hover:border-emerald-500/35 rounded-2xl p-4 flex items-center justify-between cursor-pointer select-none transition-all duration-300 hover:shadow-[0_0_24px_rgba(16,185,129,0.15)] group"
           >
-            Claim Free Trial →
-          </button>
+            <div className="flex items-center gap-3.5 min-w-0">
+              <span className="bg-emerald-500 text-black text-[9px] font-black px-2.5 py-1 rounded-md uppercase tracking-wider shrink-0 shadow-md shadow-emerald-500/20">
+                TRENDING
+              </span>
+              <span className="font-extrabold text-emerald-400 text-xs truncate leading-snug">
+                🎥 Watch Viral Videos & Clips
+              </span>
+            </div>
+            <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 group-hover:bg-emerald-500 group-hover:text-black flex items-center justify-center shrink-0 ml-3 transition-all duration-300">
+              <ArrowRight className="w-4 h-4" />
+            </div>
+          </div>
+
+          {/* Premium Trial Claim Banner */}
+          {settings?.freeTrialEnabled !== false && (
+            <div 
+              onClick={() => navigate('/buy-premium')}
+              className="bg-gradient-to-r from-[#1a1200] via-[#201705] to-[#1a1200] border border-[#fbbf24]/20 hover:border-[#fbbf24]/40 rounded-2xl p-4 flex items-center justify-between cursor-pointer select-none transition-all duration-300 hover:shadow-[0_0_24px_rgba(251,191,36,0.1)] group"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="w-8 h-8 bg-gradient-to-br from-[#d97706] to-[#fbbf24] rounded-lg flex items-center justify-center shadow-lg shadow-[#fbbf24]/20 shrink-0">
+                  <Crown className="text-black fill-black w-4.5 h-4.5" />
+                </div>
+                <div className="flex flex-col text-left truncate">
+                  <h4 className="text-xs font-black text-white">Claim Free Premium Trial</h4>
+                  <p className="text-[10px] text-[#94a3b8] font-bold mt-0.5 truncate">Enjoy direct high-speed playback</p>
+                </div>
+              </div>
+              <div className="w-8 h-8 rounded-full bg-[#fbbf24]/10 text-[#fbbf24] group-hover:bg-[#fbbf24] group-hover:text-black flex items-center justify-center shrink-0 ml-3 transition-all duration-300">
+                <ArrowRight className="w-4 h-4" />
+              </div>
+            </div>
+          )}
+
         </div>
       </div>
 
-      {/* ═══════════════════════════ HOW IT WORKS ═══════════════════════════════ */}
-      <section className="max-w-5xl mx-auto px-6 py-14 md:py-20 relative z-10">
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-[10px] font-black uppercase tracking-widest px-3.5 py-1.5 rounded-full mb-4">
+      {/* How It Works Section */}
+      <section className="max-w-5xl mx-auto px-6 py-16 md:py-24 relative z-10 border-t border-white/[0.04]">
+        <div className="text-center mb-16">
+          <div className="inline-flex items-center gap-2 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-[10px] font-black uppercase tracking-widest px-4 py-1.5 rounded-full mb-4 shadow-[0_0_15px_rgba(99,102,241,0.05)]">
             <span>Simple 3-Step Process</span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-white">How It Works</h2>
+          <h2 className="text-2xl md:text-4xl font-black text-white">How It Works</h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto relative">
-          {/* Connector lines */}
-          <div className="hidden md:block absolute top-8 left-1/3 right-1/3 h-px bg-gradient-to-r from-white/5 via-blue-500/30 to-white/5" />
+          <div className="hidden md:block absolute top-8 left-1/3 right-1/3 h-[1px] bg-gradient-to-r from-transparent via-blue-500/20 to-transparent" />
           
           {steps.map((step, idx) => (
-            <div key={idx} className="card-dark-hover p-6 rounded-2xl text-center flex flex-col items-center gap-3">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600/20 to-indigo-600/20 border border-blue-500/20 flex items-center justify-center">
+            <div key={idx} className="card-dark-hover p-6 rounded-2xl text-center flex flex-col items-center gap-4 border border-white/[0.04] bg-[#10131a]/40 backdrop-blur-md">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600/20 to-indigo-600/20 border border-blue-500/20 flex items-center justify-center shadow-lg shadow-blue-500/5">
                 <span className="text-2xl font-black text-blue-400">{step.num}</span>
               </div>
               <h3 className="text-sm font-extrabold text-white">{step.title}</h3>
-              <p className="text-xs text-[#94a3b8] leading-relaxed font-medium">{step.desc}</p>
+              <p className="text-xs text-[#94a3b8] leading-relaxed font-semibold">{step.desc}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* ═══════════════════════════ FEATURES ═══════════════════════════════════ */}
-      <section className="max-w-5xl mx-auto px-6 py-14 md:py-20 relative z-10 border-t border-white/[0.04]">
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[10px] font-black uppercase tracking-widest px-3.5 py-1.5 rounded-full mb-4">
-            <Globe className="w-3 h-3" />
+      {/* Features Grid */}
+      <section className="max-w-5xl mx-auto px-6 py-16 md:py-24 relative z-10 border-t border-white/[0.04]">
+        <div className="text-center mb-16">
+          <div className="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[10px] font-black uppercase tracking-widest px-4 py-1.5 rounded-full mb-4 shadow-[0_0_15px_rgba(59,130,246,0.05)]">
+            <Globe className="w-3.5 h-3.5" />
             <span>Built for Speed & Privacy</span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-white">Packed with Premium Features</h2>
-          <p className="text-sm text-[#94a3b8] mt-3 max-w-xl mx-auto font-medium leading-relaxed">
+          <h2 className="text-2xl md:text-4xl font-black text-white">Packed with Premium Features</h2>
+          <p className="text-xs md:text-sm text-[#94a3b8] mt-3 max-w-xl mx-auto font-semibold leading-relaxed">
             Everything you need to play, stream, and download cloud video links cleanly and fast.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-4xl mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
           {features.map((feat, idx) => {
             const Icon = feat.icon;
             return (
-              <div key={idx} className="card-dark-hover p-6 rounded-2xl flex gap-4">
-                <div className={`${feat.iconBg} p-3 rounded-xl flex-shrink-0 h-fit`}>
+              <div key={idx} className="card-dark-hover p-6 rounded-2xl flex gap-5 border border-white/[0.04] bg-[#10131a]/40 backdrop-blur-md">
+                <div className={`${feat.iconBg} p-3 rounded-xl flex-shrink-0 h-fit shadow-md`}>
                   <Icon className="w-5 h-5" />
                 </div>
-                <div className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-2">
                   <h3 className="text-sm font-extrabold text-white">{feat.title}</h3>
-                  <p className="text-xs text-[#94a3b8] leading-relaxed font-medium">{feat.desc}</p>
+                  <p className="text-xs text-[#94a3b8] leading-relaxed font-semibold">{feat.desc}</p>
                 </div>
               </div>
             );
@@ -350,55 +341,55 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* ═══════════════════════════ STATS ═══════════════════════════════════ */}
-      <section ref={statsRef} className="max-w-5xl mx-auto px-6 py-10 relative z-10">
-        <div className="grid grid-cols-3 gap-4 bg-gradient-to-br from-[#10131a] to-[#0d1018] border border-white/[0.06] py-10 px-6 rounded-3xl text-center max-w-4xl mx-auto shadow-[0_24px_80px_rgba(0,0,0,0.4)]">
+      {/* Animated Stats Section */}
+      <section ref={statsRef} className="max-w-5xl mx-auto px-6 py-12 relative z-10">
+        <div className="grid grid-cols-3 gap-4 bg-gradient-to-br from-[#10131a]/90 to-[#0c0e14]/90 border border-white/[0.06] py-12 px-6 rounded-3xl text-center max-w-3xl mx-auto shadow-[0_30px_90px_rgba(0,0,0,0.55)] backdrop-blur-md">
           <div className="flex flex-col gap-2">
-            <span className="text-3xl md:text-4xl font-black text-gradient-blue-purple">
+            <span className="text-3xl md:text-4xl font-black text-gradient-blue-purple tracking-tight">
               {statsVisible ? `${(streamers / 1000).toFixed(0)}K+` : '10K+'}
             </span>
-            <span className="text-[10px] text-[#64748b] font-extrabold uppercase tracking-widest">Happy Streamers</span>
+            <span className="text-[9px] text-[#64748b] font-black uppercase tracking-widest">Happy Streamers</span>
           </div>
           <div className="flex flex-col gap-2 border-x border-white/[0.05]">
-            <span className="text-3xl md:text-4xl font-black text-white">
+            <span className="text-3xl md:text-4xl font-black text-white tracking-tight">
               {statsVisible ? `${(links / 1000000).toFixed(1)}M+` : '1.2M+'}
             </span>
-            <span className="text-[10px] text-[#64748b] font-extrabold uppercase tracking-widest">Links Decoded</span>
+            <span className="text-[9px] text-[#64748b] font-black uppercase tracking-widest">Links Decoded</span>
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-3xl md:text-4xl font-black text-emerald-400">99.9%</span>
-            <span className="text-[10px] text-[#64748b] font-extrabold uppercase tracking-widest">Server Uptime</span>
+            <span className="text-3xl md:text-4xl font-black text-emerald-400 tracking-tight">99.9%</span>
+            <span className="text-[9px] text-[#64748b] font-black uppercase tracking-widest">Server Uptime</span>
           </div>
         </div>
       </section>
 
-      {/* ═══════════════════════════ FAQ ═══════════════════════════════════ */}
-      <section className="max-w-3xl mx-auto px-6 py-14 md:py-20 relative z-10 border-t border-white/[0.04]">
-        <div className="text-center mb-12">
-          <h2 className="text-2xl md:text-3xl font-black text-white">Frequently Asked Questions</h2>
-          <p className="text-sm text-[#94a3b8] mt-3 font-medium">Everything you need to know about TeraStream</p>
+      {/* FAQ Accordion Section */}
+      <section className="max-w-3xl mx-auto px-6 py-16 md:py-24 relative z-10 border-t border-white/[0.04]">
+        <div className="text-center mb-16">
+          <h2 className="text-2xl md:text-4xl font-black text-white">Frequently Asked Questions</h2>
+          <p className="text-xs md:text-sm text-[#94a3b8] mt-3 font-semibold">Everything you need to know about TeraStream</p>
         </div>
 
-        <div className="flex flex-col gap-3 max-w-2xl mx-auto">
+        <div className="flex flex-col gap-4 max-w-2xl mx-auto">
           {faqs.map((faq, idx) => {
             const isActive = activeFaq === idx;
             return (
-              <div key={idx} className={`bg-[#10131a] rounded-2xl overflow-hidden border transition-all duration-300 ${
-                isActive ? 'border-blue-500/30 shadow-[0_0_24px_rgba(59,130,246,0.06)]' : 'border-white/[0.06] hover:border-white/[0.1]'
+              <div key={idx} className={`bg-[#10131a]/60 rounded-2xl overflow-hidden border transition-all duration-300 ${
+                isActive ? 'border-blue-500/30 shadow-[0_0_24px_rgba(59,130,246,0.08)] bg-[#10131a]' : 'border-white/[0.06] hover:border-white/[0.1]'
               }`}>
                 <button
                   onClick={() => setActiveFaq(isActive ? null : idx)}
-                  className="w-full py-4.5 px-5 flex items-center justify-between font-bold text-sm text-white hover:bg-white/[0.02] transition-colors duration-200 text-left cursor-pointer gap-3"
+                  className="w-full py-4.5 px-6 flex items-center justify-between font-extrabold text-sm text-white hover:bg-white/[0.02] transition-colors duration-200 text-left cursor-pointer gap-4"
                 >
                   <span>{faq.q}</span>
-                  <div className={`flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition-all duration-300 ${
+                  <div className={`flex-shrink-0 w-6.5 h-6.5 rounded-full flex items-center justify-center transition-all duration-300 ${
                     isActive ? 'bg-blue-500/20 text-blue-400' : 'bg-white/[0.05] text-[#64748b]'
                   }`}>
-                    {isActive ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                    {isActive ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                   </div>
                 </button>
                 {isActive && (
-                  <div className="py-4 px-5 border-t border-white/[0.05] text-xs text-[#94a3b8] leading-relaxed font-medium animate-fade-up bg-blue-500/[0.02]">
+                  <div className="py-4 px-6 border-t border-white/[0.04] text-xs text-[#94a3b8] leading-relaxed font-semibold animate-fade-up bg-blue-500/[0.02]">
                     {faq.a}
                   </div>
                 )}

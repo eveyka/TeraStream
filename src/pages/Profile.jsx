@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import GlassCard from '../components/GlassCard';
-import CoinsRewardWidget from '../components/CoinsRewardWidget';
+import GlassCard from '@/components/ui/GlassCard';
+import CoinsRewardWidget from '@/features/coins/CoinsRewardWidget';
 import api from '../services/api';
 import { User, Calendar, ShieldCheck, Play, Download, Save, CheckCircle, Crown, Coins, LogOut } from 'lucide-react';
 

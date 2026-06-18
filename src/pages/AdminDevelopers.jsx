@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import GlassCard from '../components/GlassCard';
+import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
 import {
   Key, CheckCircle2, XCircle, ShieldCheck, ArrowLeft, Loader2,

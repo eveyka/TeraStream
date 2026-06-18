@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import GlassCard from '../components/GlassCard';
-import VideoPlayer from '../components/VideoPlayer';
-import AdsterraNativeBanner from '../components/AdsterraNativeBanner';
+import GlassCard from '@/components/ui/GlassCard';
+import VideoPlayer from '@/features/video/VideoPlayer';
+import AdsterraNativeBanner from '@/features/video/AdsterraNativeBanner';
+import VideoCard from '@/features/video/VideoCard';
 import api from '../services/api';
 import { 
   Play, Link2, ShieldAlert, Sparkles, TrendingUp, 
@@ -11,7 +12,7 @@ import {
 } from 'lucide-react';
 
 const Home = () => {
-  const { user, isGuest, isAdmin, updateProfileState } = useAuth();
+  const { user, isGuest, isAdmin, updateProfileState, settings } = useAuth();
   const [coinAlert, setCoinAlert] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -173,7 +174,7 @@ const Home = () => {
 
   // Trial Claim & Countdown states
   const [trialClaimed, setTrialClaimed] = useState(false);
-  const [trialTimeRemaining, setTrialTimeRemaining] = useState(600);
+  const [trialTimeRemaining, setTrialTimeRemaining] = useState(() => (settings?.freeTrialDuration ?? 10) * 60);
   const [premiumTimeRemaining, setPremiumTimeRemaining] = useState(null);
 
   const getLocalDateKey = () => {
@@ -185,12 +186,13 @@ const Home = () => {
   };
 
   const handleClaimTrial = () => {
-    // First claim: 10 min from now. Re-claim adds 24 hours.
+    // First claim: dynamic duration from settings. Re-claim adds 24 hours.
     const existing = parseInt(localStorage.getItem('trial_expires_at') || '0', 10);
     const base = existing > Date.now() ? existing : Date.now();
+    const trialDurationMs = (settings?.freeTrialDuration ?? 10) * 60 * 1000;
     const newExpiry = existing > 0
       ? base + 24 * 60 * 60 * 1000   // add 24 h on re-claim
-      : Date.now() + 10 * 60 * 1000; // first claim: 10 min
+      : Date.now() + trialDurationMs; // first claim
     localStorage.setItem('trial_expires_at', String(newExpiry));
     const remaining = Math.max(0, Math.floor((newExpiry - Date.now()) / 1000));
     setTrialClaimed(true);
@@ -280,13 +282,15 @@ const Home = () => {
     fetchFavorites();
     fetchHistory();
     fetchPosts();
+  }, []);
 
+  useEffect(() => {
     const checkTrial = () => {
       const expiresAt = parseInt(localStorage.getItem('trial_expires_at') || '0', 10);
       const claimed = expiresAt > 0;
       setTrialClaimed(claimed);
       if (!claimed) {
-        setTrialTimeRemaining(600);
+        setTrialTimeRemaining((settings?.freeTrialDuration ?? 10) * 60);
       } else {
         const remaining = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
         setTrialTimeRemaining(remaining);
@@ -296,7 +300,7 @@ const Home = () => {
     checkTrial();
     const interval = setInterval(checkTrial, 1000);
     return () => clearInterval(interval);
-  }, []);
+  }, [settings?.freeTrialDuration]);
 
   useEffect(() => {
     const updatePremiumTime = () => {
@@ -780,50 +784,55 @@ const Home = () => {
           </div>
         ) : (
           <p className="text-[11px] md:text-sm text-[#64748b] font-semibold">
-            <span className="text-[#fbbf24] hover:text-[#f59e0b] cursor-pointer transition-colors" onClick={() => navigate('/profile')}>Upgrade to Premium</span> — Plans starting from just ₹{startingPrice} · Unlimited streaming!
+            <span className="text-[#fbbf24] hover:text-[#f59e0b] cursor-pointer transition-colors" onClick={() => navigate('/buy-premium')}>Upgrade to Premium</span> — Plans starting from just ₹{startingPrice} · Unlimited streaming!
           </p>
         )}
       </div>
 
       {/* Parser Box */}
-      <div className="bg-[#10131a] border border-white/[0.07] rounded-3xl p-5 md:p-7 shadow-[0_24px_80px_rgba(0,0,0,0.4)] animate-fade-up">
-        <form onSubmit={(e) => handleAction(e, 'play')} className="flex flex-col gap-3.5">
+      <div className="bg-[#10131a]/80 border border-white/[0.06] rounded-3xl p-5 md:p-8 shadow-[0_30px_90px_rgba(0,0,0,0.6)] backdrop-blur-2xl transition-all duration-300 hover:border-white/[0.1] animate-fade-up">
+        <form onSubmit={(e) => handleAction(e, 'play')} className="flex flex-col gap-4">
           
           {/* Input wrapper with embedded PASTE button */}
-          <div className="relative">
-            <Link2 className="absolute left-4 top-1/2 -translate-y-1/2 text-[#4b5563] w-4 h-4" />
-            <input
-              type="text"
-              required
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="Paste your TeraBox link here..."
-              className="w-full pl-11 pr-24 py-4 bg-[#080a0f] border border-white/[0.08] rounded-xl text-sm text-white placeholder-[#4b5563] font-semibold"
-            />
-            <button
-              type="button"
-              onClick={handlePasteFromClipboard}
-              className="absolute right-2 top-1/2 -translate-y-1/2 bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-black px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition-all duration-200 cursor-pointer select-none active:scale-95"
-            >
-              <Clipboard className="w-3.5 h-3.5" />
-              <span>PASTE</span>
-            </button>
+          <div className="relative group">
+            <div className="absolute inset-0 bg-blue-500/5 rounded-xl blur-lg transition-all duration-300 group-focus-within:bg-blue-500/10 group-focus-within:blur-xl" />
+            <div className="relative">
+              <Link2 className="absolute left-4.5 top-1/2 -translate-y-1/2 text-[#64748b] w-4.5 h-4.5 transition-colors group-focus-within:text-blue-400" />
+              <input
+                type="text"
+                required
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                placeholder="Paste your TeraBox link here..."
+                className="w-full pl-12 pr-24 py-4.5 bg-[#080a0f] border border-white/[0.08] rounded-xl text-sm text-white placeholder-[#4b5563] font-semibold transition-all duration-200 focus:border-blue-500/40 focus:ring-1 focus:ring-blue-500/40"
+              />
+              <button
+                type="button"
+                onClick={handlePasteFromClipboard}
+                className={`absolute right-2 top-1/2 -translate-y-1/2 ${
+                  copied ? 'bg-emerald-600' : 'bg-blue-600 hover:bg-blue-500'
+                } text-white text-[10px] font-black px-4 py-2.5 rounded-lg flex items-center gap-1.5 transition-all duration-200 cursor-pointer select-none active:scale-95 shadow-lg shadow-blue-500/10`}
+              >
+                <Clipboard className="w-3.5 h-3.5" />
+                <span>{copied ? 'PASTED!' : 'PASTE'}</span>
+              </button>
+            </div>
           </div>
 
           {/* Action buttons */}
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-3.5">
             <button
               type="button"
               onClick={(e) => handleAction(e, 'play')}
               disabled={loading}
-              className="btn-play py-3 px-4 md:py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer"
+              className="btn-play py-4 px-6 rounded-xl flex items-center justify-center gap-2 text-sm font-extrabold select-none disabled:opacity-50 active:scale-[0.98] cursor-pointer"
             >
               {loading && activeAction === 'play' ? (
-                <div className="w-4 h-4 md:w-5 md:h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
                 <>
-                  <Play className="fill-white w-3.5 h-3.5 md:w-4 md:h-4 translate-x-0.5" />
-                  <span>Play Now</span>
+                  <Play className="fill-white w-4.5 h-4.5 translate-x-0.5" />
+                  <span>Play Stream</span>
                 </>
               )}
             </button>
@@ -832,14 +841,14 @@ const Home = () => {
               type="button"
               onClick={(e) => handleAction(e, 'download')}
               disabled={loading}
-              className="btn-download py-3 px-4 md:py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer"
+              className="btn-download py-4 px-6 rounded-xl flex items-center justify-center gap-2 text-sm font-extrabold select-none disabled:opacity-50 active:scale-[0.98] cursor-pointer"
             >
               {loading && activeAction === 'download' ? (
-                <div className="w-4 h-4 md:w-5 md:h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
                 <>
-                  <Download className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                  <span>Download</span>
+                  <Download className="w-4.5 h-4.5" />
+                  <span>Download HD</span>
                 </>
               )}
             </button>
@@ -848,8 +857,8 @@ const Home = () => {
         </form>
 
         {error && (
-          <div className="mt-4 p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2.5">
-            <ShieldAlert className="w-4 h-4 flex-shrink-0" />
+          <div className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-3 animate-fade-up">
+            <ShieldAlert className="w-4.5 h-4.5 flex-shrink-0" />
             <p className="leading-relaxed font-semibold">{error}</p>
           </div>
         )}
@@ -1280,7 +1289,7 @@ const Home = () => {
       )}
 
       {/* Premium Trial Banner Card (Only shown to registered free users) */}
-      {user && user.role === 'user' && (
+      {settings?.freeTrialEnabled !== false && user && user.role === 'user' && (
         <div className="border border-[#fbbf24]/30 bg-[#fbbf24]/5 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <div className="w-10 h-10 bg-[#fbbf24] rounded-xl flex items-center justify-center shadow-lg shadow-yellow-500/10">
@@ -1290,7 +1299,7 @@ const Home = () => {
               <h4 className="text-sm font-extrabold text-white">Free Premium Trial</h4>
               <p className="text-xs text-[#94a3b8] font-bold mt-1">
                 {!trialClaimed 
-                  ? 'Claim 10 min free trial — starts instantly!' 
+                  ? `Claim ${settings?.freeTrialDuration ?? 10} min free trial — starts instantly!` 
                   : trialTimeRemaining > 0 
                     ? 'Trial Active — time remaining (wall-clock)' 
                     : 'Trial expired — claim +24h to extend!'}
@@ -1303,7 +1312,7 @@ const Home = () => {
               onClick={handleClaimTrial}
               className="bg-[#fbbf24] hover:bg-[#d97706] text-black text-xs font-black py-2.5 px-5 rounded-xl transition-all duration-200 cursor-pointer shadow-md active:scale-95 whitespace-nowrap"
             >
-              Claim 10 Min Free
+              Claim {settings?.freeTrialDuration ?? 10} Min Free
             </button>
           ) : trialTimeRemaining > 0 ? (
             <div className="flex flex-col items-end gap-1">
@@ -1369,40 +1378,19 @@ const Home = () => {
               /* Bookmarks list horizontal carousel */
               <div className="flex gap-4 overflow-x-auto pb-3.5 scrollbar-none snap-x snap-mandatory">
                 {favorites.map((vid) => (
-                  <div key={vid.id} className="w-[160px] sm:w-[180px] md:w-[200px] shrink-0 snap-start">
-                    <GlassCard
-                      onClick={() => playVideo(vid.id)}
-                      className="flex flex-col gap-2.5 border border-white/5 bg-[#16181d] p-2 cursor-pointer group hover:border-[#2563eb]/20 transition-all rounded-3xl h-full"
-                      hover={false}
-                    >
-                      <div className="aspect-[3/4] rounded-2xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-[#2563eb]/20">
-                        <img src={vid.thumbnail || 'https://picsum.photos/300/400'} alt={vid.title} className="w-full h-full object-cover" />
-                        <div className="absolute top-2.5 left-2.5 bg-[#2563eb] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow select-none">
-                          {getQualityBadge(vid.size)}
-                        </div>
-                        {vid.size && (
-                          <div className="absolute bottom-2.5 right-2.5 bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white shadow select-none">
-                            {vid.size}
-                          </div>
-                        )}
-                        <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200">
-                          <div className="p-3 rounded-full bg-[#2563eb] text-white scale-90 group-hover:scale-100 transition-all shadow shadow-blue-500/25">
-                            <Play className="fill-white w-4 h-4 translate-x-0.5" />
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex flex-col gap-1 px-1 min-w-0">
-                        <h4 className="text-[11px] font-extrabold text-white truncate leading-snug group-hover:text-[#2563eb] transition-colors">
-                          👑 {vid.title}
-                        </h4>
-                        <button 
-                          onClick={(e) => handleRemoveFavorite(e, vid.id)}
-                          className="text-[9px] text-[#ef4444] font-bold text-left hover:underline w-fit select-none"
-                        >
-                          Remove Bookmark
-                        </button>
-                      </div>
-                    </GlassCard>
+                  <div key={vid.id} className="w-[280px] sm:w-[320px] shrink-0 snap-start">
+                    <VideoCard
+                      video={{
+                        id: vid.id,
+                        title: vid.title,
+                        size: vid.size,
+                        thumbnail: vid.thumbnail,
+                        size_formatted: vid.size
+                      }}
+                      onPlay={playVideo}
+                      onRemove={(e) => handleRemoveFavorite(e, vid.id)}
+                      showRemoveButton={true}
+                    />
                   </div>
                 ))}
               </div>
@@ -1428,61 +1416,22 @@ const Home = () => {
               /* History list horizontal carousel */
               <div className="flex gap-4 overflow-x-auto pb-3.5 scrollbar-none snap-x snap-mandatory">
                 {history.map((item) => (
-                  <div key={item.id || item.videoId} className="w-[160px] sm:w-[180px] md:w-[200px] shrink-0 snap-start">
-                    <GlassCard
-                      onClick={() => playVideo(item.videoId || item.id)}
-                      className="flex flex-col gap-2.5 border border-white/5 bg-[#16181d] p-2 cursor-pointer group hover:border-[#2563eb]/20 transition-all rounded-3xl h-full"
-                      hover={false}
-                    >
-                      {/* Thumbnail Wrapper */}
-                      <div className="aspect-[3/4] rounded-2xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-[#2563eb]/20">
-                        <img src={item.thumbnail || 'https://picsum.photos/300/400'} alt={item.title} className="w-full h-full object-cover" />
-                        <div className="absolute top-2.5 left-2.5 bg-[#2563eb] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow select-none">
-                          {getQualityBadge(item.size)}
-                        </div>
-                        <div className="absolute bottom-2.5 left-2.5 bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white shadow select-none">
-                          {getDurationBadge(item)}
-                        </div>
-                        {item.size && (
-                          <div className="absolute bottom-2.5 right-2.5 bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white shadow select-none">
-                            {item.size}
-                          </div>
-                        )}
-                        <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200">
-                          <div className="p-3 rounded-full bg-[#2563eb] text-white scale-90 group-hover:scale-100 transition-all shadow shadow-blue-500/25">
-                            <Play className="fill-white w-4 h-4 translate-x-0.5" />
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex flex-col gap-1 px-1 min-w-0">
-                        <h4 className="text-[11px] font-extrabold text-white truncate leading-snug group-hover:text-[#2563eb] transition-colors">
-                          👑 {item.title}
-                        </h4>
-                        {item.watchedAt && (
-                          <span className="text-[8px] text-brand-muted font-bold truncate">
-                            {formatDateWithTime(item.watchedAt)}
-                          </span>
-                        )}
-                        
-                        {/* Download & Remove Buttons */}
-                        <div className="flex gap-1.5 mt-2">
-                          <button
-                            onClick={(e) => handleDownloadHistoryVideo(e, item)}
-                            className="flex-1 py-1.5 rounded-lg flex items-center justify-center bg-[#059669] hover:bg-[#047857] text-white border border-[#059669]/20 transition-colors cursor-pointer"
-                            title="Download"
-                          >
-                            <Download className="w-3 h-3" />
-                          </button>
-                          <button
-                            onClick={(e) => handleRemoveHistoryItem(e, item.id || item.videoId)}
-                            className="flex-1 py-1.5 rounded-lg flex items-center justify-center bg-[#ef4444]/10 hover:bg-[#ef4444]/20 border border-[#ef4444]/20 text-[#ef4444] transition-colors cursor-pointer"
-                            title="Remove Watch Log"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </div>
-                      </div>
-                    </GlassCard>
+                  <div key={item.id || item.videoId} className="w-[280px] sm:w-[320px] shrink-0 snap-start">
+                    <VideoCard
+                      video={{
+                        id: item.videoId || item.id,
+                        title: item.title,
+                        size: item.size,
+                        thumbnail: item.thumbnail,
+                        size_formatted: item.size,
+                        createdAt: item.watchedAt
+                      }}
+                      onPlay={playVideo}
+                      onDownload={handleDownloadHistoryVideo}
+                      onRemove={(e) => handleRemoveHistoryItem(e, item.id || item.videoId)}
+                      showRemoveButton={true}
+                      showDownloadButton={true}
+                    />
                   </div>
                 ))}
               </div>

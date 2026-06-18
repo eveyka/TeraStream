@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import GlassCard from '../components/GlassCard';
+import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { 
@@ -146,7 +146,9 @@ const AdminDashboard = () => {
     userVideoLimit: 100,
     limitResetDays: 1,
     adsPercentage: 100,
-    freeAccessActive: true
+    freeAccessActive: true,
+    freeTrialEnabled: true,
+    freeTrialDuration: 10
   });
   const [loadingSysSettings, setLoadingSysSettings] = useState(false);
   const [savingSysSettings, setSavingSysSettings] = useState(false);
@@ -1441,6 +1443,48 @@ const AdminDashboard = () => {
                     </div>
                     <span className="text-[10px] text-brand-muted leading-snug mt-1">
                       If active, limits daily videos watched instead of enforcing a 10-minute watch trial.
+                    </span>
+                  </div>
+
+                  {/* Free Trial Active Switch */}
+                  <div className="flex flex-col gap-2.5 p-4 bg-white/5 border border-white/5 rounded-2xl">
+                    <label className="text-[10px] font-bold text-brand-muted uppercase tracking-wider">Free Trial System Status</label>
+                    <div className="flex items-center justify-between mt-1">
+                      <span className="text-xs text-white font-semibold">Enable Free Trial</span>
+                      <button
+                        type="button"
+                        onClick={() => setSysSettings(prev => ({ ...prev, freeTrialEnabled: !prev.freeTrialEnabled }))}
+                        className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                          sysSettings.freeTrialEnabled ? 'bg-indigo-500' : 'bg-zinc-700'
+                        }`}
+                      >
+                        <span
+                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                            sysSettings.freeTrialEnabled ? 'translate-x-5' : 'translate-x-0'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                    <span className="text-[10px] text-brand-muted leading-snug mt-1">
+                      If active, users can claim a free trial of unlimited streaming for a limited time.
+                    </span>
+                  </div>
+
+                  {/* Free Trial Duration Limit */}
+                  <div className="flex flex-col gap-1.5 p-4 bg-white/5 border border-white/5 rounded-2xl">
+                    <label className="text-[10px] font-bold text-brand-muted uppercase tracking-wider">Free Trial (Minutes)</label>
+                    <input
+                      type="number"
+                      required
+                      min="1"
+                      value={sysSettings.freeTrialDuration || 10}
+                      onChange={(e) => setSysSettings(prev => ({ ...prev, freeTrialDuration: parseInt(e.target.value) || 0 }))}
+                      disabled={!sysSettings.freeTrialEnabled}
+                      placeholder="e.g. 10"
+                      className="w-full mt-1 px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white font-bold focus:outline-none focus:border-indigo-500/50 disabled:opacity-50 transition-all"
+                    />
+                    <span className="text-[10px] text-brand-muted leading-snug">
+                      The duration in minutes for the free trial claimed by guests and free users.
                     </span>
                   </div>
 

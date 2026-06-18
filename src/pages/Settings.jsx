@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
-import GlassCard from '../components/GlassCard';
+import GlassCard from '@/components/ui/GlassCard';
 import { Settings as SettingsIcon, Sun, Moon, Key, Lock, Globe, Bell, CheckCircle } from 'lucide-react';
 
 const Settings = () => {

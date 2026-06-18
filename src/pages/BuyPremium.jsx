@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import GlassCard from '../components/GlassCard';
-import CoinsRewardWidget from '../components/CoinsRewardWidget';
+import GlassCard from '@/components/ui/GlassCard';
+import CoinsRewardWidget from '@/features/coins/CoinsRewardWidget';
 import api from '../services/api';
 import { 
   Crown, Check, ShieldCheck, CreditCard, Sparkles, 
