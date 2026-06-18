@@ -1343,148 +1343,231 @@ const Home = () => {
         /* Authenticated Users Dashboard Content Lists */
         <div className="flex flex-col gap-8 mt-2">
           
-          {/* Recent Bookmarks (Favorites) */}
+          {/* Recent Bookmarks (Favorites) — Futuristic UI */}
           <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between border-b border-white/5 pb-3">
-              <div className="flex items-center gap-2 border-l-3 border-[#06b6d4] pl-2.5">
-                <h3 className="text-sm font-black text-white uppercase tracking-wider">Recent Bookmarks</h3>
+            <div className="flex items-center justify-between pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-1 h-5 rounded-full bg-gradient-to-b from-[#06b6d4] to-[#2563eb] shadow-[0_0_8px_rgba(6,182,212,0.6)]" />
+                <h3 className="text-sm font-black text-white uppercase tracking-widest">Recent Bookmarks</h3>
+                <span className="text-[9px] font-black text-[#06b6d4] bg-[#06b6d4]/10 border border-[#06b6d4]/20 px-2 py-0.5 rounded-full uppercase tracking-wider">{favorites.length} Saved</span>
               </div>
-              <span onClick={() => navigate('/favorites')} className="text-xs font-bold text-[#06b6d4] hover:underline cursor-pointer select-none">View All &gt;</span>
+              <button onClick={() => navigate('/favorites')} className="flex items-center gap-1 text-[10px] font-black text-[#06b6d4] bg-[#06b6d4]/8 hover:bg-[#06b6d4]/15 border border-[#06b6d4]/20 px-3 py-1.5 rounded-full transition-all duration-200 cursor-pointer select-none">
+                View All
+                <ArrowRight className="w-3 h-3" />
+              </button>
             </div>
 
             {loadingFavorites ? (
-              <div className="text-center py-6 text-brand-muted text-xs font-semibold">Loading bookmarks...</div>
+              <div className="flex gap-3 overflow-hidden">
+                {[1,2,3].map(i => (
+                  <div key={i} className="w-[152px] shrink-0 flex flex-col gap-2">
+                    <div className="aspect-[3/4] rounded-2xl animate-shimmer" />
+                    <div className="h-3 rounded-lg w-4/5 animate-shimmer" />
+                    <div className="h-3 rounded-lg w-3/5 animate-shimmer" />
+                  </div>
+                ))}
+              </div>
             ) : favorites.length === 0 ? (
-              /* Custom Bookmark Empty State Container */
-              <div className="border border-dashed border-zinc-800 bg-[#16181d]/30 rounded-3xl py-10 px-6 flex flex-col items-center justify-center text-center shadow-inner relative overflow-hidden select-none">
-                <div className="w-11 h-11 rounded-2xl bg-white/5 border border-white/5 flex items-center justify-center text-brand-muted">
-                  <Bookmark className="w-4.5 h-4.5 text-brand-primary" />
+              <div className="relative border border-dashed border-[#06b6d4]/20 bg-[#06b6d4]/3 rounded-3xl py-10 px-6 flex flex-col items-center justify-center text-center overflow-hidden select-none">
+                <div className="absolute inset-0 bg-gradient-to-br from-[#06b6d4]/5 to-transparent" />
+                <div className="relative w-12 h-12 rounded-2xl bg-[#06b6d4]/10 border border-[#06b6d4]/20 flex items-center justify-center">
+                  <Bookmark className="w-5 h-5 text-[#06b6d4]" />
                 </div>
-                <h4 className="text-sm font-extrabold text-white mt-3.5">No bookmarks yet</h4>
-                <p className="text-xs text-[#94a3b8] font-semibold mt-2 max-w-sm leading-relaxed">
-                  Paste a link above and click play to save your first video. Your bookmarks will appear here.
+                <h4 className="relative text-sm font-extrabold text-white mt-3.5">No bookmarks yet</h4>
+                <p className="relative text-xs text-[#94a3b8] font-semibold mt-2 max-w-sm leading-relaxed">
+                  Paste a link and click play to save your first video.
                 </p>
               </div>
             ) : (
-              /* Bookmarks list horizontal carousel */
-              <div className="flex gap-4 overflow-x-auto pb-3.5 scrollbar-none snap-x snap-mandatory">
+              <div className="flex gap-3 overflow-x-auto pb-3.5 scrollbar-none snap-x snap-mandatory -mx-1 px-1">
                 {favorites.map((vid) => (
-                  <div key={vid.id} className="w-[160px] sm:w-[180px] md:w-[200px] shrink-0 snap-start">
-                    <GlassCard
+                  <div key={vid.id} className="w-[148px] sm:w-[165px] md:w-[185px] shrink-0 snap-start">
+                    <div
                       onClick={() => playVideo(vid.id)}
-                      className="flex flex-col gap-2.5 border border-white/5 bg-[#16181d] p-2 cursor-pointer group hover:border-[#2563eb]/20 transition-all rounded-3xl h-full"
-                      hover={false}
+                      className="relative flex flex-col gap-0 cursor-pointer group rounded-2xl overflow-hidden border border-white/6 hover:border-[#06b6d4]/40 bg-gradient-to-b from-[#1a1d24] to-[#13151a] transition-all duration-300 hover:shadow-[0_0_20px_rgba(6,182,212,0.12)] hover:-translate-y-0.5"
                     >
-                      <div className="aspect-[3/4] rounded-2xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-[#2563eb]/20">
-                        <img src={vid.thumbnail || 'https://picsum.photos/300/400'} alt={vid.title} className="w-full h-full object-cover" />
-                        <div className="absolute top-2.5 left-2.5 bg-[#2563eb] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow select-none">
+                      {/* Thumbnail */}
+                      <div className="aspect-[3/4] overflow-hidden relative">
+                        <img
+                          src={vid.thumbnail || 'https://picsum.photos/300/400'}
+                          alt={vid.title}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-108"
+                        />
+                        {/* Dark gradient overlay */}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                        {/* Quality badge */}
+                        <div className="absolute top-2 left-2 bg-gradient-to-r from-[#06b6d4] to-[#2563eb] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow-lg select-none">
                           {getQualityBadge(vid.size)}
                         </div>
+                        {/* Size badge */}
                         {vid.size && (
-                          <div className="absolute bottom-2.5 right-2.5 bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white shadow select-none">
+                          <div className="absolute bottom-2 right-2 bg-black/70 backdrop-blur-sm border border-white/10 px-1.5 py-0.5 rounded text-[8px] font-black text-white shadow select-none">
                             {vid.size}
                           </div>
                         )}
-                        <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200">
-                          <div className="p-3 rounded-full bg-[#2563eb] text-white scale-90 group-hover:scale-100 transition-all shadow shadow-blue-500/25">
+                        {/* Bookmark badge */}
+                        <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/60 border border-[#06b6d4]/30 flex items-center justify-center">
+                          <Bookmark className="w-3 h-3 text-[#06b6d4] fill-[#06b6d4]" />
+                        </div>
+                        {/* Play overlay */}
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-250">
+                          <div className="p-3.5 rounded-full bg-gradient-to-br from-[#06b6d4] to-[#2563eb] text-white scale-75 group-hover:scale-100 transition-all duration-250 shadow-[0_0_16px_rgba(6,182,212,0.5)]">
                             <Play className="fill-white w-4 h-4 translate-x-0.5" />
                           </div>
                         </div>
                       </div>
-                      <div className="flex flex-col gap-1 px-1 min-w-0">
-                        <h4 className="text-[11px] font-extrabold text-white truncate leading-snug group-hover:text-[#2563eb] transition-colors">
-                          👑 {vid.title}
+
+                      {/* Info */}
+                      <div className="p-2.5 flex flex-col gap-1.5">
+                        <h4 className="text-[11px] font-extrabold text-white truncate leading-snug group-hover:text-[#06b6d4] transition-colors">
+                          {vid.title}
                         </h4>
-                        <button 
-                          onClick={(e) => handleRemoveFavorite(e, vid.id)}
-                          className="text-[9px] text-[#ef4444] font-bold text-left hover:underline w-fit select-none"
-                        >
-                          Remove Bookmark
-                        </button>
+                        <div className="flex items-center justify-between">
+                          <span className="text-[8px] text-[#94a3b8] font-bold">{vid.viewsCount || 0} Streams</span>
+                          <button
+                            onClick={(e) => handleRemoveFavorite(e, vid.id)}
+                            className="p-1 rounded-md bg-[#ef4444]/10 border border-[#ef4444]/20 text-[#ef4444] hover:bg-[#ef4444]/20 transition-colors cursor-pointer"
+                            title="Remove bookmark"
+                          >
+                            <Trash2 className="w-2.5 h-2.5" />
+                          </button>
+                        </div>
                       </div>
-                    </GlassCard>
+
+                      {/* Bottom glow line on hover */}
+                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-[#06b6d4] to-[#2563eb] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                    </div>
                   </div>
                 ))}
               </div>
             )}
           </div>
  
-          {/* Recent History */}
+          {/* Recent History — Futuristic UI */}
           <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between border-b border-white/5 pb-3">
-              <div className="flex items-center gap-2 border-l-3 border-[#06b6d4] pl-2.5">
-                <h3 className="text-sm font-black text-white uppercase tracking-wider">Recent History</h3>
+            <div className="flex items-center justify-between pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-1 h-5 rounded-full bg-gradient-to-b from-[#a855f7] to-[#ec4899] shadow-[0_0_8px_rgba(168,85,247,0.6)]" />
+                <h3 className="text-sm font-black text-white uppercase tracking-widest">Recent History</h3>
+                <span className="text-[9px] font-black text-[#a855f7] bg-[#a855f7]/10 border border-[#a855f7]/20 px-2 py-0.5 rounded-full uppercase tracking-wider">{history.length} Played</span>
               </div>
-              <span onClick={() => navigate('/history')} className="text-xs font-bold text-[#06b6d4] hover:underline cursor-pointer select-none">View All &gt;</span>
+              <button onClick={() => navigate('/history')} className="flex items-center gap-1 text-[10px] font-black text-[#a855f7] bg-[#a855f7]/8 hover:bg-[#a855f7]/15 border border-[#a855f7]/20 px-3 py-1.5 rounded-full transition-all duration-200 cursor-pointer select-none">
+                View All
+                <ArrowRight className="w-3 h-3" />
+              </button>
             </div>
- 
+
             {loadingHistory ? (
-              <div className="text-center py-6 text-brand-muted text-xs font-semibold">Loading watch logs...</div>
-            ) : history.length === 0 ? (
-              <GlassCard className="text-center py-10 text-brand-muted border border-white/5 bg-[#16181d] rounded-2xl text-xs font-semibold" hover={false}>
-                No history logs found. Stream some shared links to record plays.
-              </GlassCard>
-            ) : (
-              /* History list horizontal carousel */
-              <div className="flex gap-4 overflow-x-auto pb-3.5 scrollbar-none snap-x snap-mandatory">
-                {history.map((item) => (
-                  <div key={item.id || item.videoId} className="w-[160px] sm:w-[180px] md:w-[200px] shrink-0 snap-start">
-                    <GlassCard
-                      onClick={() => playVideo(item.videoId || item.id)}
-                      className="flex flex-col gap-2.5 border border-white/5 bg-[#16181d] p-2 cursor-pointer group hover:border-[#2563eb]/20 transition-all rounded-3xl h-full"
-                      hover={false}
-                    >
-                      {/* Thumbnail Wrapper */}
-                      <div className="aspect-[3/4] rounded-2xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-[#2563eb]/20">
-                        <img src={item.thumbnail || 'https://picsum.photos/300/400'} alt={item.title} className="w-full h-full object-cover" />
-                        <div className="absolute top-2.5 left-2.5 bg-[#2563eb] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow select-none">
-                          {getQualityBadge(item.size)}
-                        </div>
-                        <div className="absolute bottom-2.5 left-2.5 bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white shadow select-none">
-                          {getDurationBadge(item)}
-                        </div>
-                        {item.size && (
-                          <div className="absolute bottom-2.5 right-2.5 bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white shadow select-none">
-                            {item.size}
-                          </div>
-                        )}
-                        <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200">
-                          <div className="p-3 rounded-full bg-[#2563eb] text-white scale-90 group-hover:scale-100 transition-all shadow shadow-blue-500/25">
-                            <Play className="fill-white w-4 h-4 translate-x-0.5" />
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex flex-col gap-1 px-1 min-w-0">
-                        <h4 className="text-[11px] font-extrabold text-white truncate leading-snug group-hover:text-[#2563eb] transition-colors">
-                          👑 {item.title}
-                        </h4>
-                        {item.watchedAt && (
-                          <span className="text-[8px] text-brand-muted font-bold truncate">
-                            {formatDateWithTime(item.watchedAt)}
-                          </span>
-                        )}
-                        
-                        {/* Download & Remove Buttons */}
-                        <div className="flex gap-1.5 mt-2">
-                          <button
-                            onClick={(e) => handleDownloadHistoryVideo(e, item)}
-                            className="flex-1 py-1.5 rounded-lg flex items-center justify-center bg-[#059669] hover:bg-[#047857] text-white border border-[#059669]/20 transition-colors cursor-pointer"
-                            title="Download"
-                          >
-                            <Download className="w-3 h-3" />
-                          </button>
-                          <button
-                            onClick={(e) => handleRemoveHistoryItem(e, item.id || item.videoId)}
-                            className="flex-1 py-1.5 rounded-lg flex items-center justify-center bg-[#ef4444]/10 hover:bg-[#ef4444]/20 border border-[#ef4444]/20 text-[#ef4444] transition-colors cursor-pointer"
-                            title="Remove Watch Log"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </div>
-                      </div>
-                    </GlassCard>
+              <div className="flex gap-3 overflow-hidden">
+                {[1,2,3].map(i => (
+                  <div key={i} className="w-[152px] shrink-0 flex flex-col gap-2">
+                    <div className="aspect-[3/4] rounded-2xl animate-shimmer" />
+                    <div className="h-3 rounded-lg w-4/5 animate-shimmer" />
+                    <div className="h-2 rounded-lg w-full animate-shimmer" />
                   </div>
                 ))}
+              </div>
+            ) : history.length === 0 ? (
+              <div className="relative border border-dashed border-[#a855f7]/20 bg-[#a855f7]/3 rounded-3xl py-10 px-6 flex flex-col items-center justify-center text-center overflow-hidden select-none">
+                <div className="absolute inset-0 bg-gradient-to-br from-[#a855f7]/5 to-transparent" />
+                <div className="relative w-12 h-12 rounded-2xl bg-[#a855f7]/10 border border-[#a855f7]/20 flex items-center justify-center">
+                  <History className="w-5 h-5 text-[#a855f7]" />
+                </div>
+                <h4 className="relative text-sm font-extrabold text-white mt-3.5">No history yet</h4>
+                <p className="relative text-xs text-[#94a3b8] font-semibold mt-2 max-w-sm leading-relaxed">
+                  Stream some shared links to start recording your watch history.
+                </p>
+              </div>
+            ) : (
+              <div className="flex gap-3 overflow-x-auto pb-3.5 scrollbar-none snap-x snap-mandatory -mx-1 px-1">
+                {history.map((item) => {
+                  const percent = item.duration && item.progress ? Math.min(100, Math.floor((item.progress / item.duration) * 100)) : 0;
+                  return (
+                    <div key={item.id || item.videoId} className="w-[148px] sm:w-[165px] md:w-[185px] shrink-0 snap-start">
+                      <div
+                        onClick={() => playVideo(item.videoId || item.id)}
+                        className="relative flex flex-col gap-0 cursor-pointer group rounded-2xl overflow-hidden border border-white/6 hover:border-[#a855f7]/40 bg-gradient-to-b from-[#1a1d24] to-[#13151a] transition-all duration-300 hover:shadow-[0_0_20px_rgba(168,85,247,0.12)] hover:-translate-y-0.5"
+                      >
+                        {/* Thumbnail */}
+                        <div className="aspect-[3/4] overflow-hidden relative">
+                          <img
+                            src={item.thumbnail || 'https://picsum.photos/300/400'}
+                            alt={item.title}
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-108"
+                          />
+                          {/* Dark gradient overlay */}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
+                          {/* Quality badge */}
+                          <div className="absolute top-2 left-2 bg-gradient-to-r from-[#a855f7] to-[#ec4899] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow-lg select-none">
+                            {getQualityBadge(item.size)}
+                          </div>
+                          {/* Size badge */}
+                          {item.size && (
+                            <div className="absolute bottom-8 right-2 bg-black/70 backdrop-blur-sm border border-white/10 px-1.5 py-0.5 rounded text-[8px] font-black text-white shadow select-none">
+                              {item.size}
+                            </div>
+                          )}
+                          {/* Progress bar at bottom of thumbnail */}
+                          {percent > 0 && (
+                            <div className="absolute bottom-0 left-0 right-0">
+                              <div className="h-1 bg-white/10">
+                                <div
+                                  className="h-full bg-gradient-to-r from-[#a855f7] to-[#ec4899] transition-all duration-500"
+                                  style={{ width: `${percent}%` }}
+                                />
+                              </div>
+                            </div>
+                          )}
+                          {/* Play overlay */}
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-250">
+                            <div className="p-3.5 rounded-full bg-gradient-to-br from-[#a855f7] to-[#ec4899] text-white scale-75 group-hover:scale-100 transition-all duration-250 shadow-[0_0_16px_rgba(168,85,247,0.5)]">
+                              <Play className="fill-white w-4 h-4 translate-x-0.5" />
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Info */}
+                        <div className="p-2.5 flex flex-col gap-1.5">
+                          <h4 className="text-[11px] font-extrabold text-white truncate leading-snug group-hover:text-[#a855f7] transition-colors">
+                            {item.title}
+                          </h4>
+                          {/* Progress text */}
+                          {percent > 0 ? (
+                            <span className="text-[8px] text-[#a855f7] font-black flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#a855f7] inline-block" />
+                              {percent}% watched
+                            </span>
+                          ) : item.watchedAt ? (
+                            <span className="text-[8px] text-[#94a3b8] font-bold truncate">
+                              {formatDateWithTime(item.watchedAt)}
+                            </span>
+                          ) : null}
+
+                          {/* Action Buttons */}
+                          <div className="flex gap-1.5 mt-1">
+                            <button
+                              onClick={(e) => handleDownloadHistoryVideo(e, item)}
+                              className="flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1 bg-[#059669]/15 hover:bg-[#059669]/25 text-[#10b981] border border-[#059669]/25 transition-colors cursor-pointer"
+                              title="Download"
+                            >
+                              <Download className="w-2.5 h-2.5" />
+                            </button>
+                            <button
+                              onClick={(e) => handleRemoveHistoryItem(e, item.id || item.videoId)}
+                              className="flex-1 py-1.5 rounded-lg flex items-center justify-center bg-[#ef4444]/10 hover:bg-[#ef4444]/20 border border-[#ef4444]/20 text-[#ef4444] transition-colors cursor-pointer"
+                              title="Remove Watch Log"
+                            >
+                              <Trash2 className="w-2.5 h-2.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Bottom glow line on hover */}
+                        <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-[#a855f7] to-[#ec4899] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
