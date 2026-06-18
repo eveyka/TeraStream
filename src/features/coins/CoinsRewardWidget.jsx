@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { useAuth } from '../context/AuthContext';
-import api from '../services/api';
-import GlassCard from './GlassCard';
+import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
+import GlassCard from '../../components/ui/GlassCard';
 import { Coins, Crown, Loader2, CheckCircle, ShieldAlert, Sparkles } from 'lucide-react';
 
 const CoinsRewardWidget = () => {

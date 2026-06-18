@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import Hls from 'hls.js';
-import { useAuth } from '../context/AuthContext';
-import api from '../services/api';
+import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
 import { 
   Play, Pause, Volume2, VolumeX, Maximize, RotateCcw, 
   Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink, Crown

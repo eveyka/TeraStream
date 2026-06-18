@@ -69,7 +69,7 @@ const Favorites = () => {
               No bookmarked videos found. Click the heart icon on any player to add videos to this list.
             </GlassCard>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6">
               {favorites.map((vid) => (
                 <GlassCard
                   key={vid.id}

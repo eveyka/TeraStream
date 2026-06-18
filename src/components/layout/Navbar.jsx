@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
-import CoinsRewardWidget from './CoinsRewardWidget';
+import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
+import CoinsRewardWidget from '../../features/coins/CoinsRewardWidget';
 import { 
   Play, Menu, X, Sun, Moon, LogOut, User, Settings, 
   Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Coins, Flame, Terminal

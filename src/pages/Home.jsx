@@ -2,8 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import GlassCard from '@/components/ui/GlassCard';
-import VideoPlayer from '../components/VideoPlayer';
-import AdsterraNativeBanner from '../components/AdsterraNativeBanner';
+import VideoPlayer from '../features/video/VideoPlayer';
+import AdsterraNativeBanner from '../features/video/AdsterraNativeBanner';
 import api from '../services/api';
 import { 
   Play, Link2, ShieldAlert, Sparkles, TrendingUp, 
