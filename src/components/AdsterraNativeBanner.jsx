@@ -2,14 +2,17 @@ import React, { useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 
 const AdsterraNativeBanner = () => {
-  const { user } = useAuth();
+  const { user, settings } = useAuth();
   const containerRef = useRef(null);
 
   const isPremiumOrAdmin = user && (user.role === 'premium' || user.role === 'admin');
+  
+  // Ad percentage check
+  const showAds = !isPremiumOrAdmin && (Math.random() * 100 < (settings?.adsPercentage ?? 100));
 
   useEffect(() => {
-    // If premium/admin, do not render or load anything
-    if (isPremiumOrAdmin) return;
+    // If ads are disabled by probability, do not render or load anything
+    if (!showAds) return;
 
     const currentContainer = containerRef.current;
     if (!currentContainer) return;
@@ -37,9 +40,9 @@ const AdsterraNativeBanner = () => {
         currentContainer.innerHTML = '';
       }
     };
-  }, [isPremiumOrAdmin]);
+  }, [showAds]);
 
-  if (isPremiumOrAdmin) return null;
+  if (!showAds) return null;
 
   return (
     <div 

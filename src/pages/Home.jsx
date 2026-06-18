@@ -587,6 +587,9 @@ const Home = () => {
     try {
       const res = await api.post('/video/download', { videoId: video.id });
       if (res.data.status === 'success' && res.data.dlink) {
+        if (res.data.limitUsage && user) {
+          updateProfileState({ ...user, limitUsage: res.data.limitUsage });
+        }
         if (newTab) {
           newTab.location.href = res.data.dlink;
         } else {
@@ -631,6 +634,9 @@ const Home = () => {
         thumbnail: video.thumbnail
       });
       if (res.data.status === 'success' && res.data.dlink) {
+        if (res.data.limitUsage && user) {
+          updateProfileState({ ...user, limitUsage: res.data.limitUsage });
+        }
         if (newTab) {
           newTab.location.href = res.data.dlink;
         } else {
@@ -949,13 +955,18 @@ const Home = () => {
                     shortUrl={video.shortUrl}
                     fs_id={video.fs_id}
                     thumbnail={video.thumbnail}
-                    onPlayTracked={(earnedCoin, coins) => {
-                      if (earnedCoin) {
-                        setCoinAlert(true);
-                        setTimeout(() => setCoinAlert(false), 5000);
-                        if (user) {
-                          updateProfileState({ ...user, coins });
+                    onPlayTracked={(earnedCoin, coins, limitUsage) => {
+                      if (user) {
+                        const updatedUser = { ...user };
+                        if (earnedCoin) {
+                          setCoinAlert(true);
+                          setTimeout(() => setCoinAlert(false), 5000);
+                          updatedUser.coins = coins;
                         }
+                        if (limitUsage) {
+                          updatedUser.limitUsage = limitUsage;
+                        }
+                        updateProfileState(updatedUser);
                       }
                     }}
                   />

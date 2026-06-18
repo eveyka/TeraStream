@@ -24,6 +24,24 @@ export const AuthProvider = ({ children }) => {
   });
 
   const [loading, setLoading] = useState(true);
+  const [settings, setSettings] = useState({
+    guestVideoLimit: 5,
+    userVideoLimit: 100,
+    limitResetDays: 1,
+    adsPercentage: 100,
+    freeAccessActive: true
+  });
+
+  const fetchSettings = async () => {
+    try {
+      const res = await api.get('/users/settings');
+      if (res.data.status === 'success') {
+        setSettings(res.data.data);
+      }
+    } catch (err) {
+      console.warn('[AuthContext] Failed to fetch settings:', err.message);
+    }
+  };
 
   // Auto-detect authentication failures (401 triggers logout)
   useEffect(() => {
@@ -56,6 +74,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     checkLoginStatus();
+    fetchSettings();
 
     return () => {
       window.removeEventListener('auth-unauthorized', handleUnauthorized);
@@ -220,7 +239,9 @@ export const AuthProvider = ({ children }) => {
       updateProfileState,
       isAdmin,
       isGuest,
-      isLoggedIn
+      isLoggedIn,
+      settings,
+      fetchSettings
     }}>
       {children}
     </AuthContext.Provider>

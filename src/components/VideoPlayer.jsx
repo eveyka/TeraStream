@@ -64,11 +64,24 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const [trialClaimed, setTrialClaimed] = useState(false);
   const [guestLimitExceeded, setGuestLimitExceeded] = useState(false);
 
+  // Enforced limits from system configuration settings
+  const guestLimit = settings?.guestVideoLimit ?? 5;
+  const userLimit = settings?.userVideoLimit ?? 100;
+  const freeAccessActive = settings?.freeAccessActive ?? true;
+
+  // Custom limit exceeded states
+  const [userLimitExceeded, setUserLimitExceeded] = useState(false);
+  const [guestLimitExceededVal, setGuestLimitExceededVal] = useState(false);
+  const [guestWatchCount, setGuestWatchCount] = useState(0);
+
   const isFreeUser = user && user.role === 'user';
   const isGuestUser = !user || user.role === 'guest';
   const isPremiumOrAdmin = user && (user.role === 'premium' || user.role === 'admin');
 
-  const isBlocked = !isPremiumOrAdmin && (trialExceeded || (isFreeUser && !trialClaimed) || guestLimitExceeded);
+  // If freeAccessActive is true, use counts limit, else use old trial limit
+  const isBlocked = freeAccessActive
+    ? (!isPremiumOrAdmin && (userLimitExceeded || guestLimitExceededVal))
+    : (!isPremiumOrAdmin && (trialExceeded || (isFreeUser && !trialClaimed) || guestLimitExceeded));
 
   // Helper to get local date key (YYYY-MM-DD)
   const getLocalDateKey = () => {
@@ -87,63 +100,121 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       setTrialExceeded(false);
       setTrialClaimed(true);
       setGuestLimitExceeded(false);
+      setUserLimitExceeded(false);
+      setGuestLimitExceededVal(false);
       return;
     }
 
-    if (isFreeUser) {
+    if (freeAccessActive) {
+      setTrialExceeded(false);
       setGuestLimitExceeded(false);
 
-      // Check if claimed
-      const claimedKey = `trial_claimed_${dateKey}`;
-      const claimed = localStorage.getItem(claimedKey) === 'true';
-      setTrialClaimed(claimed);
+      if (isFreeUser) {
+        setGuestLimitExceededVal(false);
+        const currentCount = user?.limitUsage?.count || 0;
+        const watchedIds = user?.limitUsage?.watchedVideoIds || [];
+        const alreadyWatched = watchedIds.includes(videoId);
 
-      // Check spent time
-      const watchKey = `trial_watch_${dateKey}`;
-      const spent = parseInt(localStorage.getItem(watchKey) || '0', 10);
-      
-      if (spent >= 600) {
-        setTrialExceeded(true);
-        setTrialTimeRemaining(0);
-        if (videoRef.current) {
-          videoRef.current.pause();
-        }
-        setIsPlaying(false);
-      } else {
-        setTrialExceeded(false);
-        setTrialTimeRemaining(600 - spent);
-      }
-    }
-
-    if (isGuestUser) {
-      setTrialExceeded(false);
-      setTrialClaimed(false);
-
-      if (videoId) {
-        const guestWatchKey = `guest_played_videos_${dateKey}`;
-        let watchedVideos = [];
-        try {
-          watchedVideos = JSON.parse(localStorage.getItem(guestWatchKey) || '[]');
-        } catch (_) {}
-
-        if (watchedVideos.includes(videoId)) {
-          setGuestLimitExceeded(false);
+        if (currentCount >= userLimit && !alreadyWatched) {
+          setUserLimitExceeded(true);
+          if (videoRef.current) {
+            videoRef.current.pause();
+          }
+          setIsPlaying(false);
         } else {
-          if (watchedVideos.length >= 5) {
-            setGuestLimitExceeded(true);
+          setUserLimitExceeded(false);
+        }
+      }
+
+      if (isGuestUser) {
+        setUserLimitExceeded(false);
+        if (videoId) {
+          const guestWatchKey = `guest_played_videos_${dateKey}`;
+          let watchedVideos = [];
+          try {
+            watchedVideos = JSON.parse(localStorage.getItem(guestWatchKey) || '[]');
+          } catch (_) {}
+          setGuestWatchCount(watchedVideos.length);
+
+          const alreadyWatched = watchedVideos.includes(videoId);
+          if (watchedVideos.length >= guestLimit && !alreadyWatched) {
+            setGuestLimitExceededVal(true);
             if (videoRef.current) {
               videoRef.current.pause();
             }
             setIsPlaying(false);
           } else {
+            setGuestLimitExceededVal(false);
+            if (!alreadyWatched) {
+              const updatedVideos = [...watchedVideos, videoId];
+              localStorage.setItem(guestWatchKey, JSON.stringify(updatedVideos));
+              setGuestWatchCount(updatedVideos.length);
+            }
+          }
+        }
+      }
+    } else {
+      // Old trial logic
+      setUserLimitExceeded(false);
+      setGuestLimitExceededVal(false);
+
+      if (isFreeUser) {
+        setGuestLimitExceeded(false);
+
+        // Check if claimed
+        const claimedKey = `trial_claimed_${dateKey}`;
+        const claimed = localStorage.getItem(claimedKey) === 'true';
+        setTrialClaimed(claimed);
+
+        // Check spent time
+        const watchKey = `trial_watch_${dateKey}`;
+        const spent = parseInt(localStorage.getItem(watchKey) || '0', 10);
+        
+        if (spent >= 600) {
+          setTrialExceeded(true);
+          setTrialTimeRemaining(0);
+          if (videoRef.current) {
+            videoRef.current.pause();
+          }
+          setIsPlaying(false);
+        } else {
+          setTrialExceeded(false);
+          setTrialTimeRemaining(600 - spent);
+        }
+      }
+
+      if (isGuestUser) {
+        setTrialExceeded(false);
+        setTrialClaimed(false);
+
+        if (videoId) {
+          const guestWatchKey = `guest_played_videos_${dateKey}`;
+          let watchedVideos = [];
+          try {
+            watchedVideos = JSON.parse(localStorage.getItem(guestWatchKey) || '[]');
+          } catch (_) {}
+          setGuestWatchCount(watchedVideos.length);
+
+          if (watchedVideos.includes(videoId)) {
             setGuestLimitExceeded(false);
-            const updatedVideos = [...watchedVideos, videoId];
-            localStorage.setItem(guestWatchKey, JSON.stringify(updatedVideos));
+          } else {
+            if (watchedVideos.length >= 5) {
+              setGuestLimitExceeded(true);
+              if (videoRef.current) {
+                videoRef.current.pause();
+              }
+              setIsPlaying(false);
+            } else {
+              setGuestLimitExceeded(false);
+              const updatedVideos = [...watchedVideos, videoId];
+              localStorage.setItem(guestWatchKey, JSON.stringify(updatedVideos));
+              setGuestWatchCount(updatedVideos.length);
+            }
           }
         }
       }
     }
-  }, [user, videoId, isPremiumOrAdmin, isFreeUser, isGuestUser]);
+  }, [user, videoId, isPremiumOrAdmin, isFreeUser, isGuestUser, freeAccessActive, userLimit, guestLimit]);
 
   // Sync claimed and remaining time state for free users periodically
   useEffect(() => {
@@ -533,7 +604,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           thumbnail
         }).then((res) => {
           if (res.data.status === 'success' && onPlayTracked) {
-            onPlayTracked(res.data.earnedCoin, res.data.coins);
+            onPlayTracked(res.data.earnedCoin, res.data.coins, res.data.limitUsage);
           }
         }).catch((err) => {
           console.error("Failed to track play after 2s:", err);
@@ -1029,7 +1100,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         )}
 
         {/* Trial Limit Overlay */}
-        {trialExceeded && (
+        {!freeAccessActive && trialExceeded && (
           <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-5 z-40 text-center px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
             <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-lg shadow-amber-500/10 animate-bounce">
               <Crown className="w-7 h-7 fill-amber-500" />
@@ -1052,7 +1123,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         )}
 
         {/* Trial Not Claimed Overlay */}
-        {isFreeUser && !trialClaimed && !trialExceeded && (
+        {!freeAccessActive && isFreeUser && !trialClaimed && !trialExceeded && (
           <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-5 z-40 text-center px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
             <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-lg shadow-amber-500/10">
               <Crown className="w-7 h-7 fill-amber-500 text-amber-500" />
@@ -1072,8 +1143,8 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           </div>
         )}
 
-        {/* Guest Limit Exceeded Overlay */}
-        {isGuestUser && guestLimitExceeded && (
+        {/* Guest Limit Exceeded Overlay (Old Mode) */}
+        {!freeAccessActive && isGuestUser && guestLimitExceeded && (
           <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-5 z-40 text-center px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
             <div className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500 shadow-lg shadow-red-500/10 animate-pulse">
               <Crown className="w-7 h-7 fill-red-500 text-red-500" />
@@ -1082,6 +1153,62 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
               <h3 className="text-md font-extrabold text-white">Daily 5 Video Limit Reached</h3>
               <p className="text-[11px] text-zinc-400 font-semibold leading-relaxed">
                 Unregistered guest users can only watch up to 5 videos daily. Register a free account to claim a 10-minute premium trial daily, or purchase premium for unlimited access!
+              </p>
+            </div>
+            <div className="flex flex-row gap-3 mt-2">
+              <button
+                onClick={() => {
+                  window.location.href = '/login';
+                }}
+                className="bg-white hover:bg-zinc-200 text-black font-extrabold text-xs px-5 py-3 rounded-xl transition-all duration-150 cursor-pointer shadow-md"
+              >
+                Login / Register
+              </button>
+              <button
+                onClick={() => {
+                  window.location.href = '/buy-premium';
+                }}
+                className="bg-amber-500 hover:bg-amber-600 text-black font-extrabold text-xs px-5 py-3 rounded-xl transition-all duration-150 cursor-pointer shadow-lg shadow-amber-500/10"
+              >
+                Buy Premium
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Count Limit Exceeded Overlay for Free Users (New Mode) */}
+        {freeAccessActive && isFreeUser && userLimitExceeded && (
+          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-5 z-40 text-center px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
+            <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-lg shadow-amber-500/10 animate-bounce">
+              <Crown className="w-7 h-7 fill-amber-500" />
+            </div>
+            <div className="flex flex-col gap-2 max-w-sm">
+              <h3 className="text-md font-extrabold text-white">Daily Free Video Limit Exceeded</h3>
+              <p className="text-[11px] text-zinc-400 font-semibold leading-relaxed">
+                You have reached your limit of {userLimit} free videos for today. Upgrade to a premium plan for unlimited direct streaming and parallel downloading!
+              </p>
+            </div>
+            <button
+              onClick={() => {
+                window.location.href = '/buy-premium';
+              }}
+              className="mt-2 bg-amber-500 hover:bg-amber-600 active:scale-95 text-black font-extrabold text-xs px-6 py-3 rounded-xl transition-all duration-150 cursor-pointer shadow-lg shadow-amber-500/10"
+            >
+              Get Unlimited Premium Access
+            </button>
+          </div>
+        )}
+
+        {/* Count Limit Exceeded Overlay for Guest Users (New Mode) */}
+        {freeAccessActive && isGuestUser && guestLimitExceededVal && (
+          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-5 z-40 text-center px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
+            <div className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500 shadow-lg shadow-red-500/10 animate-pulse">
+              <Crown className="w-7 h-7 fill-red-500 text-red-500" />
+            </div>
+            <div className="flex flex-col gap-2 max-w-sm">
+              <h3 className="text-md font-extrabold text-white">Daily {guestLimit} Video Limit Reached</h3>
+              <p className="text-[11px] text-zinc-400 font-semibold leading-relaxed">
+                Guest users can only watch up to {guestLimit} videos per period. Register a free account for a higher daily limit, or purchase premium for unlimited access!
               </p>
             </div>
             <div className="flex flex-row gap-3 mt-2">
@@ -1236,9 +1363,22 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       {/* Under-player Actions Bar */}
       {!hideActions && (
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 glass-panel rounded-2xl border border-white/5">
-        <div className="flex flex-col">
+        <div className="flex flex-col text-left">
           <h2 className="text-lg font-bold text-white line-clamp-1">{title || 'Resolving video file...'}</h2>
-          <span className="text-xs text-brand-muted">TeraStream Secure Proxy Playback</span>
+          <div className="flex items-center gap-2 mt-0.5 text-xs text-brand-muted">
+            <span>TeraStream Secure Proxy Playback</span>
+            {freeAccessActive && !isPremiumOrAdmin && (
+              <>
+                <span>•</span>
+                <span className="text-brand-primary font-bold">
+                  {isFreeUser 
+                    ? `Watched: ${user?.limitUsage?.count || 0} / ${userLimit} videos`
+                    : `Guest watched: ${guestWatchCount} / ${guestLimit} videos`
+                  }
+                </span>
+              </>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto">

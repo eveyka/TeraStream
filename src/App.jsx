@@ -9,7 +9,7 @@ import AppRoutes from './routes/AppRoutes';
 // Main entry point layout component
 const MainLayout = () => {
   const location = useLocation();
-  const { user, loading } = useAuth();
+  const { user, loading, settings } = useAuth();
   
   // Hide Navbar & Footer on Splash Screen
   const isSplash = location.pathname === '/';
@@ -26,14 +26,18 @@ const MainLayout = () => {
     const existingAdScript = document.getElementById(adScriptId);
     const existingSocialScript = document.getElementById(socialScriptId);
 
-    if (isPremiumOrAdmin) {
+    // Dynamic ads percentage check
+    // Premium/Admin gets 0% ads. For others, check random probability.
+    const showAds = !isPremiumOrAdmin && (Math.random() * 100 < (settings?.adsPercentage ?? 100));
+
+    if (!showAds) {
       if (existingAdScript) {
         existingAdScript.remove();
-        console.log('[Ads] Premium user active. Popunder script removed.');
+        console.log('[Ads] Ads disabled. Popunder script removed.');
       }
       if (existingSocialScript) {
         existingSocialScript.remove();
-        console.log('[Ads] Premium user active. Social Bar script removed.');
+        console.log('[Ads] Ads disabled. Social Bar script removed.');
       }
       return;
     }
@@ -55,7 +59,7 @@ const MainLayout = () => {
       script.async = true;
       document.head.appendChild(script);
     }
-  }, [user, loading]);
+  }, [user, loading, settings]);
 
   return (
     <div className="min-h-screen flex flex-col bg-brand-bg text-brand-text font-sans">

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import GlassCard from '../components/GlassCard';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import { 
   ShieldAlert, Users, Play, Download, DollarSign, 
   Activity, Server, Megaphone, Send, CheckCircle2, UserCheck, Cookie, RefreshCw, Eye, EyeOff, Key, Crown
@@ -131,6 +132,20 @@ const AdminDashboard = () => {
   const [planSavingId, setPlanSavingId] = useState(null);
   const [plansMsg, setPlansMsg] = useState(null);
 
+  const { fetchSettings } = useAuth();
+
+  // System Settings States
+  const [sysSettings, setSysSettings] = useState({
+    guestVideoLimit: 5,
+    userVideoLimit: 100,
+    limitResetDays: 1,
+    adsPercentage: 100,
+    freeAccessActive: true
+  });
+  const [loadingSysSettings, setLoadingSysSettings] = useState(false);
+  const [savingSysSettings, setSavingSysSettings] = useState(false);
+  const [sysSettingsMsg, setSysSettingsMsg] = useState(null);
+
   // Reported Videos Moderator States
   const [reports, setReports] = useState([]);
   const [loadingReports, setLoadingReports] = useState(false);
@@ -219,6 +234,37 @@ const AdminDashboard = () => {
     setLoadingCookies(false);
   };
 
+  const fetchSysSettings = async () => {
+    setLoadingSysSettings(true);
+    try {
+      const res = await api.get('/admin/settings');
+      if (res.data.status === 'success') {
+        setSysSettings(res.data.data);
+      }
+    } catch (_) {}
+    setLoadingSysSettings(false);
+  };
+
+  const handleUpdateSysSettings = async (e) => {
+    e.preventDefault();
+    setSavingSysSettings(true);
+    setSysSettingsMsg(null);
+    try {
+      const res = await api.put('/admin/settings', sysSettings);
+      if (res.data.status === 'success') {
+        setSysSettingsMsg({ type: 'success', text: 'Global system settings updated successfully!' });
+        fetchSysSettings();
+        if (typeof fetchSettings === 'function') {
+          fetchSettings();
+        }
+      }
+    } catch (err) {
+      setSysSettingsMsg({ type: 'error', text: err.response?.data?.message || 'Failed to update system settings.' });
+    } finally {
+      setSavingSysSettings(false);
+    }
+  };
+
   useEffect(() => {
     const fetchAdminStats = async () => {
       setLoading(true);
@@ -238,6 +284,7 @@ const AdminDashboard = () => {
     fetchPlans();
     fetchReports();
     fetchAdminPosts();
+    fetchSysSettings();
   }, []);
 
   useEffect(() => {
@@ -1182,6 +1229,167 @@ const AdminDashboard = () => {
                   );
                 })}
               </div>
+            )}
+          </GlassCard>
+
+          {/* ─── Global System Settings Manager ─── */}
+          <GlassCard className="border border-white/5 mt-8" hover={false}>
+            <div className="flex items-center justify-between gap-4 border-b border-white/5 pb-4 mb-5">
+              <div className="flex items-center gap-2.5">
+                <Crown className="w-5 h-5 text-indigo-400 fill-indigo-400/20" />
+                <div>
+                  <h3 className="text-sm font-bold text-white uppercase tracking-wider">System Limitations & Ads Config</h3>
+                  <p className="text-xs text-brand-muted mt-0.5">Configure daily video streaming/downloading quotas and ad frequency for free users</p>
+                </div>
+              </div>
+
+              {/* Status Badge */}
+              <div className={`flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg border ${
+                sysSettings.freeAccessActive 
+                  ? 'bg-brand-success/10 border-brand-success/20 text-brand-success' 
+                  : 'bg-brand-muted/10 border-white/10 text-brand-muted'
+              }`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${sysSettings.freeAccessActive ? 'bg-brand-success' : 'bg-brand-muted'}`}></span>
+                <span>{sysSettings.freeAccessActive ? 'Free Access Active' : 'Trial Mode Active'}</span>
+              </div>
+            </div>
+
+            {sysSettingsMsg && (
+              <div className={`mb-5 p-3.5 rounded-xl text-xs font-semibold border ${
+                sysSettingsMsg.type === 'success'
+                  ? 'bg-brand-success/15 border-brand-success/30 text-brand-success'
+                  : 'bg-brand-error/15 border-brand-error/30 text-brand-error'
+              }`}>
+                {sysSettingsMsg.text}
+              </div>
+            )}
+
+            {loadingSysSettings ? (
+              <div className="text-center py-10 text-brand-muted text-xs font-semibold">Loading system settings...</div>
+            ) : (
+              <form onSubmit={handleUpdateSysSettings} className="flex flex-col gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {/* Free Access Active Switch */}
+                  <div className="flex flex-col gap-2.5 p-4 bg-white/5 border border-white/5 rounded-2xl">
+                    <label className="text-[10px] font-bold text-brand-muted uppercase tracking-wider">Free Access Limit Status</label>
+                    <div className="flex items-center justify-between mt-1">
+                      <span className="text-xs text-white font-semibold">Enable Free Limits</span>
+                      <button
+                        type="button"
+                        onClick={() => setSysSettings(prev => ({ ...prev, freeAccessActive: !prev.freeAccessActive }))}
+                        className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                          sysSettings.freeAccessActive ? 'bg-indigo-500' : 'bg-zinc-700'
+                        }`}
+                      >
+                        <span
+                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                            sysSettings.freeAccessActive ? 'translate-x-5' : 'translate-x-0'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                    <span className="text-[10px] text-brand-muted leading-snug mt-1">
+                      If active, limits daily videos watched instead of enforcing a 10-minute watch trial.
+                    </span>
+                  </div>
+
+                  {/* Registered User Video Limit */}
+                  <div className="flex flex-col gap-1.5 p-4 bg-white/5 border border-white/5 rounded-2xl">
+                    <label className="text-[10px] font-bold text-brand-muted uppercase tracking-wider">Free User Limit (Videos)</label>
+                    <input
+                      type="number"
+                      required
+                      min="1"
+                      value={sysSettings.userVideoLimit}
+                      onChange={(e) => setSysSettings(prev => ({ ...prev, userVideoLimit: parseInt(e.target.value) || 0 }))}
+                      disabled={!sysSettings.freeAccessActive}
+                      placeholder="e.g. 100"
+                      className="w-full mt-1 px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white font-bold focus:outline-none focus:border-indigo-500/50 disabled:opacity-50 transition-all"
+                    />
+                    <span className="text-[10px] text-brand-muted leading-snug">
+                      Max videos a registered free user can stream/download in reset period.
+                    </span>
+                  </div>
+
+                  {/* Guest User Video Limit */}
+                  <div className="flex flex-col gap-1.5 p-4 bg-white/5 border border-white/5 rounded-2xl">
+                    <label className="text-[10px] font-bold text-brand-muted uppercase tracking-wider">Guest User Limit (Videos)</label>
+                    <input
+                      type="number"
+                      required
+                      min="1"
+                      value={sysSettings.guestVideoLimit}
+                      onChange={(e) => setSysSettings(prev => ({ ...prev, guestVideoLimit: parseInt(e.target.value) || 0 }))}
+                      disabled={!sysSettings.freeAccessActive}
+                      placeholder="e.g. 5"
+                      className="w-full mt-1 px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white font-bold focus:outline-none focus:border-indigo-500/50 disabled:opacity-50 transition-all"
+                    />
+                    <span className="text-[10px] text-brand-muted leading-snug">
+                      Max videos an unregistered guest user can play in reset period.
+                    </span>
+                  </div>
+
+                  {/* Reset Period Days */}
+                  <div className="flex flex-col gap-1.5 p-4 bg-white/5 border border-white/5 rounded-2xl">
+                    <label className="text-[10px] font-bold text-brand-muted uppercase tracking-wider">Limit Reset Duration (Days)</label>
+                    <input
+                      type="number"
+                      required
+                      min="0.1"
+                      step="0.1"
+                      value={sysSettings.limitResetDays}
+                      onChange={(e) => setSysSettings(prev => ({ ...prev, limitResetDays: parseFloat(e.target.value) || 0 }))}
+                      disabled={!sysSettings.freeAccessActive}
+                      placeholder="e.g. 1"
+                      className="w-full mt-1 px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white font-bold focus:outline-none focus:border-indigo-500/50 disabled:opacity-50 transition-all"
+                    />
+                    <span className="text-[10px] text-brand-muted leading-snug">
+                      Duration in days before the limit usage counts are reset (e.g. 1 = 24 hrs).
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center border-t border-white/5 pt-5 mt-1">
+                  {/* Ads Percentage Slider */}
+                  <div className="flex flex-col gap-2 p-4 bg-white/5 border border-white/5 rounded-2xl">
+                    <div className="flex justify-between items-center">
+                      <label className="text-[10px] font-bold text-brand-muted uppercase tracking-wider">Ads Frequency / Probability</label>
+                      <span className="text-xs font-black text-indigo-400">{sysSettings.adsPercentage}%</span>
+                    </div>
+                    <div className="flex items-center gap-4 mt-2">
+                      <span className="text-[10px] text-brand-muted font-bold">0% (Ad-Free)</span>
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        value={sysSettings.adsPercentage}
+                        onChange={(e) => setSysSettings(prev => ({ ...prev, adsPercentage: parseInt(e.target.value) || 0 }))}
+                        className="flex-1 h-1.5 rounded-lg appearance-none cursor-pointer bg-white/10 accent-indigo-500 focus:outline-none"
+                      />
+                      <span className="text-[10px] text-brand-muted font-bold">100% (Full Ads)</span>
+                    </div>
+                    <span className="text-[10px] text-brand-muted leading-snug mt-1">
+                      Probability that popunder, native, or social bar ads load for a free user or guest.
+                    </span>
+                  </div>
+
+                  {/* Save Button */}
+                  <div className="flex flex-col gap-2 h-full justify-end">
+                    <button
+                      type="submit"
+                      disabled={savingSysSettings}
+                      className="w-full bg-indigo-500 hover:bg-indigo-600 disabled:opacity-50 text-white py-3.5 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all duration-200 shadow-lg shadow-indigo-500/10 cursor-pointer"
+                    >
+                      {savingSysSettings ? (
+                        <RefreshCw className="w-4 h-4 animate-spin text-white" />
+                      ) : (
+                        <CheckCircle2 className="w-4 h-4 text-white" />
+                      )}
+                      <span>Save System Settings</span>
+                    </button>
+                  </div>
+                </div>
+              </form>
             )}
           </GlassCard>
 
