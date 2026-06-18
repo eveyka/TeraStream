@@ -29,9 +29,7 @@ export const AuthProvider = ({ children }) => {
     userVideoLimit: 100,
     limitResetDays: 1,
     adsPercentage: 100,
-    freeAccessActive: true,
-    freeTrialEnabled: true,
-    freeTrialDuration: 10
+    freeAccessActive: true
   });
 
   const fetchSettings = async () => {

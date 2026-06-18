@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import Hls from 'hls.js';
-import { useAuth } from '@/context/AuthContext';
-import api from '@/services/api';
+import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
 import { 
   Play, Pause, Volume2, VolumeX, Maximize, RotateCcw, 
   Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink, Crown
@@ -58,9 +58,9 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const [streamMode, setStreamMode] = useState('progressive');
   const [showPreviewWarning, setShowPreviewWarning] = useState(false);
 
-  // Dynamic Premium Trial & Guest Limits States
+  // 10-Minute Premium Daily Trial & Guest Limits States
   const [trialExceeded, setTrialExceeded] = useState(false);
-  const [trialTimeRemaining, setTrialTimeRemaining] = useState(() => (settings?.freeTrialDuration ?? 10) * 60);
+  const [trialTimeRemaining, setTrialTimeRemaining] = useState(600);
   const [trialClaimed, setTrialClaimed] = useState(false);
   const [guestLimitExceeded, setGuestLimitExceeded] = useState(false);
 
@@ -68,7 +68,6 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const guestLimit = settings?.guestVideoLimit ?? 5;
   const userLimit = settings?.userVideoLimit ?? 100;
   const freeAccessActive = settings?.freeAccessActive ?? true;
-  const freeTrialEnabled = settings?.freeTrialEnabled !== false;
 
   // Custom limit exceeded states
   const [userLimitExceeded, setUserLimitExceeded] = useState(false);
@@ -82,10 +81,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   // If freeAccessActive is true, use counts limit, else use old trial limit
   const isBlocked = freeAccessActive
     ? (!isPremiumOrAdmin && (userLimitExceeded || guestLimitExceededVal))
-    : (!isPremiumOrAdmin && (
-        (freeTrialEnabled && (trialExceeded || (isFreeUser && !trialClaimed))) || 
-        guestLimitExceeded
-      ));
+    : (!isPremiumOrAdmin && (trialExceeded || (isFreeUser && !trialClaimed) || guestLimitExceeded));
 
   // Helper to get local date key (YYYY-MM-DD)
   const getLocalDateKey = () => {
@@ -171,14 +167,14 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
         if (!claimed) {
           setTrialExceeded(false);
-          setTrialTimeRemaining((settings?.freeTrialDuration ?? 10) * 60);
+          setTrialTimeRemaining(600);
         } else {
           const remaining = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
           setTrialTimeRemaining(remaining);
           if (remaining <= 0) {
-            setTrialExceeded(freeTrialEnabled);
-            if (freeTrialEnabled && videoRef.current) videoRef.current.pause();
-            if (freeTrialEnabled) setIsPlaying(false);
+            setTrialExceeded(true);
+            if (videoRef.current) videoRef.current.pause();
+            setIsPlaying(false);
           } else {
             setTrialExceeded(false);
           }
@@ -214,11 +210,11 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         }
       }
     }
-  }, [user, videoId, isPremiumOrAdmin, isFreeUser, isGuestUser, freeAccessActive, userLimit, guestLimit, freeTrialEnabled, settings?.freeTrialDuration]);
+  }, [user, videoId, isPremiumOrAdmin, isFreeUser, isGuestUser, freeAccessActive, userLimit, guestLimit]);
 
   // Real-time wall-clock countdown ticker for trial (runs every second, does NOT require video playback)
   useEffect(() => {
-    if (!isFreeUser || freeAccessActive || !freeTrialEnabled) return;
+    if (!isFreeUser || freeAccessActive) return;
 
     const tick = setInterval(() => {
       const expiresAt = parseInt(localStorage.getItem('trial_expires_at') || '0', 10);
@@ -227,7 +223,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       setTrialClaimed(claimed);
 
       if (!claimed) {
-        setTrialTimeRemaining((settings?.freeTrialDuration ?? 10) * 60);
+        setTrialTimeRemaining(600);
         setTrialExceeded(false);
         return;
       }
@@ -247,7 +243,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     }, 1000);
 
     return () => clearInterval(tick);
-  }, [isFreeUser, freeAccessActive, trialExceeded, freeTrialEnabled, settings?.freeTrialDuration]);
+  }, [isFreeUser, freeAccessActive, trialExceeded]);
 
   // Reset player when blocked to prevent buffering or background playback
   useEffect(() => {
@@ -272,13 +268,12 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   }, [isBlocked]);
 
   const handleClaimTrial = () => {
-    // First claim: dynamic duration from settings. Subsequent claims: add 24 hours to existing expiry.
+    // First claim: 10 min from now. Subsequent claims: add 24 hours to existing expiry.
     const existing = parseInt(localStorage.getItem('trial_expires_at') || '0', 10);
     const base = existing > Date.now() ? existing : Date.now();
-    const trialDurationMs = (settings?.freeTrialDuration ?? 10) * 60 * 1000;
     const newExpiry = existing > 0
       ? base + 24 * 60 * 60 * 1000   // add 24 h on re-claim
-      : Date.now() + trialDurationMs; // first claim
+      : Date.now() + 10 * 60 * 1000; // first claim: 10 min
     localStorage.setItem('trial_expires_at', String(newExpiry));
     const remaining = Math.max(0, Math.floor((newExpiry - Date.now()) / 1000));
     setTrialClaimed(true);
@@ -1080,15 +1075,15 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         )}
 
         {/* Trial Limit Overlay */}
-        {!freeAccessActive && freeTrialEnabled && trialExceeded && (
+        {!freeAccessActive && trialExceeded && (
           <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-5 z-40 text-center px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
             <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-lg shadow-amber-500/10 animate-bounce">
               <Crown className="w-7 h-7 fill-amber-500" />
             </div>
             <div className="flex flex-col gap-2 max-w-sm">
-              <h3 className="text-md font-extrabold text-white">Daily {settings?.freeTrialDuration ?? 10}-Min Free Trial Exceeded</h3>
+              <h3 className="text-md font-extrabold text-white">Daily 10-Min Free Trial Exceeded</h3>
               <p className="text-[11px] text-zinc-400 font-semibold leading-relaxed">
-                You have watched your {settings?.freeTrialDuration ?? 10} minutes of free premium content for today. Upgrade to a premium plan for unlimited direct streaming and Cloudflare R2 backup features!
+                You have watched your 10 minutes of free premium content for today. Upgrade to a premium plan for unlimited direct streaming and Cloudflare R2 backup features!
               </p>
             </div>
             <button
@@ -1103,22 +1098,22 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         )}
 
         {/* Trial Not Claimed Overlay */}
-        {!freeAccessActive && freeTrialEnabled && isFreeUser && !trialClaimed && !trialExceeded && (
+        {!freeAccessActive && isFreeUser && !trialClaimed && !trialExceeded && (
           <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-5 z-40 text-center px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
             <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-lg shadow-amber-500/10">
               <Crown className="w-7 h-7 fill-amber-500 text-amber-500" />
             </div>
             <div className="flex flex-col gap-2 max-w-sm">
-              <h3 className="text-md font-extrabold text-white">Claim Daily {settings?.freeTrialDuration ?? 10}-Min Free Trial</h3>
+              <h3 className="text-md font-extrabold text-white">Claim Daily 10-Min Free Trial</h3>
               <p className="text-[11px] text-zinc-400 font-semibold leading-relaxed">
-                Claim your daily {settings?.freeTrialDuration ?? 10} minutes of free premium video playback. You can watch any videos up to {settings?.freeTrialDuration ?? 10} minutes for free everyday!
+                Claim your daily 10 minutes of free premium video playback. You can watch any videos up to 10 minutes for free everyday!
               </p>
             </div>
             <button
               onClick={handleClaimTrial}
               className="mt-2 bg-amber-500 hover:bg-amber-600 active:scale-95 text-black font-extrabold text-xs px-6 py-3 rounded-xl transition-all duration-150 cursor-pointer shadow-lg shadow-amber-500/10"
             >
-              Claim {settings?.freeTrialDuration ?? 10} Min Free Now
+              Claim 10 Min Free Now
             </button>
           </div>
         )}
@@ -1132,7 +1127,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
             <div className="flex flex-col gap-2 max-w-sm">
               <h3 className="text-md font-extrabold text-white">Daily 5 Video Limit Reached</h3>
               <p className="text-[11px] text-zinc-400 font-semibold leading-relaxed">
-                Unregistered guest users can only watch up to 5 videos daily. {freeTrialEnabled ? `Register a free account to claim a ${settings?.freeTrialDuration ?? 10}-minute premium trial daily, or purchase premium for unlimited access!` : 'Register a free account or purchase premium for unlimited access!'}
+                Unregistered guest users can only watch up to 5 videos daily. Register a free account to claim a 10-minute premium trial daily, or purchase premium for unlimited access!
               </p>
             </div>
             <div className="flex flex-row gap-3 mt-2">

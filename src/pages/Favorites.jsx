@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import GlassCard from '@/components/ui/GlassCard';
-import VideoCard from '@/features/video/VideoCard';
 import api from '../services/api';
-import { Heart, Loader2 } from 'lucide-react';
+import { Heart, Play, Trash2, Loader2 } from 'lucide-react';
 
 const Favorites = () => {
   const navigate = useNavigate();
@@ -70,21 +69,50 @@ const Favorites = () => {
               No bookmarked videos found. Click the heart icon on any player to add videos to this list.
             </GlassCard>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6">
               {favorites.map((vid) => (
-                <VideoCard
+                <GlassCard
                   key={vid.id}
-                  video={{
-                    id: vid.id,
-                    title: vid.title,
-                    size: vid.size,
-                    thumbnail: vid.thumbnail,
-                    size_formatted: vid.size
-                  }}
-                  onPlay={handlePlay}
-                  onRemove={(e) => handleRemove(e, vid.id)}
-                  showRemoveButton={true}
-                />
+                  onClick={() => handlePlay(vid.id)}
+                  className="flex flex-col gap-2 md:gap-4 border border-white/5 p-2.5 md:p-4 group relative cursor-pointer"
+                >
+                  {/* Remove Button Overlay */}
+                  <button
+                    onClick={(e) => handleRemove(e, vid.id)}
+                    className="absolute top-4 right-4 md:top-6 md:right-6 z-10 p-1.5 md:p-2 rounded-lg md:rounded-xl bg-black/60 border border-white/5 text-brand-muted hover:text-brand-error hover:bg-black/90 transition-all duration-200"
+                    title="Remove from favorites"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                  </button>
+
+                  {/* Thumbnail */}
+                  <div className="aspect-video rounded-lg md:rounded-xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-brand-primary/20">
+                    <img
+                      src={vid.thumbnail || 'https://picsum.photos/300/180'}
+                      alt={vid.title}
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                    <div className="absolute top-2 left-2 bg-black/60 px-1.5 py-0.5 rounded text-[8px] md:text-[10px] font-bold text-white border border-white/10">
+                      {vid.size}
+                    </div>
+                    {/* Hover play button */}
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                      <div className="p-2 md:p-3 bg-brand-primary rounded-full shadow-lg text-white">
+                        <Play className="fill-white w-4.5 h-4.5 md:w-5 md:h-5 translate-x-0.5" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Title & Stats */}
+                  <div className="flex flex-col gap-1 min-w-0">
+                    <h4 className="text-xs md:text-sm font-bold text-white truncate group-hover:text-brand-primary transition-colors leading-tight">
+                      {vid.title}
+                    </h4>
+                    <span className="text-[9px] md:text-[10px] text-brand-muted font-semibold uppercase tracking-wider truncate">
+                      {vid.viewsCount || 0} Streams
+                    </span>
+                  </div>
+                </GlassCard>
               ))}
             </div>
           )}
