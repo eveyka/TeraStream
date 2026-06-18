@@ -65,7 +65,7 @@ const MainLayout = () => {
     <div className="min-h-screen flex flex-col bg-brand-bg text-brand-text font-sans">
       {!isSplash && <Navbar />}
       
-      <main className="flex-1 w-full mx-auto pb-16 lg:pb-0">
+      <main className="flex-1 w-full mx-auto pb-24 lg:pb-0">
         <AppRoutes />
       </main>
 

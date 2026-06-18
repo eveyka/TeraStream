@@ -295,8 +295,8 @@ const Player = () => {
         <div className="flex flex-col gap-8">
           
           {/* Split Screen Container */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 bg-[#16181d] border border-white/5 p-4 md:p-6 rounded-3xl shadow-2xl relative">
-            <div className="absolute inset-0 rounded-3xl glow-overlay-purple opacity-5 pointer-events-none"></div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 glass-panel border border-white/5 p-4 md:p-6 rounded-3xl shadow-2xl relative">
+            <div className="absolute inset-0 rounded-3xl glow-overlay-purple opacity-10 pointer-events-none"></div>
 
             {/* Left Column: Thumbnail Placeholder Container */}
             <div className="lg:col-span-7 flex flex-col gap-4 relative">
@@ -310,7 +310,7 @@ const Player = () => {
                 /* Resolved Thumbnail View */
                 <div 
                   onClick={handlePlayFullVideo}
-                  className="relative rounded-2xl overflow-hidden border border-white/5 bg-black aspect-video flex items-center justify-center cursor-pointer group shadow-inner"
+                  className="relative rounded-2xl overflow-hidden border border-white/5 hover:border-[#06b6d4]/40 bg-black aspect-video flex items-center justify-center cursor-pointer group shadow-inner transition-colors duration-300"
                 >
                   <img 
                     src={video.thumbnail || 'https://picsum.photos/600/400'} 
@@ -368,7 +368,7 @@ const Player = () => {
 
                 {/* 2x2 Grid of details boxes */}
                 <div className="grid grid-cols-2 gap-3 mt-1.5">
-                  <div className="flex flex-col items-center justify-center p-3.5 bg-[#0d0f12] border border-white/5 rounded-2xl text-center min-h-[72px]">
+                  <div className="flex flex-col items-center justify-center p-3.5 bg-black/40 border border-white/5 rounded-2xl text-center min-h-[72px]">
                     <span className="text-[9px] font-black text-[#94a3b8] uppercase tracking-wider">File Size</span>
                     {loading ? (
                       <div className="h-4 bg-white/10 rounded w-12 mt-2 animate-pulse"></div>
@@ -376,7 +376,7 @@ const Player = () => {
                       <span className="text-white font-extrabold text-sm mt-1">{video?.size || '1.16 MB'}</span>
                     )}
                   </div>
-                  <div className="flex flex-col items-center justify-center p-3.5 bg-[#0d0f12] border border-white/5 rounded-2xl text-center min-h-[72px]">
+                  <div className="flex flex-col items-center justify-center p-3.5 bg-black/40 border border-white/5 rounded-2xl text-center min-h-[72px]">
                     <span className="text-[9px] font-black text-[#94a3b8] uppercase tracking-wider">Duration</span>
                     {loading ? (
                       <div className="h-4 bg-white/10 rounded w-12 mt-2 animate-pulse"></div>
@@ -384,7 +384,7 @@ const Player = () => {
                       <span className="text-white font-extrabold text-sm mt-1">{getDurationBadge(video)}</span>
                     )}
                   </div>
-                  <div className="flex flex-col items-center justify-center p-3.5 bg-[#0d0f12] border border-white/5 rounded-2xl text-center min-h-[72px]">
+                  <div className="flex flex-col items-center justify-center p-3.5 bg-black/40 border border-white/5 rounded-2xl text-center min-h-[72px]">
                     <span className="text-[9px] font-black text-[#94a3b8] uppercase tracking-wider">Views</span>
                     {loading ? (
                       <div className="h-4 bg-white/10 rounded w-12 mt-2 animate-pulse"></div>
@@ -392,7 +392,7 @@ const Player = () => {
                       <span className="text-white font-extrabold text-sm mt-1">{formatViews(video?.viewsCount)}</span>
                     )}
                   </div>
-                  <div className="flex flex-col items-center justify-center p-3.5 bg-[#0d0f12] border border-white/5 rounded-2xl text-center min-h-[72px]">
+                  <div className="flex flex-col items-center justify-center p-3.5 bg-black/40 border border-white/5 rounded-2xl text-center min-h-[72px]">
                     <span className="text-[9px] font-black text-[#94a3b8] uppercase tracking-wider">Upload Date</span>
                     {loading ? (
                       <div className="h-4 bg-white/10 rounded w-18 mt-2 animate-pulse"></div>
@@ -468,14 +468,14 @@ const Player = () => {
           <div className="flex flex-col gap-6 mt-4">
             
             {/* Tabs Capsule Bar */}
-            <div className="flex items-center gap-2 bg-[#16181d] border border-white/5 rounded-full p-1 shadow-inner w-fit">
+            <div className="flex items-center gap-2 bg-black/30 border border-white/5 rounded-full p-1 shadow-inner w-fit">
               {['For You', 'Trending', 'Popular', 'Recent'].map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
                   className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black transition-all duration-200 cursor-pointer ${
                     activeTab === tab
-                      ? 'bg-[#2563eb] text-white shadow-md'
+                      ? 'bg-gradient-to-r from-[#06b6d4] to-[#3b82f6] text-white shadow-md shadow-[#06b6d4]/20'
                       : 'text-[#94a3b8] hover:text-white hover:bg-white/5'
                   }`}
                 >
@@ -485,7 +485,7 @@ const Player = () => {
             </div>
 
             {/* Section Header with Orange Line */}
-            <div className="flex items-center gap-2 border-l-3 border-[#f97316] pl-2.5">
+            <div className="flex items-center gap-2 border-l-3 border-[#06b6d4] pl-2.5">
               <h2 className="text-base font-black text-white uppercase tracking-wider">
                 Recommended For You
               </h2>
@@ -507,7 +507,7 @@ const Player = () => {
                   <GlassCard
                     key={recVideo.id}
                     onClick={() => playVideo(recVideo)}
-                    className="flex flex-col gap-2.5 border border-white/5 bg-[#16181d] p-2 md:p-3 cursor-pointer group hover:border-[#2563eb]/20 transition-all duration-300 rounded-3xl"
+                    className="flex flex-col gap-2.5 border border-white/5 bg-[#10131a]/60 p-2 md:p-3 cursor-pointer group hover:border-[#06b6d4]/35 transition-all duration-300 rounded-3xl card-glow-hover"
                     hover={false}
                   >
                     {/* Portrait Aspect Thumbnail */}
@@ -519,7 +519,7 @@ const Player = () => {
                       />
                       
                       {/* Badge overlays */}
-                      <div className="absolute top-2.5 left-2.5 bg-[#2563eb] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow select-none">
+                      <div className="absolute top-2.5 left-2.5 bg-[#06b6d4] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow-[0_2px_8px_rgba(6,182,212,0.4)] select-none">
                         {getQualityBadge(recVideo.size)}
                       </div>
                       
@@ -539,8 +539,8 @@ const Player = () => {
                       )}
 
                       {/* Play Hover Overlay */}
-                      <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200">
-                        <div className="p-3.5 rounded-full bg-[#2563eb] text-white scale-90 group-hover:scale-100 transition-all duration-250 shadow-lg shadow-blue-500/25">
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200">
+                        <div className="p-3.5 rounded-full bg-gradient-to-tr from-[#06b6d4] to-[#3b82f6] text-white scale-90 group-hover:scale-100 transition-all duration-250 shadow-lg shadow-[#06b6d4]/30">
                           <Play className="fill-white w-4.5 h-4.5 translate-x-0.5" />
                         </div>
                       </div>

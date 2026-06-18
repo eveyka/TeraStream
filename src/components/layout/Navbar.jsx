@@ -264,9 +264,9 @@ const Navbar = () => {
         </div>
       </nav>
 
-      {/* Mobile Bottom Navigation Bar */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 pb-safe">
-        <div className="bg-[#080a0f]/95 backdrop-blur-xl border-t border-white/[0.06] py-2 px-2 flex justify-around items-center shadow-[0_-8px_32px_rgba(0,0,0,0.5)]">
+      {/* Mobile Bottom Navigation Bar - Floating Cyber Dock */}
+      <div className="lg:hidden fixed bottom-4 left-4 right-4 z-50">
+        <div className="bg-[#030712]/85 backdrop-blur-xl border border-white/[0.08] py-1.5 px-2 flex justify-around items-center rounded-2xl shadow-[0_16px_36px_rgba(0,0,0,0.7),0_0_20px_rgba(59,130,246,0.15)]">
           {navLinksMobile.map((link) => {
             const Icon = link.icon;
             const isActive = location.pathname === link.path;

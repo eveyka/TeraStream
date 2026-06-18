@@ -786,7 +786,7 @@ const Home = () => {
       </div>
 
       {/* Parser Box */}
-      <div className="bg-[#10131a] border border-white/[0.07] rounded-3xl p-5 md:p-7 shadow-[0_24px_80px_rgba(0,0,0,0.4)] animate-fade-up">
+      <div className="glass-panel border border-white/[0.08] rounded-3xl p-5 md:p-7 shadow-[0_24px_80px_rgba(0,0,0,0.5)] animate-neon-pulse animate-fade-up">
         <form onSubmit={(e) => handleAction(e, 'play')} className="flex flex-col gap-3.5">
           
           {/* Input wrapper with embedded PASTE button */}
@@ -798,7 +798,7 @@ const Home = () => {
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="Paste your TeraBox link here..."
-              className="w-full pl-11 pr-24 py-4 bg-[#080a0f] border border-white/[0.08] rounded-xl text-sm text-white placeholder-[#4b5563] font-semibold"
+              className="w-full pl-11 pr-24 py-4 bg-black/40 border border-white/10 rounded-xl text-sm text-white placeholder-[#4b5563] font-semibold transition-all duration-300 focus:border-[#06b6d4]/50 focus:shadow-[0_0_20px_rgba(6,182,212,0.15)] focus:outline-none"
             />
             <button
               type="button"
@@ -881,7 +881,7 @@ const Home = () => {
         <div ref={playerCardRef} className="scroll-mt-20 w-full flex flex-col gap-6">
           {/* Inline Video Player Details Card */}
           {(loadingVideo || (loading && activeAction === 'play')) && (
-            <GlassCard className="border border-white/5 bg-[#16181d] p-4 md:p-6 rounded-3xl flex flex-col gap-4 relative" hover={false}>
+            <GlassCard className="border border-white/5 glass-panel p-4 md:p-6 rounded-3xl flex flex-col gap-4 relative" hover={false}>
               {/* Mock Video Player Box (Skeleton) */}
               <div className="relative rounded-2xl overflow-hidden border border-white/5 bg-black aspect-video flex flex-col items-center justify-center gap-4">
                 {/* Pulsing loading spinner in the center */}
@@ -1326,7 +1326,7 @@ const Home = () => {
       {/* Account Protected Log Lists */}
       {(!user || isGuest) ? (
         /* Guest / Non-logged in signin callout banner */
-        <div className="border border-zinc-800 bg-[#16181d] rounded-3xl p-6 text-center max-w-xl mx-auto shadow mt-4">
+        <div className="glass-panel border border-white/5 rounded-3xl p-6 text-center max-w-xl mx-auto shadow-[0_12px_40px_rgba(0,0,0,0.4)] mt-4">
           <Bookmark className="w-10 h-10 text-[#94a3b8]/30 mx-auto animate-pulse" />
           <h4 className="text-sm font-black text-white mt-4">Save Your Video Log</h4>
           <p className="text-xs text-brand-muted mt-2 font-semibold leading-relaxed">
@@ -1346,10 +1346,10 @@ const Home = () => {
           {/* Recent Bookmarks (Favorites) */}
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between border-b border-white/5 pb-3">
-              <div className="flex items-center gap-2 border-l-3 border-[#2563eb] pl-2.5">
+              <div className="flex items-center gap-2 border-l-3 border-[#06b6d4] pl-2.5">
                 <h3 className="text-sm font-black text-white uppercase tracking-wider">Recent Bookmarks</h3>
               </div>
-              <span onClick={() => navigate('/favorites')} className="text-xs font-bold text-[#2563eb] hover:underline cursor-pointer select-none">View All &gt;</span>
+              <span onClick={() => navigate('/favorites')} className="text-xs font-bold text-[#06b6d4] hover:underline cursor-pointer select-none">View All &gt;</span>
             </div>
 
             {loadingFavorites ? (
@@ -1412,10 +1412,10 @@ const Home = () => {
           {/* Recent History */}
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between border-b border-white/5 pb-3">
-              <div className="flex items-center gap-2 border-l-3 border-[#2563eb] pl-2.5">
+              <div className="flex items-center gap-2 border-l-3 border-[#06b6d4] pl-2.5">
                 <h3 className="text-sm font-black text-white uppercase tracking-wider">Recent History</h3>
               </div>
-              <span onClick={() => navigate('/history')} className="text-xs font-bold text-[#2563eb] hover:underline cursor-pointer select-none">View All &gt;</span>
+              <span onClick={() => navigate('/history')} className="text-xs font-bold text-[#06b6d4] hover:underline cursor-pointer select-none">View All &gt;</span>
             </div>
  
             {loadingHistory ? (

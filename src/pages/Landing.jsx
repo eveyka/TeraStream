@@ -143,11 +143,11 @@ const Landing = () => {
   return (
     <div className="w-full relative min-h-screen overflow-x-hidden">
       
-      {/* Background animated orbs */}
+      {/* Background animated orbs - Upgraded Neon Orbs */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-        <div className="absolute top-[-10%] left-[20%] w-[500px] h-[500px] rounded-full opacity-[0.04] animate-orb" style={{ background: 'radial-gradient(circle, #3b82f6, transparent)' }} />
-        <div className="absolute top-[30%] right-[10%] w-[400px] h-[400px] rounded-full opacity-[0.035] animate-orb-delay" style={{ background: 'radial-gradient(circle, #6366f1, transparent)' }} />
-        <div className="absolute bottom-[10%] left-[5%] w-[350px] h-[350px] rounded-full opacity-[0.03] animate-orb" style={{ background: 'radial-gradient(circle, #8b5cf6, transparent)', animationDuration: '18s' }} />
+        <div className="absolute top-[-10%] left-[20%] w-[500px] h-[500px] rounded-full opacity-[0.06] animate-orb" style={{ background: 'radial-gradient(circle, #06b6d4, transparent)' }} />
+        <div className="absolute top-[30%] right-[10%] w-[400px] h-[400px] rounded-full opacity-[0.05] animate-orb-delay" style={{ background: 'radial-gradient(circle, #8b5cf6, transparent)' }} />
+        <div className="absolute bottom-[10%] left-[5%] w-[350px] h-[350px] rounded-full opacity-[0.04] animate-orb" style={{ background: 'radial-gradient(circle, #f43f5e, transparent)', animationDuration: '18s' }} />
       </div>
 
       {/* ═══════════════════════════════════ HERO ═══════════════════════════════════ */}
@@ -165,7 +165,7 @@ const Landing = () => {
           
           <h1 className="text-3xl md:text-5xl lg:text-6xl font-black leading-[1.1] tracking-tight">
             <span className="text-white">Stream Any </span>
-            <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-400 to-violet-400 animate-gradient-x">TeraBox Video</span>
+            <span className="bg-clip-text text-transparent bg-gradient-to-r from-[#06b6d4] via-[#3b82f6] to-[#8b5cf6] animate-gradient-x">TeraBox Video</span>
             <br />
             <span className="text-white">Instantly Online</span>
           </h1>
@@ -176,7 +176,7 @@ const Landing = () => {
 
         {/* Parser Box */}
         <div className="animate-fade-up" style={{ animationDelay: '0.1s' }}>
-          <div className="bg-[#10131a] border border-white/[0.07] rounded-3xl p-5 md:p-7 shadow-[0_24px_80px_rgba(0,0,0,0.5)]">
+          <div className="glass-panel border border-white/[0.08] rounded-3xl p-5 md:p-7 shadow-[0_24px_80px_rgba(0,0,0,0.6)] animate-neon-pulse">
             <form onSubmit={(e) => handleAction(e, 'play')} className="flex flex-col gap-4">
               <div className="flex flex-col gap-3">
                 
@@ -189,7 +189,7 @@ const Landing = () => {
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
                     placeholder="Paste your TeraBox link here..."
-                    className="w-full pl-11 pr-24 py-4 bg-[#080a0f] border border-white/[0.08] rounded-xl text-sm text-white placeholder-[#4b5563] font-semibold transition-all duration-200"
+                    className="w-full pl-11 pr-24 py-4 bg-black/40 border border-white/10 rounded-xl text-sm text-white placeholder-[#4b5563] font-semibold transition-all duration-300 focus:border-[#06b6d4]/50 focus:shadow-[0_0_20px_rgba(6,182,212,0.15)] focus:outline-none"
                   />
                   <button
                     type="button"
@@ -309,8 +309,8 @@ const Landing = () => {
           
           {steps.map((step, idx) => (
             <div key={idx} className="card-dark-hover p-6 rounded-2xl text-center flex flex-col items-center gap-3">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600/20 to-indigo-600/20 border border-blue-500/20 flex items-center justify-center">
-                <span className="text-2xl font-black text-blue-400">{step.num}</span>
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#06b6d4]/10 to-[#8b5cf6]/10 border border-[#06b6d4]/20 flex items-center justify-center shadow-[0_0_15px_rgba(6,182,212,0.05)]">
+                <span className="text-2xl font-black text-gradient-cyan-blue">{step.num}</span>
               </div>
               <h3 className="text-sm font-extrabold text-white">{step.title}</h3>
               <p className="text-xs text-[#94a3b8] leading-relaxed font-medium">{step.desc}</p>
@@ -352,20 +352,21 @@ const Landing = () => {
 
       {/* ═══════════════════════════ STATS ═══════════════════════════════════ */}
       <section ref={statsRef} className="max-w-5xl mx-auto px-6 py-10 relative z-10">
-        <div className="grid grid-cols-3 gap-4 bg-gradient-to-br from-[#10131a] to-[#0d1018] border border-white/[0.06] py-10 px-6 rounded-3xl text-center max-w-4xl mx-auto shadow-[0_24px_80px_rgba(0,0,0,0.4)]">
-          <div className="flex flex-col gap-2">
+        <div className="grid grid-cols-3 gap-4 glass-panel border border-white/[0.06] py-10 px-6 rounded-3xl text-center max-w-4xl mx-auto shadow-[0_24px_80px_rgba(0,0,0,0.5)] relative overflow-hidden">
+          <div className="absolute inset-0 glow-overlay-blue opacity-30 pointer-events-none" />
+          <div className="flex flex-col gap-2 relative z-10">
             <span className="text-3xl md:text-4xl font-black text-gradient-blue-purple">
               {statsVisible ? `${(streamers / 1000).toFixed(0)}K+` : '10K+'}
             </span>
             <span className="text-[10px] text-[#64748b] font-extrabold uppercase tracking-widest">Happy Streamers</span>
           </div>
-          <div className="flex flex-col gap-2 border-x border-white/[0.05]">
+          <div className="flex flex-col gap-2 border-x border-white/[0.05] relative z-10">
             <span className="text-3xl md:text-4xl font-black text-white">
               {statsVisible ? `${(links / 1000000).toFixed(1)}M+` : '1.2M+'}
             </span>
             <span className="text-[10px] text-[#64748b] font-extrabold uppercase tracking-widest">Links Decoded</span>
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 relative z-10">
             <span className="text-3xl md:text-4xl font-black text-emerald-400">99.9%</span>
             <span className="text-[10px] text-[#64748b] font-extrabold uppercase tracking-widest">Server Uptime</span>
           </div>

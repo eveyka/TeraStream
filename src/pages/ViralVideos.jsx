@@ -621,7 +621,8 @@ const ViralVideos = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-12 py-6 md:py-10 flex flex-col gap-6 md:gap-8 relative">
-      <div className="absolute top-20 left-1/4 w-96 h-96 rounded-full glow-overlay-pink filter blur-3xl opacity-10 pointer-events-none"></div>
+      <div className="absolute top-20 left-1/4 w-96 h-96 rounded-full glow-overlay-cyan filter blur-3xl opacity-15 pointer-events-none"></div>
+      <div className="absolute top-60 right-1/4 w-96 h-96 rounded-full glow-overlay-pink filter blur-3xl opacity-10 pointer-events-none"></div>
 
       {/* Header View: Back, Title, and Search Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
@@ -644,7 +645,7 @@ const ViralVideos = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search videos..."
-            className="w-full pl-4 pr-10 py-2.5 bg-[#16181d]/80 border border-zinc-800 hover:border-zinc-700 focus:border-[#2563eb] rounded-full focus:outline-none focus:shadow-[0_0_15px_rgba(37,99,235,0.15)] text-xs text-white font-semibold placeholder-brand-muted transition-all duration-300"
+            className="w-full pl-4 pr-10 py-2.5 bg-black/40 border border-white/10 hover:border-[#06b6d4]/40 focus:border-[#06b6d4] rounded-full focus:outline-none focus:shadow-[0_0_15px_rgba(6,182,212,0.15)] text-xs text-white font-semibold placeholder-brand-muted transition-all duration-300"
           />
           <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 text-brand-muted w-4 h-4" />
         </div>
@@ -662,7 +663,7 @@ const ViralVideos = () => {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black transition-all duration-200 shrink-0 cursor-pointer ${
                   isActive
-                    ? 'bg-[#2563eb] text-white shadow-md'
+                    ? 'bg-gradient-to-r from-[#06b6d4] to-[#3b82f6] text-white shadow-md shadow-[#06b6d4]/20'
                     : 'text-[#94a3b8] hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -685,7 +686,7 @@ const ViralVideos = () => {
       </div>
 
       {/* Section Title */}
-      <div id="viral-video-grid-start" className="relative z-10 flex items-center gap-2 border-l-3 border-[#f97316] pl-2.5 mt-2">
+      <div id="viral-video-grid-start" className="relative z-10 flex items-center gap-2 border-l-3 border-[#06b6d4] pl-2.5 mt-2">
         <h2 className="text-base font-black text-white uppercase tracking-wider">
           {getSectionHeading()}
         </h2>
@@ -711,7 +712,7 @@ const ViralVideos = () => {
               <GlassCard 
                 key={video.id} 
                 onClick={() => playVideo(video)}
-                className="flex flex-col gap-2.5 border border-white/5 bg-[#16181d] p-2 md:p-3 cursor-pointer group hover:border-[#2563eb]/20 transition-all duration-300 rounded-3xl"
+                className="flex flex-col gap-2.5 border border-white/5 bg-[#10131a]/60 p-2 md:p-3 cursor-pointer group hover:border-[#06b6d4]/35 transition-all duration-300 rounded-3xl card-glow-hover"
                 hover={false}
               >
                 {/* Vertical Aspect Thumbnail */}
@@ -724,7 +725,7 @@ const ViralVideos = () => {
                   
                   {/* Badge overlays */}
                   {/* Top-Left Quality */}
-                  <div className="absolute top-2.5 left-2.5 bg-[#2563eb] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow select-none">
+                  <div className="absolute top-2.5 left-2.5 bg-[#06b6d4] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow-[0_2px_8px_rgba(6,182,212,0.4)] select-none">
                     {getQualityBadge(video.size)}
                   </div>
                   
@@ -789,8 +790,8 @@ const ViralVideos = () => {
                   )}
 
                   {/* Hover play button overlay */}
-                  <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200">
-                    <div className="p-3.5 rounded-full bg-[#2563eb] text-white scale-90 group-hover:scale-100 transition-all duration-250 shadow-lg shadow-blue-500/25">
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200">
+                    <div className="p-3.5 rounded-full bg-gradient-to-tr from-[#06b6d4] to-[#3b82f6] text-white scale-90 group-hover:scale-100 transition-all duration-250 shadow-lg shadow-[#06b6d4]/30">
                       <Play className="fill-white w-4.5 h-4.5 translate-x-0.5" />
                     </div>
                   </div>
