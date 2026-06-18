@@ -51,33 +51,87 @@ export const AuthProvider = ({ children }) => {
 
     window.addEventListener('auth-unauthorized', handleUnauthorized);
     
-    // Perform initial profile fetch if token exists to verify validity
-    const checkLoginStatus = async () => {
-      const token = localStorage.getItem('token');
-      if (token) {
-        try {
-          const res = await api.get('/users/profile');
-          if (res.data.status === 'success') {
-            setUser(res.data.data);
-            localStorage.setItem('user', JSON.stringify(res.data.data));
-          }
-        } catch (err) {
-          console.warn('[AuthContext] Token validation check encountered an error:', err.message);
-          // Only log out if the error is a genuine 401 Unauthorized authentication failure.
-          // Keeps user session intact during offline states, network glitches, or temporary database outages.
-          if (err.response && err.response.status === 401) {
-            logout();
+    let unsubscribe = () => {};
+
+    if (isFirebaseMock) {
+      // Perform initial profile fetch if token exists to verify validity
+      const checkMockLogin = async () => {
+        const token = localStorage.getItem('token');
+        if (token) {
+          try {
+            const res = await api.get('/users/profile');
+            if (res.data.status === 'success') {
+              setUser(res.data.data);
+              localStorage.setItem('user', JSON.stringify(res.data.data));
+            }
+          } catch (err) {
+            console.warn('[AuthContext] Token validation check encountered an error:', err.message);
+            if (err.response && err.response.status === 401) {
+              logout();
+            }
           }
         }
-      }
-      setLoading(false);
-    };
+        setLoading(false);
+      };
+      checkMockLogin();
+    } else {
+      // Listen to Firebase client auth state updates to automatically renew user token
+      unsubscribe = firebaseAuth.onAuthStateChanged(async (fbUser) => {
+        if (fbUser) {
+          try {
+            const token = await fbUser.getIdToken();
+            localStorage.setItem('token', token);
+            
+            const res = await api.get('/users/profile');
+            if (res.data.status === 'success') {
+              setUser(res.data.data);
+              localStorage.setItem('user', JSON.stringify(res.data.data));
+            }
+          } catch (err) {
+            console.warn('[AuthContext] Token validation check encountered an error:', err.message);
+            if (err.response && err.response.status === 401) {
+              logout();
+            }
+          }
+        } else {
+          // If no firebase user, check if we have an active guest session to retain
+          const savedUser = localStorage.getItem('user');
+          let parsedUser = null;
+          try {
+            parsedUser = savedUser ? JSON.parse(savedUser) : null;
+          } catch (_) {}
 
-    checkLoginStatus();
+          if (parsedUser && parsedUser.role === 'guest') {
+            setUser(parsedUser);
+          } else {
+            setUser(null);
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+          }
+        }
+        setLoading(false);
+      });
+    }
+
     fetchSettings();
+
+    // Periodically refresh the token every 15 minutes to keep the session active in localstorage
+    const refreshInterval = setInterval(async () => {
+      if (!isFirebaseMock && firebaseAuth.currentUser) {
+        try {
+          const token = await firebaseAuth.currentUser.getIdToken(true);
+          localStorage.setItem('token', token);
+          console.log('[AuthContext] Token auto-refreshed successfully.');
+        } catch (err) {
+          console.warn('[AuthContext] Failed to auto-refresh token:', err.message);
+        }
+      }
+    }, 15 * 60 * 1000);
 
     return () => {
       window.removeEventListener('auth-unauthorized', handleUnauthorized);
+      unsubscribe();
+      clearInterval(refreshInterval);
     };
   }, []);
 
@@ -99,18 +153,37 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     setLoading(true);
     try {
-      const res = await api.post('/auth/login', { email, password });
-      const { token, user: profile } = res.data;
-      
-      localStorage.setItem('token', token);
+      if (isFirebaseMock) {
+        const res = await api.post('/auth/login', { email, password });
+        const { token, user: profile } = res.data;
+        
+        localStorage.setItem('token', token);
+        localStorage.setItem('user', JSON.stringify(profile));
+        setUser(profile);
+        
+        setLoading(false);
+        return profile;
+      }
+
+      // Live Firebase Sign-In on the client side so SDK can auto-refresh session tokens
+      const userCredential = await fbSignIn(firebaseAuth, email, password);
+      const token = await userCredential.user.getIdToken();
+
+      // Sync and retrieve complete user details from backend
+      const res = await api.post('/auth/google', { idToken: token });
+      const { token: backendToken, user: profile } = res.data;
+
+      localStorage.setItem('token', backendToken);
       localStorage.setItem('user', JSON.stringify(profile));
       setUser(profile);
-      
+
       setLoading(false);
       return profile;
     } catch (err) {
       setLoading(false);
-      throw new Error(err.response?.data?.message || err.message);
+      // Clean up Firebase error formats or use backend message
+      const errorMsg = err.response?.data?.message || err.message;
+      throw new Error(errorMsg);
     }
   };
 
