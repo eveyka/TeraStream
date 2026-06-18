@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Play, Flame, ExternalLink } from 'lucide-react';
+import { Flame, ExternalLink } from 'lucide-react';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
@@ -18,27 +18,46 @@ const Footer = () => {
         {/* Main footer grid */}
         <div className="max-w-7xl mx-auto px-6 md:px-12 pt-12 pb-8 grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-12">
           
-          {/* Branding */}
           <div className="col-span-2 md:col-span-1 flex flex-col gap-5">
             <div className="flex items-center gap-2.5">
               {isViralPage ? (
                 <>
-                  <div className="bg-gradient-to-tr from-[#ff2e93] via-[#ff6b35] to-[#ffab00] w-9 h-9 rounded-xl flex items-center justify-center shadow-lg shadow-pink-500/20">
-                    <Flame className="fill-white text-white w-4.5 h-4.5" />
+                  <div className="relative w-9 h-9">
+                    <div className="absolute inset-0 rounded-xl bg-gradient-to-tr from-[#ff2e93] via-[#ff6b35] to-[#ffab00] opacity-20 blur-md" />
+                    <div className="relative w-9 h-9 rounded-xl bg-gradient-to-tr from-[#ff2e93] via-[#ff6b35] to-[#ffab00] flex items-center justify-center border border-white/15 shadow-[0_0_12px_rgba(255,46,147,0.35)]">
+                      <Flame className="fill-white text-white w-4 h-4" />
+                    </div>
                   </div>
-                  <div className="flex items-center font-black text-xl tracking-tight">
-                    <span className="text-white">Tera</span>
-                    <span className="bg-clip-text text-transparent bg-gradient-to-r from-[#ff2e93] to-[#ff8c32]">Viral</span>
+                  <div className="flex flex-col leading-none">
+                    <div className="flex items-baseline">
+                      <span className="font-black text-[18px] tracking-tight text-white">Tera</span>
+                      <span className="font-black text-[18px] tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-[#ff2e93] via-[#ff6040] to-[#ffab00]">Viral</span>
+                    </div>
+                    <span className="text-[7px] font-black uppercase tracking-[0.18em] text-[#ff6b35]/50 leading-none">Viral Hub</span>
                   </div>
                 </>
               ) : (
                 <>
-                  <div className="bg-gradient-to-tr from-[#1d4ed8] to-[#3b82f6] w-9 h-9 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20">
-                    <Play className="fill-white text-white w-4.5 h-4.5 translate-x-0.5" />
+                  <div className="relative w-9 h-9">
+                    <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-[#2563eb] to-[#7c3aed] opacity-20 blur-md" />
+                    <div className="relative w-9 h-9 rounded-xl bg-gradient-to-br from-[#1e3a8a] via-[#2563eb] to-[#4f46e5] flex items-center justify-center border border-blue-400/25 shadow-[0_2px_10px_rgba(37,99,235,0.35)]">
+                      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                        <path d="M10 2L4 10H9L8 16L14 8H9L10 2Z" fill="url(#ts-foot-grad)" stroke="rgba(255,255,255,0.15)" strokeWidth="0.5" />
+                        <defs>
+                          <linearGradient id="ts-foot-grad" x1="4" y1="2" x2="14" y2="16" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stopColor="#93c5fd" />
+                            <stop offset="100%" stopColor="#ffffff" />
+                          </linearGradient>
+                        </defs>
+                      </svg>
+                    </div>
                   </div>
-                  <div className="flex items-center font-black text-xl tracking-tight">
-                    <span className="text-white">Tera</span>
-                    <span className="bg-clip-text text-transparent bg-gradient-to-r from-[#60a5fa] to-[#818cf8]">Stream</span>
+                  <div className="flex flex-col leading-none">
+                    <div className="flex items-baseline">
+                      <span className="font-black text-[18px] tracking-tight text-white">Tera</span>
+                      <span className="font-black text-[18px] tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-[#60a5fa] via-[#818cf8] to-[#a78bfa]">Stream</span>
+                    </div>
+                    <span className="text-[7px] font-black uppercase tracking-[0.18em] text-[#3b82f6]/50 leading-none">Cloud Player</span>
                   </div>
                 </>
               )}

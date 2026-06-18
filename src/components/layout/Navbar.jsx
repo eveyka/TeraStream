@@ -79,27 +79,53 @@ const Navbar = () => {
         <div className="flex items-center gap-2">
           <Link 
             to={isViralPage ? '/viral-videos' : (isLoggedIn ? '/home' : '/landing')} 
-            className="flex items-center gap-2.5 font-black text-xl hover:opacity-90 transition-all duration-200 group"
+            className="flex items-center gap-2.5 hover:opacity-95 transition-all duration-300 group select-none"
           >
             {isViralPage ? (
               <>
-                <div className="bg-gradient-to-tr from-[#ff2e93] via-[#ff6b35] to-[#ffab00] w-8 h-8 rounded-xl flex items-center justify-center shadow-lg shadow-pink-500/25 border border-white/10 group-hover:shadow-pink-500/40 transition-shadow duration-300">
-                  <Flame className="fill-white text-white w-3.5 h-3.5" />
+                {/* TeraViral Logo Icon */}
+                <div className="relative w-9 h-9">
+                  <div className="absolute inset-0 rounded-xl bg-gradient-to-tr from-[#ff2e93] via-[#ff6b35] to-[#ffab00] opacity-20 blur-md group-hover:opacity-40 transition-opacity duration-300" />
+                  <div className="relative w-9 h-9 rounded-xl bg-gradient-to-tr from-[#ff2e93] via-[#ff6b35] to-[#ffab00] flex items-center justify-center border border-white/15 shadow-[0_0_12px_rgba(255,46,147,0.4)]">
+                    <Flame className="fill-white text-white w-4 h-4" />
+                  </div>
                 </div>
-                <div className="flex items-center select-none font-black text-xl tracking-tight leading-none">
-                  <span className="text-white">Tera</span>
-                  <span className="bg-clip-text text-transparent bg-gradient-to-r from-[#ff2e93] to-[#ff8c32]">Viral</span>
-                  <span className="ml-1.5 text-[8px] px-1.5 py-0.5 rounded-md bg-white/5 border border-white/10 text-[#a5b4fc] uppercase tracking-widest font-extrabold">Hub</span>
+                {/* TeraViral Wordmark */}
+                <div className="flex flex-col leading-none">
+                  <div className="flex items-baseline gap-0">
+                    <span className="font-black text-[19px] tracking-tight text-white">Tera</span>
+                    <span className="font-black text-[19px] tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-[#ff2e93] via-[#ff6040] to-[#ffab00]">Viral</span>
+                  </div>
+                  <span className="text-[7.5px] font-black uppercase tracking-[0.18em] text-[#ff6b35]/60 leading-none">Viral Hub</span>
                 </div>
               </>
             ) : (
               <>
-                <div className="bg-gradient-to-tr from-[#1d4ed8] via-[#2563eb] to-[#3b82f6] w-8 h-8 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/25 border border-blue-400/20 group-hover:shadow-blue-500/40 transition-shadow duration-300">
-                  <Play className="fill-white text-white w-3.5 h-3.5 translate-x-0.5" />
+                {/* TeraStream Logo Icon — Custom lightning bolt */}
+                <div className="relative w-9 h-9">
+                  {/* Glow layer */}
+                  <div className="absolute inset-0 rounded-xl bg-gradient-to-br from-[#2563eb] to-[#7c3aed] opacity-25 blur-[6px] group-hover:opacity-50 transition-opacity duration-300" />
+                  {/* Icon container */}
+                  <div className="relative w-9 h-9 rounded-xl bg-gradient-to-br from-[#1e3a8a] via-[#2563eb] to-[#4f46e5] flex items-center justify-center border border-blue-400/25 shadow-[0_2px_12px_rgba(37,99,235,0.4)] group-hover:shadow-[0_2px_18px_rgba(99,102,241,0.5)] transition-shadow duration-300">
+                    {/* Custom TS SVG icon */}
+                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                      <path d="M10 2L4 10H9L8 16L14 8H9L10 2Z" fill="url(#ts-grad)" stroke="rgba(255,255,255,0.15)" strokeWidth="0.5" />
+                      <defs>
+                        <linearGradient id="ts-grad" x1="4" y1="2" x2="14" y2="16" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stopColor="#93c5fd" />
+                          <stop offset="100%" stopColor="#ffffff" />
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                  </div>
                 </div>
-                <div className="flex items-center select-none font-black text-xl tracking-tight leading-none">
-                  <span className="text-white">Tera</span>
-                  <span className="bg-clip-text text-transparent bg-gradient-to-r from-[#60a5fa] to-[#818cf8]">Stream</span>
+                {/* TeraStream Wordmark */}
+                <div className="flex flex-col leading-none">
+                  <div className="flex items-baseline">
+                    <span className="font-black text-[19px] tracking-tight text-white">Tera</span>
+                    <span className="font-black text-[19px] tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-[#60a5fa] via-[#818cf8] to-[#a78bfa]">Stream</span>
+                  </div>
+                  <span className="text-[7.5px] font-black uppercase tracking-[0.18em] text-[#3b82f6]/60 leading-none">Cloud Player</span>
                 </div>
               </>
             )}
