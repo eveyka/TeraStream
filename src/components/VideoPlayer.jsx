@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 
 const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "", rawUrl, shortUrl, fs_id, thumbnail, onPlayTracked }) => {
-  const { isLoggedIn, isGuest, user } = useAuth();
+  const { isLoggedIn, isGuest, user, settings } = useAuth();
   const defaultVideoRef = useRef(null);
   const videoRef = externalVideoRef || defaultVideoRef;
   const abortControllerRef = useRef(null);
