@@ -154,32 +154,30 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         }
       }
     } else {
-      // Old trial logic
+      // Wall-clock expiry based trial logic
       setUserLimitExceeded(false);
       setGuestLimitExceededVal(false);
 
       if (isFreeUser) {
         setGuestLimitExceeded(false);
 
-        // Check if claimed
-        const claimedKey = `trial_claimed_${dateKey}`;
-        const claimed = localStorage.getItem(claimedKey) === 'true';
+        const expiresAt = parseInt(localStorage.getItem('trial_expires_at') || '0', 10);
+        const claimed = expiresAt > 0;
         setTrialClaimed(claimed);
 
-        // Check spent time
-        const watchKey = `trial_watch_${dateKey}`;
-        const spent = parseInt(localStorage.getItem(watchKey) || '0', 10);
-        
-        if (spent >= 600) {
-          setTrialExceeded(true);
-          setTrialTimeRemaining(0);
-          if (videoRef.current) {
-            videoRef.current.pause();
-          }
-          setIsPlaying(false);
-        } else {
+        if (!claimed) {
           setTrialExceeded(false);
-          setTrialTimeRemaining(600 - spent);
+          setTrialTimeRemaining(600);
+        } else {
+          const remaining = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+          setTrialTimeRemaining(remaining);
+          if (remaining <= 0) {
+            setTrialExceeded(true);
+            if (videoRef.current) videoRef.current.pause();
+            setIsPlaying(false);
+          } else {
+            setTrialExceeded(false);
+          }
         }
       }
 
@@ -200,9 +198,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           } else {
             if (watchedVideos.length >= 5) {
               setGuestLimitExceeded(true);
-              if (videoRef.current) {
-                videoRef.current.pause();
-              }
+              if (videoRef.current) videoRef.current.pause();
               setIsPlaying(false);
             } else {
               setGuestLimitExceeded(false);
@@ -216,64 +212,38 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     }
   }, [user, videoId, isPremiumOrAdmin, isFreeUser, isGuestUser, freeAccessActive, userLimit, guestLimit]);
 
-  // Sync claimed and remaining time state for free users periodically
+  // Real-time wall-clock countdown ticker for trial (runs every second, does NOT require video playback)
   useEffect(() => {
-    if (!isFreeUser) return;
-    const dateKey = getLocalDateKey();
-    const claimedKey = `trial_claimed_${dateKey}`;
-    const watchKey = `trial_watch_${dateKey}`;
+    if (!isFreeUser || freeAccessActive) return;
 
-    const checkInterval = setInterval(() => {
-      const claimed = localStorage.getItem(claimedKey) === 'true';
-      if (claimed !== trialClaimed) {
-        setTrialClaimed(claimed);
-      }
-      
-      const spent = parseInt(localStorage.getItem(watchKey) || '0', 10);
-      const remaining = Math.max(0, 600 - spent);
-      if (remaining !== trialTimeRemaining) {
-        setTrialTimeRemaining(remaining);
+    const tick = setInterval(() => {
+      const expiresAt = parseInt(localStorage.getItem('trial_expires_at') || '0', 10);
+      const claimed = expiresAt > 0;
+
+      setTrialClaimed(claimed);
+
+      if (!claimed) {
+        setTrialTimeRemaining(600);
+        setTrialExceeded(false);
+        return;
       }
 
-      if (spent >= 600 && !trialExceeded) {
-        setTrialExceeded(true);
-        if (videoRef.current) {
-          videoRef.current.pause();
-        }
-        setIsPlaying(false);
-      }
-    }, 1000);
-
-    return () => clearInterval(checkInterval);
-  }, [isFreeUser, trialClaimed, trialTimeRemaining, trialExceeded]);
-
-  // Watch timer tracker running every second while video is playing
-  useEffect(() => {
-    if (isPremiumOrAdmin || !isPlaying || trialExceeded || !isFreeUser || !trialClaimed) return;
-
-    const dateKey = getLocalDateKey();
-    const storageKey = `trial_watch_${dateKey}`;
-
-    const interval = setInterval(() => {
-      const spent = parseInt(localStorage.getItem(storageKey) || '0', 10);
-      const updated = spent + 1;
-      localStorage.setItem(storageKey, updated.toString());
-
-      const remaining = Math.max(0, 600 - updated);
+      const remaining = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
       setTrialTimeRemaining(remaining);
 
-      if (updated >= 600) {
-        setTrialExceeded(true);
-        if (videoRef.current) {
-          videoRef.current.pause();
+      if (remaining <= 0) {
+        if (!trialExceeded) {
+          setTrialExceeded(true);
+          if (videoRef.current) videoRef.current.pause();
+          setIsPlaying(false);
         }
-        setIsPlaying(false);
-        clearInterval(interval);
+      } else {
+        setTrialExceeded(false);
       }
     }, 1000);
 
-    return () => clearInterval(interval);
-  }, [isPlaying, isPremiumOrAdmin, trialExceeded, isFreeUser, trialClaimed]);
+    return () => clearInterval(tick);
+  }, [isFreeUser, freeAccessActive, trialExceeded]);
 
   // Reset player when blocked to prevent buffering or background playback
   useEffect(() => {
@@ -298,11 +268,16 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   }, [isBlocked]);
 
   const handleClaimTrial = () => {
-    const dateKey = getLocalDateKey();
-    const claimedKey = `trial_claimed_${dateKey}`;
-    localStorage.setItem(claimedKey, 'true');
+    // First claim: 10 min from now. Subsequent claims: add 24 hours to existing expiry.
+    const existing = parseInt(localStorage.getItem('trial_expires_at') || '0', 10);
+    const base = existing > Date.now() ? existing : Date.now();
+    const newExpiry = existing > 0
+      ? base + 24 * 60 * 60 * 1000   // add 24 h on re-claim
+      : Date.now() + 10 * 60 * 1000; // first claim: 10 min
+    localStorage.setItem('trial_expires_at', String(newExpiry));
+    const remaining = Math.max(0, Math.floor((newExpiry - Date.now()) / 1000));
     setTrialClaimed(true);
-    setTrialTimeRemaining(600);
+    setTrialTimeRemaining(remaining);
     setTrialExceeded(false);
   };
 

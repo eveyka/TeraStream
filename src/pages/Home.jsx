@@ -185,14 +185,25 @@ const Home = () => {
   };
 
   const handleClaimTrial = () => {
-    const dateKey = getLocalDateKey();
-    const claimedKey = `trial_claimed_${dateKey}`;
-    localStorage.setItem(claimedKey, 'true');
+    // First claim: 10 min from now. Re-claim adds 24 hours.
+    const existing = parseInt(localStorage.getItem('trial_expires_at') || '0', 10);
+    const base = existing > Date.now() ? existing : Date.now();
+    const newExpiry = existing > 0
+      ? base + 24 * 60 * 60 * 1000   // add 24 h on re-claim
+      : Date.now() + 10 * 60 * 1000; // first claim: 10 min
+    localStorage.setItem('trial_expires_at', String(newExpiry));
+    const remaining = Math.max(0, Math.floor((newExpiry - Date.now()) / 1000));
     setTrialClaimed(true);
-    setTrialTimeRemaining(600);
+    setTrialTimeRemaining(remaining);
   };
 
   const formatCountdown = (seconds) => {
+    if (seconds >= 3600) {
+      const h = Math.floor(seconds / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      const s = seconds % 60;
+      return `${h}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
+    }
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
@@ -271,15 +282,15 @@ const Home = () => {
     fetchPosts();
 
     const checkTrial = () => {
-      const dateKey = getLocalDateKey();
-      const claimedKey = `trial_claimed_${dateKey}`;
-      const watchKey = `trial_watch_${dateKey}`;
-
-      const claimed = localStorage.getItem(claimedKey) === 'true';
-      const spent = parseInt(localStorage.getItem(watchKey) || '0', 10);
-
+      const expiresAt = parseInt(localStorage.getItem('trial_expires_at') || '0', 10);
+      const claimed = expiresAt > 0;
       setTrialClaimed(claimed);
-      setTrialTimeRemaining(Math.max(0, 600 - spent));
+      if (!claimed) {
+        setTrialTimeRemaining(600);
+      } else {
+        const remaining = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+        setTrialTimeRemaining(remaining);
+      }
     };
 
     checkTrial();
@@ -1279,10 +1290,10 @@ const Home = () => {
               <h4 className="text-sm font-extrabold text-white">Free Premium Trial</h4>
               <p className="text-xs text-[#94a3b8] font-bold mt-1">
                 {!trialClaimed 
-                  ? 'Get 10 min free everyday!' 
+                  ? 'Claim 10 min free trial — starts instantly!' 
                   : trialTimeRemaining > 0 
-                    ? 'Trial Active — time remaining' 
-                    : 'Trial finished for today!'}
+                    ? 'Trial Active — time remaining (wall-clock)' 
+                    : 'Trial expired — claim +24h to extend!'}
               </p>
             </div>
           </div>
@@ -1295,16 +1306,18 @@ const Home = () => {
               Claim 10 Min Free
             </button>
           ) : trialTimeRemaining > 0 ? (
-            <div className="bg-[#fbbf24]/10 border border-[#fbbf24]/30 text-[#fbbf24] font-mono font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-2 select-none tracking-wider">
-              <span className="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
-              <span>{formatCountdown(trialTimeRemaining)}</span>
+            <div className="flex flex-col items-end gap-1">
+              <div className="bg-[#fbbf24]/10 border border-[#fbbf24]/30 text-[#fbbf24] font-mono font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-2 select-none tracking-wider">
+                <span className="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+                <span>{formatCountdown(trialTimeRemaining)}</span>
+              </div>
             </div>
           ) : (
             <button
-              disabled
-              className="bg-zinc-800 text-zinc-500 text-xs font-black py-2.5 px-5 rounded-xl cursor-not-allowed border border-white/5 whitespace-nowrap"
+              onClick={handleClaimTrial}
+              className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-black py-2.5 px-5 rounded-xl transition-all duration-200 cursor-pointer shadow-md active:scale-95 whitespace-nowrap"
             >
-              Expired Today
+              +24h Add Time
             </button>
           )}
         </div>
