@@ -648,8 +648,27 @@ const Home = () => {
     } catch (_) {}
   };
 
+  // Mini player — play/pause toggle
+  const handleMiniPlayPause = () => {
+    const videoEl = videoRef.current;
+    if (!videoEl) return;
+    if (videoEl.paused) {
+      videoEl.play().catch(() => {});
+    } else {
+      videoEl.pause();
+    }
+  };
+
+  // Mini player — mute/unmute toggle
+  const handleMiniMuteToggle = () => {
+    const videoEl = videoRef.current;
+    if (!videoEl) return;
+    videoEl.muted = !videoEl.muted;
+    setIsMuted(videoEl.muted);
+  };
 
   const handleToggleFavoriteActive = async () => {
+
     if (!user || isGuest) {
       navigate('/login');
       return;
