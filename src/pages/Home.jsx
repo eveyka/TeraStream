@@ -12,6 +12,18 @@ import {
 
 const Home = () => {
   const { user, isGuest, isAdmin, updateProfileState } = useAuth();
+  const formatViews = (views) => {
+    const count = (views || 0) * 1000;
+    if (count >= 1000000) {
+      const val = count / 1000000;
+      return val % 1 === 0 ? `${val.toFixed(0)}M` : `${val.toFixed(1)}M`;
+    }
+    if (count >= 1000) {
+      const val = count / 1000;
+      return val % 1 === 0 ? `${val.toFixed(0)}k` : `${val.toFixed(1)}k`;
+    }
+    return String(count);
+  };
   const [coinAlert, setCoinAlert] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -35,17 +47,25 @@ const Home = () => {
   const [isMiniPlayer, setIsMiniPlayer] = useState(false);
   const [miniPosition, setMiniPosition] = useState({ bottom: 24, right: 24 });
   const [miniWidth, setMiniWidth] = useState(320);
+  const [showMiniControls, setShowMiniControls] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [currentTimeRatio, setCurrentTimeRatio] = useState(0);
+
+  const pointersRef = useRef({});
+  const isPinchingRef = useRef(false);
+  const pinchStartDistRef = useRef(0);
+  const pinchStartWidthRef = useRef(320);
 
   const isDraggingRef = useRef(false);
   const dragStartRef = useRef({ startX: 0, startY: 0, startBottom: 24, startRight: 24 });
-
-  const isResizingRef = useRef(false);
-  const resizeStartRef = useRef({ startX: 0, startWidth: 320 });
+  const dragMovedRef = useRef(false);
+  const lastTapRef = useRef(0);
 
   useEffect(() => {
     if (!isMiniPlayer) {
       setMiniPosition({ bottom: 24, right: 24 });
       setMiniWidth(320);
+      setShowMiniControls(false);
     }
   }, [isMiniPlayer]);
 
@@ -476,8 +496,155 @@ const Home = () => {
 
     return () => {
       observer.disconnect();
-    };
   }, [video]);
+
+  // Track miniplayer progress and audio state
+  useEffect(() => {
+    const videoEl = videoRef.current;
+    if (!videoEl) return;
+    
+    const handleTimeUpdate = () => {
+      if (videoEl.duration) {
+        setCurrentTimeRatio(videoEl.currentTime / videoEl.duration);
+      }
+      setIsMuted(videoEl.muted);
+    };
+    
+    videoEl.addEventListener('timeupdate', handleTimeUpdate);
+    return () => {
+      videoEl.removeEventListener('timeupdate', handleTimeUpdate);
+    };
+  }, [video, isMiniPlayer]);
+
+  const handleMiniPointerDown = (e) => {
+    if (!isMiniPlayer) return;
+    if (e.target.closest('button') || e.target.closest('a')) {
+      return;
+    }
+    
+    pointersRef.current[e.pointerId] = { clientX: e.clientX, clientY: e.clientY };
+    const keys = Object.keys(pointersRef.current);
+    
+    if (keys.length === 2) {
+      isPinchingRef.current = true;
+      isDraggingRef.current = false;
+      dragMovedRef.current = false;
+      const p1 = pointersRef.current[keys[0]];
+      const p2 = pointersRef.current[keys[1]];
+      pinchStartDistRef.current = Math.hypot(p1.clientX - p2.clientX, p1.clientY - p2.clientY);
+      pinchStartWidthRef.current = miniWidth;
+    } else if (keys.length === 1) {
+      isDraggingRef.current = true;
+      isPinchingRef.current = false;
+      dragStartRef.current = {
+        startX: e.clientX,
+        startY: e.clientY,
+        startBottom: miniPosition.bottom,
+        startRight: miniPosition.right
+      };
+      dragMovedRef.current = false;
+    }
+    
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch (_) {}
+  };
+
+  const handleMiniPointerMove = (e) => {
+    if (!isMiniPlayer) return;
+    if (!pointersRef.current[e.pointerId]) return;
+    
+    pointersRef.current[e.pointerId] = { clientX: e.clientX, clientY: e.clientY };
+    const keys = Object.keys(pointersRef.current);
+    
+    if (isPinchingRef.current && keys.length === 2) {
+      const p1 = pointersRef.current[keys[0]];
+      const p2 = pointersRef.current[keys[1]];
+      const currentDist = Math.hypot(p1.clientX - p2.clientX, p1.clientY - p2.clientY);
+      if (pinchStartDistRef.current > 0) {
+        const scale = currentDist / pinchStartDistRef.current;
+        let newWidth = pinchStartWidthRef.current * scale;
+        const minW = 160;
+        const maxW = Math.min(640, window.innerWidth - 24);
+        newWidth = Math.max(minW, Math.min(maxW, newWidth));
+        setMiniWidth(Math.round(newWidth));
+      }
+    } else if (isDraggingRef.current && keys.length === 1) {
+      const dx = e.clientX - dragStartRef.current.startX;
+      const dy = e.clientY - dragStartRef.current.startY;
+      
+      if (Math.hypot(dx, dy) > 6) {
+        dragMovedRef.current = true;
+      }
+      
+      if (dragMovedRef.current) {
+        let newRight = dragStartRef.current.startRight - dx;
+        let newBottom = dragStartRef.current.startBottom - dy;
+        
+        const miniHeight = Math.round((miniWidth * 9) / 16);
+        const maxRight = window.innerWidth - miniWidth - 12;
+        const maxBottom = window.innerHeight - miniHeight - 12;
+        
+        newRight = Math.max(12, Math.min(maxRight, newRight));
+        newBottom = Math.max(12, Math.min(maxBottom, newBottom));
+        
+        setMiniPosition({ bottom: newBottom, right: newRight });
+      }
+    }
+  };
+
+  const handleMiniPointerUp = (e) => {
+    if (!isMiniPlayer) return;
+    const wasDragging = dragMovedRef.current;
+    const wasPinching = isPinchingRef.current;
+    
+    delete pointersRef.current[e.pointerId];
+    if (Object.keys(pointersRef.current).length < 2) {
+      isPinchingRef.current = false;
+    }
+    if (Object.keys(pointersRef.current).length === 0) {
+      isDraggingRef.current = false;
+      dragMovedRef.current = false;
+    }
+    
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch (_) {}
+    
+    if (e.target.closest('button') || e.target.closest('a')) {
+      return;
+    }
+    
+    if (!wasDragging && !wasPinching && e.button === 0) {
+      const now = Date.now();
+      if (now - lastTapRef.current < 250) {
+        setMiniWidth(prev => {
+          if (prev < 300) return 380;
+          if (prev < 440) return 500;
+          return 240;
+        });
+        setShowMiniControls(true);
+      } else {
+        setShowMiniControls(prev => !prev);
+      }
+      lastTapRef.current = now;
+    }
+  };
+
+  const handleMiniPointerCancel = (e) => {
+    if (!isMiniPlayer) return;
+    delete pointersRef.current[e.pointerId];
+    if (Object.keys(pointersRef.current).length < 2) {
+      isPinchingRef.current = false;
+    }
+    if (Object.keys(pointersRef.current).length === 0) {
+      isDraggingRef.current = false;
+      dragMovedRef.current = false;
+    }
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch (_) {}
+  };
 
 
   const handleToggleFavoriteActive = async () => {
@@ -947,9 +1114,13 @@ const Home = () => {
                 )}
                 
                 <div 
+                  onPointerDown={handleMiniPointerDown}
+                  onPointerMove={handleMiniPointerMove}
+                  onPointerUp={handleMiniPointerUp}
+                  onPointerCancel={handleMiniPointerCancel}
                   className={
                     isMiniPlayer 
-                      ? "fixed z-50 shadow-2xl rounded-2xl overflow-hidden border border-white/10 bg-black animate-mini-player"
+                      ? "fixed z-50 shadow-2xl rounded-2xl overflow-hidden border border-white/10 bg-black animate-mini-player select-none touch-none"
                       : "w-full h-full"
                   }
                   style={
@@ -959,112 +1130,108 @@ const Home = () => {
                           right: `${miniPosition.right}px`,
                           width: `${miniWidth}px`,
                           height: `${Math.round((miniWidth * 9) / 16)}px`,
+                          touchAction: 'none'
                         }
                       : {}
                   }
                 >
                   {isMiniPlayer && (
                     <>
-                      {/* Resize Handle top-left */}
+                      {/* Glassmorphic Overlay for controls */}
                       <div 
-                        onPointerDown={(e) => {
-                          if (e.button !== 0) return;
-                          e.stopPropagation();
-                          isResizingRef.current = true;
-                          resizeStartRef.current = {
-                            startX: e.clientX,
-                            startWidth: miniWidth
-                          };
-                          e.currentTarget.setPointerCapture(e.pointerId);
-                        }}
-                        onPointerMove={(e) => {
-                          if (!isResizingRef.current) return;
-                          e.stopPropagation();
-                          const dx = e.clientX - resizeStartRef.current.startX;
-                          let newWidth = resizeStartRef.current.startWidth - dx;
-                          const minWidth = 240;
-                          const maxWidth = Math.min(720, window.innerWidth - 32);
-                          newWidth = Math.max(minWidth, Math.min(maxWidth, newWidth));
-                          setMiniWidth(newWidth);
-                        }}
-                        onPointerUp={(e) => {
-                          e.stopPropagation();
-                          isResizingRef.current = false;
-                          try {
-                            e.currentTarget.releasePointerCapture(e.pointerId);
-                          } catch (err) {}
-                        }}
-                        onPointerCancel={(e) => {
-                          e.stopPropagation();
-                          isResizingRef.current = false;
-                          try {
-                            e.currentTarget.releasePointerCapture(e.pointerId);
-                          } catch (err) {}
-                        }}
-                        className="absolute top-0 left-0 w-8 h-8 cursor-nwse-resize z-[55] flex items-center justify-center group"
-                        title="Drag to resize"
+                        className={`absolute inset-0 bg-black/60 backdrop-blur-[2px] transition-opacity duration-300 z-40 flex flex-col justify-between p-2.5 ${
+                          showMiniControls ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+                        }`}
                       >
-                        <div className="w-3.5 h-3.5 border-t-2 border-l-2 border-white/40 group-hover:border-white transition-colors rounded-tl-sm" />
+                        {/* Top controls: Maximize and Close */}
+                        <div className="flex items-center justify-between w-full">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              playerCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                              setShowMiniControls(false);
+                            }}
+                            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer transition-colors shadow border border-white/5"
+                            title="Scroll back to top"
+                          >
+                            <Tv className="w-3.5 h-3.5" />
+                          </button>
+                          
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (videoRef.current) videoRef.current.pause();
+                              setVideo(null);
+                            }}
+                            className="p-1.5 rounded-lg bg-[#ef4444]/20 hover:bg-[#ef4444]/40 text-[#ef4444] hover:text-white cursor-pointer transition-colors shadow border border-[#ef4444]/10"
+                            title="Close Video"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        {/* Center controls: Play/Pause */}
+                        <div className="flex items-center justify-center w-full grow">
+                          <button
+                            onClick={handleMiniPlayPause}
+                            className="p-3.5 rounded-full bg-brand-primary/90 hover:bg-brand-primary text-white cursor-pointer transition-transform duration-200 active:scale-90 shadow-lg shadow-brand-primary/30"
+                          >
+                            {videoRef.current?.paused ? (
+                              <Play className="fill-white w-4.5 h-4.5 translate-x-0.5" />
+                            ) : (
+                              <div className="flex gap-1 w-4 h-4 items-center justify-center">
+                                <div className="w-1 h-3.5 bg-white rounded-sm"></div>
+                                <div className="w-1 h-3.5 bg-white rounded-sm"></div>
+                              </div>
+                            )}
+                          </button>
+                        </div>
+
+                        {/* Bottom controls: Mute and Gesture hints */}
+                        <div className="flex items-center justify-between w-full">
+                          <button
+                            onClick={handleMiniMuteToggle}
+                            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer transition-colors shadow border border-white/5"
+                            title={isMuted ? "Unmute" : "Mute"}
+                          >
+                            {isMuted ? (
+                              <svg className="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                              </svg>
+                            ) : (
+                              <svg className="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                              </svg>
+                            )}
+                          </button>
+
+                          <div className="flex items-center gap-1 text-[8px] font-bold text-white/50 uppercase tracking-widest pointer-events-none select-none pr-1">
+                            <Move className="w-2.5 h-2.5" />
+                            <span>Drag/Pinch</span>
+                          </div>
+                        </div>
+
+                        {/* Progress Bar (Bottom edge of controls) */}
+                        <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-white/10 overflow-hidden">
+                          <div 
+                            className="h-full bg-gradient-to-r from-brand-primary to-blue-400 transition-all duration-100"
+                            style={{ width: `${currentTimeRatio * 100}%` }}
+                          />
+                        </div>
                       </div>
 
-                      {/* Drag Handle Top Bar */}
-                      <div 
-                        onPointerDown={(e) => {
-                          if (e.button !== 0) return;
-                          isDraggingRef.current = true;
-                          dragStartRef.current = {
-                            startX: e.clientX,
-                            startY: e.clientY,
-                            startBottom: miniPosition.bottom,
-                            startRight: miniPosition.right
-                          };
-                          e.currentTarget.setPointerCapture(e.pointerId);
-                        }}
-                        onPointerMove={(e) => {
-                          if (!isDraggingRef.current) return;
-                          const dx = e.clientX - dragStartRef.current.startX;
-                          const dy = e.clientY - dragStartRef.current.startY;
-                          let newRight = dragStartRef.current.startRight - dx;
-                          let newBottom = dragStartRef.current.startBottom - dy;
-                          
-                          const miniHeight = Math.round((miniWidth * 9) / 16);
-                          const maxRight = window.innerWidth - miniWidth - 8;
-                          const maxBottom = window.innerHeight - miniHeight - 8;
-                          newRight = Math.max(8, Math.min(maxRight, newRight));
-                          newBottom = Math.max(8, Math.min(maxBottom, newBottom));
-                          
-                          setMiniPosition({ bottom: newBottom, right: newRight });
-                        }}
-                        onPointerUp={(e) => {
-                          isDraggingRef.current = false;
-                          try {
-                            e.currentTarget.releasePointerCapture(e.pointerId);
-                          } catch (err) {}
-                        }}
-                        onPointerCancel={(e) => {
-                          isDraggingRef.current = false;
-                          try {
-                            e.currentTarget.releasePointerCapture(e.pointerId);
-                          } catch (err) {}
-                        }}
-                        className="absolute top-0 right-0 left-8 h-8 cursor-move z-50 flex items-center px-2 select-none bg-black/50 backdrop-blur-md border-b border-white/5 active:cursor-grabbing text-[10px] font-bold text-white/80"
-                      >
-                        <Move className="w-3.5 h-3.5 text-white/60 mr-1.5 shrink-0" />
-                        <span className="truncate pr-12">Mini Player - Drag to move</span>
-                      </div>
-
-                      {/* Close button for Mini Player */}
-                      <button 
-                        onClick={() => {
-                          if (videoRef.current) videoRef.current.pause();
-                          setVideo(null);
-                        }}
-                        className="absolute top-1.5 right-1.5 z-[51] p-1 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer transition-colors"
-                        title="Close Video"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
+                      {/* Always-visible progress bar (thin line) at the bottom when controls are hidden */}
+                      {!showMiniControls && (
+                        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-white/5 z-30 pointer-events-none">
+                          <div 
+                            className="h-full bg-brand-primary/80 transition-all duration-100"
+                            style={{ width: `${currentTimeRatio * 100}%` }}
+                          />
+                        </div>
+                      )}
                     </>
+                  )}
                   )}
                   
                   <VideoPlayer
@@ -1423,7 +1590,7 @@ const Home = () => {
                           {vid.title}
                         </h4>
                         <div className="flex items-center justify-between">
-                          <span className="text-[8px] text-[#94a3b8] font-bold">{vid.viewsCount || 0} Streams</span>
+                          <span className="text-[8px] text-[#94a3b8] font-bold">{formatViews(vid.viewsCount)} Streams</span>
                           <button
                             onClick={(e) => handleRemoveFavorite(e, vid.id)}
                             className="p-1 rounded-md bg-[#ef4444]/10 border border-[#ef4444]/20 text-[#ef4444] hover:bg-[#ef4444]/20 transition-colors cursor-pointer"

@@ -197,11 +197,14 @@ const Player = () => {
   };
 
   const formatViews = (views) => {
-    const count = views || 0;
-    if (count >= 10000) {
-      return `${(count / 1000).toFixed(1)}k`;
-    } else if (count >= 1000) {
-      return `${(count / 1000).toFixed(2)}k`;
+    const count = (views || 0) * 1000;
+    if (count >= 1000000) {
+      const val = count / 1000000;
+      return val % 1 === 0 ? `${val.toFixed(0)}M` : `${val.toFixed(1)}M`;
+    }
+    if (count >= 1000) {
+      const val = count / 1000;
+      return val % 1 === 0 ? `${val.toFixed(0)}k` : `${val.toFixed(1)}k`;
     }
     return String(count);
   };
