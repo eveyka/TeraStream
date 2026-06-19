@@ -496,7 +496,9 @@ const Home = () => {
 
     return () => {
       observer.disconnect();
+    };
   }, [video]);
+
 
   // Track miniplayer progress and audio state
   useEffect(() => {
