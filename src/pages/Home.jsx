@@ -1234,7 +1234,7 @@ const Home = () => {
                       )}
                     </>
                   )}
-                  )}
+                  
                   
                   <VideoPlayer
                     videoRef={videoRef}
