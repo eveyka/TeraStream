@@ -35,8 +35,9 @@ const AdminDevelopers = () => {
   const [editForms, setEditForms] = useState({}); // uid -> form data
   const [expandedUid, setExpandedUid] = useState(null);
 
-  const fetchDevelopers = async () => {
-    setLoading(true);
+  const fetchDevelopers = async (silent = false) => {
+    const isSilent = silent === true;
+    if (!isSilent) setLoading(true);
     setError(null);
     try {
       const res = await api.get('/admin/developers');
@@ -60,7 +61,7 @@ const AdminDevelopers = () => {
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load developer applications.');
     } finally {
-      setLoading(false);
+      if (!isSilent) setLoading(false);
     }
   };
 
@@ -86,7 +87,7 @@ const AdminDevelopers = () => {
         expiresAt: new Date(form.expiresAt).toISOString(),
         allowDownload: form.allowDownload
       });
-      await fetchDevelopers();
+      await fetchDevelopers(true);
       setExpandedUid(null);
     } catch (err) {
       alert(err.response?.data?.message || 'Failed to update developer subscription.');
@@ -109,7 +110,7 @@ const AdminDevelopers = () => {
           : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
         allowDownload: form.allowDownload !== undefined ? form.allowDownload : (dev?.developerPlan?.allowDownload !== false),
       });
-      await fetchDevelopers();
+      await fetchDevelopers(true);
     } catch (err) {
       alert(err.response?.data?.message || 'Action failed.');
     } finally {

@@ -157,15 +157,16 @@ const AdminDashboard = () => {
   const [loadingReports, setLoadingReports] = useState(false);
   const [reportsMsg, setReportsMsg] = useState(null);
 
-  const fetchReports = async () => {
-    setLoadingReports(true);
+  const fetchReports = async (silent = false) => {
+    const isSilent = silent === true;
+    if (!isSilent) setLoadingReports(true);
     try {
       const res = await api.get('/admin/reports');
       if (res.data.status === 'success') {
         setReports(res.data.data || []);
       }
     } catch (_) {}
-    setLoadingReports(false);
+    if (!isSilent) setLoadingReports(false);
   };
 
   const handleResolveReport = async (reportId, action) => {
@@ -178,7 +179,7 @@ const AdminDashboard = () => {
           type: 'success',
           text: action === 'delete' ? 'Video permanently deleted and report resolved.' : 'Video restored to public view and report resolved.'
         });
-        fetchReports();
+        fetchReports(true);
         // Reload stats
         const statsRes = await api.get('/admin/stats');
         if (statsRes.data.status === 'success') {
@@ -190,15 +191,16 @@ const AdminDashboard = () => {
     }
   };
 
-  const fetchPlans = async () => {
-    setLoadingPlans(true);
+  const fetchPlans = async (silent = false) => {
+    const isSilent = silent === true;
+    if (!isSilent) setLoadingPlans(true);
     try {
       const res = await api.get('/users/plans');
       if (res.data.status === 'success') {
         setPlans(res.data.data || []);
       }
     } catch (_) {}
-    setLoadingPlans(false);
+    if (!isSilent) setLoadingPlans(false);
   };
 
   const handlePlanInputChange = (id, field, value) => {
@@ -220,7 +222,7 @@ const AdminDashboard = () => {
       });
       if (res.data.status === 'success') {
         setPlansMsg({ type: 'success', text: 'Plan pricing updated successfully!' });
-        fetchPlans();
+        fetchPlans(true);
       }
     } catch (err) {
       setPlansMsg({ type: 'error', text: err.response?.data?.message || 'Failed to update plan price.' });
@@ -229,15 +231,16 @@ const AdminDashboard = () => {
     }
   };
 
-  const fetchDevPlans = async () => {
-    setLoadingDevPlans(true);
+  const fetchDevPlans = async (silent = false) => {
+    const isSilent = silent === true;
+    if (!isSilent) setLoadingDevPlans(true);
     try {
       const res = await api.get('/admin/developer-plans');
       if (res.data.status === 'success') {
         setDevPlans(res.data.data || []);
       }
     } catch (_) {}
-    setLoadingDevPlans(false);
+    if (!isSilent) setLoadingDevPlans(false);
   };
 
   const handleDevPlanInputChange = (id, field, value) => {
@@ -260,7 +263,7 @@ const AdminDashboard = () => {
       });
       if (res.data.status === 'success') {
         setDevPlansMsg({ type: 'success', text: 'Developer plan pricing updated successfully!' });
-        fetchDevPlans();
+        fetchDevPlans(true);
       }
     } catch (err) {
       setDevPlansMsg({ type: 'error', text: err.response?.data?.message || 'Failed to update developer plan pricing.' });
@@ -269,26 +272,28 @@ const AdminDashboard = () => {
     }
   };
 
-  const fetchCookies = async () => {
-    setLoadingCookies(true);
+  const fetchCookies = async (silent = false) => {
+    const isSilent = silent === true;
+    if (!isSilent) setLoadingCookies(true);
     try {
       const res = await api.get('/admin/cookies');
       if (res.data.status === 'success') {
         setCookies(res.data.data || []);
       }
     } catch (_) {}
-    setLoadingCookies(false);
+    if (!isSilent) setLoadingCookies(false);
   };
 
-  const fetchSysSettings = async () => {
-    setLoadingSysSettings(true);
+  const fetchSysSettings = async (silent = false) => {
+    const isSilent = silent === true;
+    if (!isSilent) setLoadingSysSettings(true);
     try {
       const res = await api.get('/admin/settings');
       if (res.data.status === 'success') {
         setSysSettings(res.data.data);
       }
     } catch (_) {}
-    setLoadingSysSettings(false);
+    if (!isSilent) setLoadingSysSettings(false);
   };
 
   const handleUpdateSysSettings = async (e) => {
@@ -299,7 +304,7 @@ const AdminDashboard = () => {
       const res = await api.put('/admin/settings', sysSettings);
       if (res.data.status === 'success') {
         setSysSettingsMsg({ type: 'success', text: 'Global system settings updated successfully!' });
-        fetchSysSettings();
+        fetchSysSettings(true);
         if (typeof fetchSettings === 'function') {
           fetchSettings();
         }
@@ -342,15 +347,16 @@ const AdminDashboard = () => {
     }
   }, [location.state, navigate]);
 
-  const fetchAdminPosts = async () => {
-    setLoadingAdminPosts(true);
+  const fetchAdminPosts = async (silent = false) => {
+    const isSilent = silent === true;
+    if (!isSilent) setLoadingAdminPosts(true);
     try {
       const res = await api.get('/admin/notifications');
       if (res.data.status === 'success') {
         setAdminPosts(res.data.data || []);
       }
     } catch (_) {}
-    setLoadingAdminPosts(false);
+    if (!isSilent) setLoadingAdminPosts(false);
   };
 
   const handleBroadcast = async (e) => {
@@ -394,7 +400,7 @@ const AdminDashboard = () => {
         setImagePreview('');
         setEditingPostId(null);
         try { localStorage.removeItem('notifications_cache'); } catch (_) {}
-        fetchAdminPosts();
+        fetchAdminPosts(true);
         setTimeout(() => {
           setBroadcastSuccess(false);
           setBroadcastMsg(null);
@@ -419,7 +425,7 @@ const AdminDashboard = () => {
       if (res.data.status === 'success') {
         setBroadcastMsg({ type: 'success', text: 'Announcement deleted successfully.' });
         try { localStorage.removeItem('notifications_cache'); } catch (_) {}
-        fetchAdminPosts();
+        fetchAdminPosts(true);
       }
     } catch (err) {
       setBroadcastMsg({ type: 'error', text: 'Failed to delete announcement.' });
@@ -463,7 +469,7 @@ const AdminDashboard = () => {
         setCookieMsg({ type: 'success', text: 'Cookie added successfully!' });
         setNewCookieName('');
         setNewCookieValue('');
-        fetchCookies();
+        fetchCookies(true);
       }
     } catch (err) {
       setCookieMsg({ type: 'error', text: err.response?.data?.message || 'Failed to add cookie.' });
@@ -479,7 +485,7 @@ const AdminDashboard = () => {
       const res = await api.delete(`/admin/cookies/${id}`);
       if (res.data.status === 'success') {
         setCookieMsg({ type: 'success', text: 'Cookie deleted successfully!' });
-        fetchCookies();
+        fetchCookies(true);
       }
     } catch (err) {
       setCookieMsg({ type: 'error', text: 'Failed to delete cookie.' });
@@ -498,7 +504,7 @@ const AdminDashboard = () => {
         setCookieMsg({ type: 'success', text: 'Cookie updated and reactivated successfully!' });
         setEditingCookieId(null);
         setEditingValue('');
-        fetchCookies();
+        fetchCookies(true);
       }
     } catch (err) {
       setCookieMsg({ type: 'error', text: err.response?.data?.message || 'Failed to update cookie.' });
@@ -516,7 +522,7 @@ const AdminDashboard = () => {
       });
       if (res.data.status === 'success') {
         setCookieMsg({ type: 'success', text: `Cookie status marked as ${newStatus}!` });
-        fetchCookies();
+        fetchCookies(true);
       }
     } catch (err) {
       setCookieMsg({ type: 'error', text: 'Failed to toggle status.' });
@@ -530,7 +536,7 @@ const AdminDashboard = () => {
       const res = await api.post(`/admin/cookies/${id}/verify`);
       if (res.data.status === 'success') {
         setCookieMsg({ type: 'success', text: res.data.message || 'Cookie verified successfully!' });
-        fetchCookies();
+        fetchCookies(true);
       }
     } catch (err) {
       setCookieMsg({ 
