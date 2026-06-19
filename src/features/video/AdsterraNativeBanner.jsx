@@ -8,7 +8,7 @@ const AdsterraNativeBanner = () => {
   const isPremiumOrAdmin = user && (user.role === 'premium' || user.role === 'admin');
   
   // Ad percentage check
-  const showAds = !isPremiumOrAdmin && (Math.random() * 100 < (settings?.adsPercentage ?? 100));
+  const showAds = !isPremiumOrAdmin && settings?.adsPercentage !== 0 && (Math.random() * 100 < (settings?.adsPercentage ?? 100));
 
   useEffect(() => {
     // If ads are disabled by probability, do not render or load anything

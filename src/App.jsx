@@ -28,7 +28,7 @@ const MainLayout = () => {
 
     // Dynamic ads percentage check
     // Premium/Admin gets 0% ads. For others, check random probability.
-    const showAds = !isPremiumOrAdmin && (Math.random() * 100 < (settings?.adsPercentage ?? 100));
+    const showAds = !isPremiumOrAdmin && settings?.adsPercentage !== 0 && (Math.random() * 100 < (settings?.adsPercentage ?? 100));
 
     if (!showAds) {
       if (existingAdScript) {
