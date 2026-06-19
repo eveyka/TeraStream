@@ -13,7 +13,7 @@ const Search = () => {
   const [error, setError] = useState(null);
 
   const formatViews = (views) => {
-    const count = (views || 0) * 1000;
+    const count = (views || 0) * 100;
     if (count >= 1000000) {
       const val = count / 1000000;
       return val % 1 === 0 ? `${val.toFixed(0)}M` : `${val.toFixed(1)}M`;
