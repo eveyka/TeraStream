@@ -1572,58 +1572,67 @@ const Home = () => {
                   <div key={vid.id} className="w-[148px] sm:w-[165px] md:w-[185px] shrink-0 snap-start">
                     <div
                       onClick={() => playVideo(vid.id)}
-                      className="relative flex flex-col gap-0 cursor-pointer group rounded-2xl overflow-hidden border border-white/6 hover:border-[#06b6d4]/40 bg-gradient-to-b from-[#1a1d24] to-[#13151a] transition-all duration-300 hover:shadow-[0_0_20px_rgba(6,182,212,0.12)] hover:-translate-y-0.5"
+                      className="relative flex flex-col gap-0 cursor-pointer group rounded-[24px] overflow-hidden border border-white/5 hover:border-cyan-500/50 bg-[#090b0f]/80 backdrop-blur-2xl transition-all duration-500 hover:shadow-[0_0_30px_rgba(6,182,212,0.2)] hover:-translate-y-1"
                     >
-                      {/* Thumbnail */}
-                      <div className="aspect-[3/4] overflow-hidden relative">
-                        <img
-                          src={vid.thumbnail || 'https://picsum.photos/300/400'}
-                          alt={vid.title}
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-108"
-                        />
-                        {/* Dark gradient overlay */}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                        {/* Quality badge */}
-                        <div className="absolute top-2 left-2 bg-gradient-to-r from-[#06b6d4] to-[#2563eb] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow-lg select-none">
-                          {getQualityBadge(vid.size)}
-                        </div>
-                        {/* Size badge */}
-                        {vid.size && (
-                          <div className="absolute bottom-2 right-2 bg-black/70 backdrop-blur-sm border border-white/10 px-1.5 py-0.5 rounded text-[8px] font-black text-white shadow select-none">
-                            {vid.size}
+                      {/* Inner Glow */}
+                      <div className="absolute inset-0 bg-gradient-to-b from-cyan-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+                      
+                      {/* Thumbnail Container */}
+                      <div className="p-2 pb-0">
+                        <div className="aspect-[3/4] rounded-[18px] overflow-hidden relative shadow-inner border border-white/5">
+                          <img
+                            src={vid.thumbnail || 'https://picsum.photos/300/400'}
+                            alt={vid.title}
+                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                          />
+                          {/* Dark vignette */}
+                          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-transparent via-black/40 to-black/90 mix-blend-multiply pointer-events-none" />
+                          
+                          {/* Quality badge (Neon Pill) */}
+                          <div className="absolute top-2 left-2 bg-black/40 backdrop-blur-md border border-cyan-500/50 px-2 py-0.5 rounded-full text-[9px] font-black text-cyan-400 shadow-[0_0_10px_rgba(6,182,212,0.4)] select-none">
+                            {getQualityBadge(vid.size)}
                           </div>
-                        )}
-                        {/* Bookmark badge */}
-                        <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/60 border border-[#06b6d4]/30 flex items-center justify-center">
-                          <Bookmark className="w-3 h-3 text-[#06b6d4] fill-[#06b6d4]" />
-                        </div>
-                        {/* Play overlay */}
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-250">
-                          <div className="p-3.5 rounded-full bg-gradient-to-br from-[#06b6d4] to-[#2563eb] text-white scale-75 group-hover:scale-100 transition-all duration-250 shadow-[0_0_16px_rgba(6,182,212,0.5)]">
-                            <Play className="fill-white w-4 h-4 translate-x-0.5" />
+                          
+                          {/* Size badge */}
+                          {vid.size && (
+                            <div className="absolute bottom-2 right-2 bg-black/60 backdrop-blur-md border border-white/10 px-2 py-0.5 rounded-md text-[8px] font-black text-white shadow select-none">
+                              {vid.size}
+                            </div>
+                          )}
+
+                          {/* Bookmark badge */}
+                          <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-cyan-500/20 backdrop-blur-md border border-cyan-400/50 flex items-center justify-center shadow-[0_0_10px_rgba(6,182,212,0.3)]">
+                            <Bookmark className="w-3 h-3 text-cyan-400 fill-cyan-400" />
+                          </div>
+
+                          {/* Play overlay */}
+                          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 backdrop-blur-sm flex items-center justify-center transition-all duration-300">
+                            <div className="relative p-4 rounded-full bg-cyan-500/20 border border-cyan-400/50 scale-75 group-hover:scale-100 transition-all duration-500 shadow-[0_0_30px_rgba(6,182,212,0.6)]">
+                              <Play className="fill-cyan-400 text-cyan-400 w-5 h-5 translate-x-0.5" />
+                            </div>
                           </div>
                         </div>
                       </div>
 
-                      {/* Info */}
-                      <div className="p-2.5 flex flex-col gap-1.5">
-                        <h4 className="text-[11px] font-extrabold text-white truncate leading-snug group-hover:text-[#06b6d4] transition-colors">
+                      {/* Info Panel */}
+                      <div className="p-3.5 flex flex-col gap-2 relative z-10">
+                        <h4 className="text-xs font-extrabold text-white/90 truncate leading-snug group-hover:text-cyan-400 transition-colors">
                           {vid.title}
                         </h4>
                         <div className="flex items-center justify-between">
-                          <span className="text-[8px] text-[#94a3b8] font-bold">{formatViews(vid.viewsCount, vid.id)} Streams</span>
+                          <div className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 shadow-[0_0_10px_rgba(6,182,212,0.1)]">
+                            <Eye className="w-3 h-3 text-cyan-500" />
+                            <span className="text-[9px] text-cyan-400 font-bold">{formatViews(vid.viewsCount, vid.id)}</span>
+                          </div>
                           <button
                             onClick={(e) => handleRemoveFavorite(e, vid.id)}
-                            className="p-1 rounded-md bg-[#ef4444]/10 border border-[#ef4444]/20 text-[#ef4444] hover:bg-[#ef4444]/20 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white transition-all cursor-pointer shadow-[0_0_10px_rgba(239,68,68,0.1)]"
                             title="Remove bookmark"
                           >
-                            <Trash2 className="w-2.5 h-2.5" />
+                            <Trash2 className="w-3 h-3" />
                           </button>
                         </div>
                       </div>
-
-                      {/* Bottom glow line on hover */}
-                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-[#06b6d4] to-[#2563eb] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                     </div>
                   </div>
                 ))}
@@ -1672,87 +1681,96 @@ const Home = () => {
                   const percent = item.duration && item.progress ? Math.min(100, Math.floor((item.progress / item.duration) * 100)) : 0;
                   return (
                     <div key={item.id || item.videoId} className="w-[148px] sm:w-[165px] md:w-[185px] shrink-0 snap-start">
-                      <div
-                        onClick={() => playVideo(item.videoId || item.id)}
-                        className="relative flex flex-col gap-0 cursor-pointer group rounded-2xl overflow-hidden border border-white/6 hover:border-[#a855f7]/40 bg-gradient-to-b from-[#1a1d24] to-[#13151a] transition-all duration-300 hover:shadow-[0_0_20px_rgba(168,85,247,0.12)] hover:-translate-y-0.5"
-                      >
-                        {/* Thumbnail */}
-                        <div className="aspect-[3/4] overflow-hidden relative">
+                    <div
+                      onClick={() => playVideo(item.videoId || item.id)}
+                      className="relative flex flex-col gap-0 cursor-pointer group rounded-[24px] overflow-hidden border border-white/5 hover:border-purple-500/50 bg-[#090b0f]/80 backdrop-blur-2xl transition-all duration-500 hover:shadow-[0_0_30px_rgba(168,85,247,0.2)] hover:-translate-y-1"
+                    >
+                      {/* Inner Glow */}
+                      <div className="absolute inset-0 bg-gradient-to-b from-purple-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+
+                      {/* Thumbnail Container */}
+                      <div className="p-2 pb-0">
+                        <div className="aspect-[3/4] rounded-[18px] overflow-hidden relative shadow-inner border border-white/5">
                           <img
                             src={item.thumbnail || 'https://picsum.photos/300/400'}
                             alt={item.title}
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-108"
+                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                           />
-                          {/* Dark gradient overlay */}
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-                          {/* Quality badge */}
-                          <div className="absolute top-2 left-2 bg-gradient-to-r from-[#a855f7] to-[#ec4899] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow-lg select-none">
+                          {/* Dark vignette */}
+                          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-transparent via-black/40 to-black/90 mix-blend-multiply pointer-events-none" />
+                          
+                          {/* Quality badge (Neon Pill) */}
+                          <div className="absolute top-2 left-2 bg-black/40 backdrop-blur-md border border-purple-500/50 px-2 py-0.5 rounded-full text-[9px] font-black text-purple-400 shadow-[0_0_10px_rgba(168,85,247,0.4)] select-none">
                             {getQualityBadge(item.size)}
                           </div>
+                          
                           {/* Size badge */}
                           {item.size && (
-                            <div className="absolute bottom-8 right-2 bg-black/70 backdrop-blur-sm border border-white/10 px-1.5 py-0.5 rounded text-[8px] font-black text-white shadow select-none">
+                            <div className="absolute bottom-4 right-2 bg-black/60 backdrop-blur-md border border-white/10 px-2 py-0.5 rounded-md text-[8px] font-black text-white shadow select-none">
                               {item.size}
                             </div>
                           )}
-                          {/* Progress bar at bottom of thumbnail */}
+
+                          {/* Futuristic Progress Bar */}
                           {percent > 0 && (
-                            <div className="absolute bottom-0 left-0 right-0">
-                              <div className="h-1 bg-white/10">
-                                <div
-                                  className="h-full bg-gradient-to-r from-[#a855f7] to-[#ec4899] transition-all duration-500"
-                                  style={{ width: `${percent}%` }}
-                                />
+                            <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-black/60 backdrop-blur-md border-t border-white/10 overflow-hidden">
+                              <div
+                                className="h-full bg-gradient-to-r from-purple-500 via-pink-500 to-yellow-500 transition-all duration-500 shadow-[0_0_10px_rgba(236,72,153,0.8)] relative"
+                                style={{ width: `${percent}%` }}
+                              >
+                                <div className="absolute top-0 right-0 bottom-0 w-2 bg-white blur-[2px]" />
                               </div>
                             </div>
                           )}
+
                           {/* Play overlay */}
-                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-250">
-                            <div className="p-3.5 rounded-full bg-gradient-to-br from-[#a855f7] to-[#ec4899] text-white scale-75 group-hover:scale-100 transition-all duration-250 shadow-[0_0_16px_rgba(168,85,247,0.5)]">
-                              <Play className="fill-white w-4 h-4 translate-x-0.5" />
+                          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 backdrop-blur-sm flex items-center justify-center transition-all duration-300">
+                            <div className="relative p-4 rounded-full bg-purple-500/20 border border-purple-400/50 scale-75 group-hover:scale-100 transition-all duration-500 shadow-[0_0_30px_rgba(168,85,247,0.6)]">
+                              <Play className="fill-purple-400 text-purple-400 w-5 h-5 translate-x-0.5" />
                             </div>
                           </div>
                         </div>
-
-                        {/* Info */}
-                        <div className="p-2.5 flex flex-col gap-1.5">
-                          <h4 className="text-[11px] font-extrabold text-white truncate leading-snug group-hover:text-[#a855f7] transition-colors">
-                            {item.title}
-                          </h4>
-                          {/* Progress text */}
-                          {percent > 0 ? (
-                            <span className="text-[8px] text-[#a855f7] font-black flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#a855f7] inline-block" />
-                              {percent}% watched
-                            </span>
-                          ) : item.watchedAt ? (
-                            <span className="text-[8px] text-[#94a3b8] font-bold truncate">
-                              {formatDateWithTime(item.watchedAt)}
-                            </span>
-                          ) : null}
-
-                          {/* Action Buttons */}
-                          <div className="flex gap-1.5 mt-1">
-                            <button
-                              onClick={(e) => handleDownloadHistoryVideo(e, item)}
-                              className="flex-1 py-1.5 rounded-lg flex items-center justify-center gap-1 bg-[#059669]/15 hover:bg-[#059669]/25 text-[#10b981] border border-[#059669]/25 transition-colors cursor-pointer"
-                              title="Download"
-                            >
-                              <Download className="w-2.5 h-2.5" />
-                            </button>
-                            <button
-                              onClick={(e) => handleRemoveHistoryItem(e, item.id || item.videoId)}
-                              className="flex-1 py-1.5 rounded-lg flex items-center justify-center bg-[#ef4444]/10 hover:bg-[#ef4444]/20 border border-[#ef4444]/20 text-[#ef4444] transition-colors cursor-pointer"
-                              title="Remove Watch Log"
-                            >
-                              <Trash2 className="w-2.5 h-2.5" />
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Bottom glow line on hover */}
-                        <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-[#a855f7] to-[#ec4899] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                       </div>
+
+                      {/* Info Panel */}
+                      <div className="p-3.5 flex flex-col gap-2 relative z-10">
+                        <h4 className="text-xs font-extrabold text-white/90 truncate leading-snug group-hover:text-purple-400 transition-colors">
+                          {item.title}
+                        </h4>
+                        
+                        <div className="flex items-center justify-between">
+                           {/* Progress text */}
+                           {percent > 0 ? (
+                             <span className="text-[9px] text-purple-400 font-black flex items-center gap-1.5 bg-purple-500/10 px-2 py-1 rounded-full border border-purple-500/20 shadow-[0_0_10px_rgba(168,85,247,0.1)]">
+                               <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse shadow-[0_0_5px_#a855f7]" />
+                               {percent}%
+                             </span>
+                           ) : item.watchedAt ? (
+                             <span className="text-[8px] text-[#94a3b8] font-bold truncate">
+                               {formatDateWithTime(item.watchedAt)}
+                             </span>
+                           ) : <span/>}
+                           
+                           {/* Action Buttons */}
+                           <div className="flex gap-1.5">
+                             <button
+                               onClick={(e) => handleDownloadHistoryVideo(e, item)}
+                               className="p-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500 hover:text-white transition-all cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.1)]"
+                               title="Download"
+                             >
+                               <Download className="w-3 h-3" />
+                             </button>
+                             <button
+                               onClick={(e) => handleRemoveHistoryItem(e, item.id || item.videoId)}
+                               className="p-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white transition-all cursor-pointer shadow-[0_0_10px_rgba(239,68,68,0.1)]"
+                               title="Remove Watch Log"
+                             >
+                               <Trash2 className="w-3 h-3" />
+                             </button>
+                           </div>
+                        </div>
+                      </div>
+                    </div>
                     </div>
                   );
                 })}
