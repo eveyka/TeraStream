@@ -73,8 +73,10 @@ export const generateAndShareVideo = async (video, shareUrl) => {
 
   try {
     let blob;
+    let blobUrl = video.thumbnail || ''; // Default to thumbnail URL if blob fails
+    let file = null;
     
-    // Attempt to fetch the thumbnail directly
+    // Attempt to fetch the thumbnail directly to create a File for Native Share
     if (video.thumbnail) {
       try {
         const response = await fetch(video.thumbnail);
@@ -86,33 +88,35 @@ export const generateAndShareVideo = async (video, shareUrl) => {
       } catch (e) {
         console.warn('Failed to fetch thumbnail directly, trying image canvas approach', e);
         // Fallback: draw image to canvas to get blob
-        blob = await new Promise((resolve, reject) => {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            canvas.width = img.width;
-            canvas.height = img.height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0);
-            canvas.toBlob((b) => resolve(b), 'image/png');
-          };
-          img.onerror = () => reject(new Error('Image failed to load'));
-          img.src = video.thumbnail;
-        });
+        try {
+          blob = await new Promise((resolve, reject) => {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              canvas.width = img.width;
+              canvas.height = img.height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0);
+              canvas.toBlob((b) => resolve(b), 'image/png');
+            };
+            img.onerror = () => reject(new Error('Image failed to load'));
+            img.src = video.thumbnail;
+          });
+        } catch (canvasErr) {
+          console.warn('Canvas fallback also failed (likely CORS). Will just use raw URL for modal.');
+        }
       }
     }
 
-    if (!blob) {
-      throw new Error('Could not generate or fetch thumbnail blob');
+    if (blob) {
+      file = new File([blob], `share_${video.id || 'video'}.png`, { type: 'image/png' });
+      blobUrl = URL.createObjectURL(blob);
     }
 
-    const file = new File([blob], `share_${video.id || 'video'}.png`, { type: 'image/png' });
-    const blobUrl = URL.createObjectURL(blob);
-
-    // Try Web Share API
+    // Try Web Share API (only works if we successfully got a File)
     let nativeShared = false;
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
         await navigator.share({
           title: video.title,
@@ -130,7 +134,7 @@ export const generateAndShareVideo = async (video, shareUrl) => {
     }
 
     if (!nativeShared) {
-      // Show Modal Fallback
+      // Show Modal Fallback (works even if blob failed, using raw video.thumbnail)
       const modalContainer = document.createElement('div');
       document.body.appendChild(modalContainer);
       const modalRoot = createRoot(modalContainer);
@@ -138,7 +142,7 @@ export const generateAndShareVideo = async (video, shareUrl) => {
       const closeModal = () => {
         modalRoot.unmount();
         document.body.removeChild(modalContainer);
-        URL.revokeObjectURL(blobUrl);
+        if (blob) URL.revokeObjectURL(blobUrl);
       };
 
       modalRoot.render(
@@ -152,7 +156,7 @@ export const generateAndShareVideo = async (video, shareUrl) => {
     return true;
 
   } catch (error) {
-    console.error('Sharing generation failed:', error);
+    console.error('Sharing generation failed completely:', error);
     try {
       await navigator.clipboard.writeText(shareText);
     } catch (e) {
