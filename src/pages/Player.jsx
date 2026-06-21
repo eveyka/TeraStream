@@ -90,7 +90,7 @@ const Player = () => {
 
   const handlePlayFullVideo = () => {
     // Navigate to homepage parser with autoPlay trigger
-    navigate(`/home?id=${videoId}&autoplay=true`);
+    navigate(`/home?id=${videoId}&autoplay=true`, { state: { video } });
   };
 
   const handleToggleFavorite = async () => {
