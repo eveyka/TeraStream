@@ -69,21 +69,10 @@ self.addEventListener('fetch', (e) => {
         }
         return networkResponse;
       }).catch(() => {
-        // Fallback to index.html for client-side routing when offline or network fails
+        // Fallback to index.html for client-side routing when offline
         if (e.request.mode === 'navigate') {
-          return caches.match('/index.html').then((cacheRes) => {
-            return cacheRes || new Response('Network error and offline cache not available.', {
-              status: 503,
-              statusText: 'Service Unavailable',
-              headers: new Headers({ 'Content-Type': 'text/plain' })
-            });
-          });
+          return caches.match('/index.html');
         }
-        return new Response('Network error occurred', {
-          status: 503,
-          statusText: 'Service Unavailable',
-          headers: new Headers({ 'Content-Type': 'text/plain' })
-        });
       });
     })
   );
