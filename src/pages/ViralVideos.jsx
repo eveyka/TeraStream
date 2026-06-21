@@ -7,6 +7,7 @@ import {
   Play, Search, ArrowLeft, Tv, RefreshCw, 
   Flame, User, TrendingUp, Clock, Bookmark, Download, Share2, Flag, Eye, Check, MoreVertical, X, Loader2
 } from 'lucide-react';
+import { generateAndShareVideo } from '../utils/shareUtils';
 
 const ViralVideos = () => {
   const navigate = useNavigate();
@@ -54,6 +55,7 @@ const ViralVideos = () => {
     }
   });
   const [copiedId, setCopiedId] = useState(null);
+  const [sharingId, setSharingId] = useState(null);
   const [isAdultAccepted, setIsAdultAccepted] = useState(() => localStorage.getItem('is_adult_accepted') === 'true');
   const [showTermsModal, setShowTermsModal] = useState(false);
 
@@ -321,16 +323,25 @@ const ViralVideos = () => {
     }
   };
 
-  // Share link handler (Copies to clipboard)
-  const handleShare = (e, video) => {
+  // Share link handler (Using the new share feature with thumbnail)
+  const handleShare = async (e, video) => {
     e.stopPropagation();
+    if (sharingId === video.id) return;
+    
+    setSharingId(video.id);
     const shareUrl = `${window.location.origin}/player?id=${video.id}`;
-    navigator.clipboard.writeText(shareUrl).then(() => {
-      setCopiedId(video.id);
-      setTimeout(() => setCopiedId(null), 2000);
-    }).catch(err => {
-      console.error('Copy to clipboard failed:', err.message);
-    });
+    
+    try {
+      const sharedNative = await generateAndShareVideo(video, shareUrl);
+      if (!sharedNative) {
+        setCopiedId(video.id);
+        setTimeout(() => setCopiedId(null), 2000);
+      }
+    } catch (err) {
+      console.error('Share failed:', err);
+    } finally {
+      setSharingId(null);
+    }
   };
 
   // Flag report handler
@@ -841,10 +852,13 @@ const ViralVideos = () => {
                     {/* Share */}
                     <button
                       onClick={(e) => handleShare(e, video)}
-                      className="flex-1 py-2 rounded-xl flex items-center justify-center bg-[#2563eb] hover:bg-[#1d4ed8] text-white border border-[#2563eb]/20 transition-colors cursor-pointer"
+                      disabled={sharingId === video.id}
+                      className="flex-1 py-2 rounded-xl flex items-center justify-center bg-[#2563eb] hover:bg-[#1d4ed8] text-white border border-[#2563eb]/20 transition-colors cursor-pointer disabled:opacity-50"
                       title="Share Link"
                     >
-                      {copiedId === video.id ? (
+                      {sharingId === video.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : copiedId === video.id ? (
                         <Check className="w-3.5 h-3.5" />
                       ) : (
                         <Share2 className="w-3.5 h-3.5" />
