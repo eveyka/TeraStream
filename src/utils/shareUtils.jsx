@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Share2, Download, Copy, X } from 'lucide-react';
+import { API_BASE_URL } from '../services/api';
 
 const ShareModal = ({ blobUrl, shareText, onClose }) => {
   const [copied, setCopied] = useState(false);
@@ -73,22 +74,27 @@ export const generateAndShareVideo = async (video, shareUrl) => {
 
   try {
     let blob;
-    let blobUrl = video.thumbnail || ''; // Default to thumbnail URL if blob fails
     let file = null;
+    let fallbackImageUrl = video.thumbnail || '';
     
-    // Attempt to fetch the thumbnail directly to create a File for Native Share
-    if (video.thumbnail) {
-      try {
-        const response = await fetch(video.thumbnail);
-        if (response.ok) {
-          blob = await response.blob();
-        } else {
-          throw new Error('Network response was not ok');
+    // Attempt to fetch the thumbnail through the proxy to bypass CORS
+    try {
+      const proxyUrl = `${API_BASE_URL}/video/thumbnail/${video.id}`;
+      const response = await fetch(proxyUrl);
+      if (response.ok) {
+        blob = await response.blob();
+      } else if (video.thumbnail && !video.thumbnail.includes('/api/video/thumbnail')) {
+        // Fallback to direct fetch if proxy fails
+        const directResponse = await fetch(video.thumbnail);
+        if (directResponse.ok) {
+          blob = await directResponse.blob();
         }
-      } catch (e) {
-        console.warn('Failed to fetch thumbnail directly, trying image canvas approach', e);
-        // Fallback: draw image to canvas to get blob
-        try {
+      }
+    } catch (e) {
+      console.warn('Failed to fetch thumbnail (proxy & direct failed)', e);
+      // Fallback: draw image to canvas to get blob (last resort)
+      try {
+        if (video.thumbnail) {
           blob = await new Promise((resolve, reject) => {
             const img = new Image();
             img.crossOrigin = 'anonymous';
@@ -103,12 +109,13 @@ export const generateAndShareVideo = async (video, shareUrl) => {
             img.onerror = () => reject(new Error('Image failed to load'));
             img.src = video.thumbnail;
           });
-        } catch (canvasErr) {
-          console.warn('Canvas fallback also failed (likely CORS). Will just use raw URL for modal.');
         }
+      } catch (canvasErr) {
+        console.warn('Canvas fallback also failed. Will use raw URL for modal.');
       }
     }
 
+    let blobUrl = fallbackImageUrl;
     if (blob) {
       file = new File([blob], `share_${video.id || 'video'}.png`, { type: 'image/png' });
       blobUrl = URL.createObjectURL(blob);
