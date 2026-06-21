@@ -68,11 +68,18 @@ self.addEventListener('fetch', (e) => {
           });
         }
         return networkResponse;
-      }).catch(() => {
+      }).catch(async () => {
         // Fallback to index.html for client-side routing when offline
         if (e.request.mode === 'navigate') {
-          return caches.match('/index.html');
+          const cachedIndex = await caches.match('/index.html');
+          if (cachedIndex) return cachedIndex;
         }
+        // Always return a valid Response object to prevent "Failed to convert value to 'Response'" error
+        return new Response('Network error or offline', {
+          status: 503,
+          statusText: 'Service Unavailable',
+          headers: new Headers({ 'Content-Type': 'text/plain' })
+        });
       });
     })
   );
