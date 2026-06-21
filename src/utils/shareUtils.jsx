@@ -1,152 +1,6 @@
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import html2canvas from 'html2canvas';
-import { Play, Eye, HardDrive, Share2, Download, Copy, X, Heart, Settings, Maximize } from 'lucide-react';
-
-const ShareCard = ({ video }) => {
-  return (
-    <div 
-      id="share-card-container" 
-      style={{
-        width: '600px', // Wider to look like a desktop player
-        backgroundColor: '#000000',
-        color: 'white',
-        fontFamily: 'sans-serif',
-        display: 'flex',
-        flexDirection: 'column',
-        boxSizing: 'border-box'
-      }}
-    >
-      {/* Player Area (16:9 ratio approx) */}
-      <div style={{
-        width: '100%',
-        height: '337.5px', // 600 * 9 / 16
-        backgroundColor: '#16181D',
-        position: 'relative',
-        overflow: 'hidden',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center'
-      }}>
-        {video.thumbnail ? (
-          <img src={video.thumbnail} alt="Thumbnail" crossOrigin="anonymous" style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.85)' }} />
-        ) : (
-          <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)' }} />
-        )}
-        
-        {/* Play Button Overlay */}
-        <div style={{
-          position: 'absolute',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          backgroundColor: 'rgba(37, 99, 235, 0.85)',
-          padding: '16px',
-          borderRadius: '50%',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          boxShadow: '0 0 30px rgba(37, 99, 235, 0.4)'
-        }}>
-          <Play fill="white" color="white" size={40} style={{ marginLeft: '4px' }} />
-        </div>
-
-        {/* Mock Player Controls Bar */}
-        <div style={{
-          position: 'absolute',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          padding: '12px 16px',
-          background: 'linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 100%)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px'
-        }}>
-          {/* Progress Bar */}
-          <div style={{ width: '100%', height: '4px', backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: '2px', position: 'relative' }}>
-            <div style={{ position: 'absolute', top: 0, left: 0, height: '100%', width: '30%', backgroundColor: '#2563EB', borderRadius: '2px' }}></div>
-            <div style={{ position: 'absolute', top: '50%', left: '30%', transform: 'translate(-50%, -50%)', width: '12px', height: '12px', backgroundColor: '#2563EB', borderRadius: '50%' }}></div>
-          </div>
-          
-          {/* Control Icons */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-              <Play fill="white" size={18} />
-              <span style={{ fontSize: '12px', fontWeight: 500 }}>12:40 / 45:00</span>
-            </div>
-            <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-              <Settings size={18} color="white" />
-              <Maximize size={18} color="white" />
-            </div>
-          </div>
-        </div>
-
-        {/* Top Branding */}
-        <div style={{
-          position: 'absolute',
-          top: '16px',
-          left: '16px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '6px',
-          backgroundColor: 'rgba(0,0,0,0.6)',
-          padding: '6px 12px',
-          borderRadius: '20px',
-          backdropFilter: 'blur(4px)'
-        }}>
-          <Play fill="#3B82F6" color="#3B82F6" size={14} />
-          <span style={{ fontSize: '12px', fontWeight: 800, letterSpacing: '0.5px' }}>TeraStream</span>
-        </div>
-      </div>
-
-      {/* Details Area */}
-      <div style={{ padding: '20px 24px', backgroundColor: '#0D0F12', borderBottomLeftRadius: '16px', borderBottomRightRadius: '16px' }}>
-        
-        {/* Title */}
-        <div style={{
-          fontSize: '22px',
-          fontWeight: 800,
-          marginBottom: '12px',
-          display: '-webkit-box',
-          WebkitLineClamp: 2,
-          WebkitBoxOrient: 'vertical',
-          overflow: 'hidden',
-          lineHeight: 1.3
-        }}>
-          {video.title}
-        </div>
-
-        {/* Meta info & Action Buttons row */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          {/* Stats */}
-          <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', backgroundColor: '#1E293B', padding: '6px 12px', borderRadius: '8px' }}>
-              <Eye size={16} color="#94A3B8" />
-              <span style={{ fontSize: '14px', fontWeight: 700, color: '#E2E8F0' }}>{video.formattedViews || '10k'} Views</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', backgroundColor: '#1E293B', padding: '6px 12px', borderRadius: '8px' }}>
-              <HardDrive size={16} color="#94A3B8" />
-              <span style={{ fontSize: '14px', fontWeight: 700, color: '#E2E8F0' }}>{video.size || 'Unknown'}</span>
-            </div>
-          </div>
-
-          {/* Action Buttons Mock */}
-          <div style={{ display: 'flex', gap: '12px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', backgroundColor: 'rgba(255,255,255,0.05)', padding: '8px 16px', borderRadius: '20px' }}>
-              <Heart size={16} color="#E2E8F0" />
-              <span style={{ fontSize: '13px', fontWeight: 600 }}>Like</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', backgroundColor: 'rgba(37, 99, 235, 0.1)', padding: '8px 16px', borderRadius: '20px', border: '1px solid rgba(37, 99, 235, 0.3)' }}>
-              <Share2 size={16} color="#3B82F6" />
-              <span style={{ fontSize: '13px', fontWeight: 600, color: '#3B82F6' }}>Share</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
+import { Share2, Download, Copy, X } from 'lucide-react';
 
 const ShareModal = ({ blobUrl, shareText, onClose }) => {
   const [copied, setCopied] = useState(false);
@@ -189,7 +43,7 @@ const ShareModal = ({ blobUrl, shareText, onClose }) => {
           <div className="flex flex-col sm:flex-row gap-3">
             <a 
               href={blobUrl} 
-              download="terastream_share.png"
+              download={`thumbnail_${Date.now()}.png`}
               className="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors"
             >
               <Download className="w-5 h-5" />
@@ -218,38 +72,45 @@ export const generateAndShareVideo = async (video, shareUrl) => {
   const shareText = `🎬 Watch: ${video.title}\n👁️ ${video.formattedViews || '10k'} Views | 📦 ${video.size || 'Unknown'}\n\nTap to watch now: ${shareUrl}`;
 
   try {
-    // 1. Create a hidden container
-    const container = document.createElement('div');
-    container.style.position = 'fixed';
-    container.style.top = '-9999px';
-    container.style.left = '-9999px';
-    document.body.appendChild(container);
+    let blob;
+    
+    // Attempt to fetch the thumbnail directly
+    if (video.thumbnail) {
+      try {
+        const response = await fetch(video.thumbnail);
+        if (response.ok) {
+          blob = await response.blob();
+        } else {
+          throw new Error('Network response was not ok');
+        }
+      } catch (e) {
+        console.warn('Failed to fetch thumbnail directly, trying image canvas approach', e);
+        // Fallback: draw image to canvas to get blob
+        blob = await new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            canvas.toBlob((b) => resolve(b), 'image/png');
+          };
+          img.onerror = () => reject(new Error('Image failed to load'));
+          img.src = video.thumbnail;
+        });
+      }
+    }
 
-    // 2. Render the React component into it
-    const root = createRoot(container);
-    root.render(<ShareCard video={video} />);
+    if (!blob) {
+      throw new Error('Could not generate or fetch thumbnail blob');
+    }
 
-    // Wait for the next tick
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    // 3. Capture with html2canvas
-    const element = container.querySelector('#share-card-container');
-    const canvas = await html2canvas(element, {
-      backgroundColor: '#000000',
-      useCORS: true,
-      scale: 2,
-    });
-
-    // 4. Cleanup hidden render
-    root.unmount();
-    document.body.removeChild(container);
-
-    // 5. Convert canvas to Blob
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
     const file = new File([blob], `share_${video.id || 'video'}.png`, { type: 'image/png' });
     const blobUrl = URL.createObjectURL(blob);
 
-    // 6. Try Web Share API
+    // Try Web Share API
     let nativeShared = false;
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
