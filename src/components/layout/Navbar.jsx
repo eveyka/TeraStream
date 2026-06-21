@@ -5,7 +5,7 @@ import { useTheme } from '../../context/ThemeContext';
 import CoinsRewardWidget from '../../features/coins/CoinsRewardWidget';
 import { 
   Play, Menu, X, Sun, Moon, LogOut, User, Settings, 
-  Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Coins, Flame, Terminal
+  Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Coins, Flame, Terminal, UploadCloud
 } from 'lucide-react';
 
 const Navbar = () => {
@@ -40,6 +40,7 @@ const Navbar = () => {
   ] : [
     { label: 'Home', path: isLoggedIn ? '/home' : '/landing', icon: Home },
     { label: 'Buy Premium', path: '/buy-premium', icon: Crown, isPremium: true },
+    { label: 'Upload', path: isLoggedIn ? '/upload' : '/login', icon: UploadCloud },
     { label: 'TeraBox Videos', path: '/viral-videos', icon: Tv },
     { label: 'Bookmarks', path: '/favorites', icon: Bookmark },
     { label: 'Support', path: '/support', icon: HelpCircle },
