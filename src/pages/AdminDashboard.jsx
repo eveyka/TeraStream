@@ -140,6 +140,69 @@ const AdminDashboard = () => {
 
   const { fetchSettings } = useAuth();
 
+  // Support Tickets States
+  const [tickets, setTickets] = useState([]);
+  const [loadingTickets, setLoadingTickets] = useState(false);
+  const [replyTicketId, setReplyTicketId] = useState(null);
+  const [replyMessage, setReplyMessage] = useState('');
+  const [ticketActionLoading, setTicketActionLoading] = useState(false);
+  const [ticketMsg, setTicketMsg] = useState(null);
+
+  const fetchTickets = async (silent = false) => {
+    const isSilent = silent === true;
+    if (!isSilent) setLoadingTickets(true);
+    try {
+      const res = await api.get('/support/tickets');
+      if (res.data.status === 'success') {
+        setTickets(res.data.data || []);
+      }
+    } catch (_) {}
+    if (!isSilent) setLoadingTickets(false);
+  };
+
+  const handleReplyTicket = async (e) => {
+    e.preventDefault();
+    if (!replyMessage.trim()) return;
+    setTicketActionLoading(true);
+    setTicketMsg(null);
+    try {
+      const res = await api.put(`/support/tickets/${replyTicketId}/reply`, {
+        adminReply: replyMessage.trim(),
+        status: 'answered'
+      });
+      if (res.data.status === 'success') {
+        setTicketMsg({ type: 'success', text: 'Reply sent successfully!' });
+        setReplyTicketId(null);
+        setReplyMessage('');
+        fetchTickets(true);
+      }
+    } catch (err) {
+      setTicketMsg({ type: 'error', text: err.response?.data?.message || 'Failed to send reply.' });
+    } finally {
+      setTicketActionLoading(false);
+    }
+  };
+
+  const handleCloseTicket = async (id) => {
+    if (!window.confirm('Close this ticket without a new reply?')) return;
+    setTicketActionLoading(true);
+    setTicketMsg(null);
+    try {
+      const res = await api.put(`/support/tickets/${id}/reply`, {
+        adminReply: 'Ticket closed by Admin.',
+        status: 'closed'
+      });
+      if (res.data.status === 'success') {
+        setTicketMsg({ type: 'success', text: 'Ticket closed.' });
+        fetchTickets(true);
+      }
+    } catch (err) {
+      setTicketMsg({ type: 'error', text: err.response?.data?.message || 'Failed to close ticket.' });
+    } finally {
+      setTicketActionLoading(false);
+    }
+  };
+
   // System Settings States
   const [sysSettings, setSysSettings] = useState({
     guestVideoLimit: 5,
@@ -337,6 +400,7 @@ const AdminDashboard = () => {
     fetchReports();
     fetchAdminPosts();
     fetchSysSettings();
+    fetchTickets();
   }, []);
 
   useEffect(() => {
@@ -1636,6 +1700,110 @@ const AdminDashboard = () => {
                         </>
                       )}
                     </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </GlassCard>
+
+          {/* ─── Support Tickets Manager ─── */}
+          <GlassCard className="border border-white/5 mt-8" hover={false}>
+            <div className="flex items-center justify-between gap-4 border-b border-white/5 pb-4 mb-5">
+              <div className="flex items-center gap-2.5">
+                <ShieldAlert className="w-5 h-5 text-indigo-400" />
+                <div>
+                  <h3 className="text-sm font-bold text-white uppercase tracking-wider">Support Tickets Manager</h3>
+                  <p className="text-xs text-brand-muted mt-0.5">Review and reply to user support inquiries, bug reports, and feedback</p>
+                </div>
+              </div>
+
+              {/* Pending Badge */}
+              <div className="flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-lg border bg-indigo-500/10 border-indigo-500/20 text-indigo-400">
+                <span>{tickets.filter(t => t.status === 'open').length} Open Tickets</span>
+              </div>
+            </div>
+
+            {ticketMsg && (
+              <div className={`mb-5 p-3.5 rounded-xl text-xs font-semibold border ${
+                ticketMsg.type === 'success'
+                  ? 'bg-brand-success/15 border-brand-success/30 text-brand-success'
+                  : 'bg-brand-error/15 border-brand-error/30 text-brand-error'
+              }`}>
+                {ticketMsg.text}
+              </div>
+            )}
+
+            {loadingTickets ? (
+              <div className="text-center py-10 text-brand-muted text-xs font-semibold">Loading tickets...</div>
+            ) : tickets.length === 0 ? (
+              <div className="p-6 text-center text-xs text-brand-muted italic bg-black/20 rounded-xl border border-white/5">
+                No support tickets available.
+              </div>
+            ) : (
+              <div className="flex flex-col gap-4">
+                {tickets.map((ticket) => (
+                  <div key={ticket.id} className="flex flex-col gap-4 p-5 bg-white/5 border border-white/5 rounded-2xl">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex flex-col gap-1 min-w-0">
+                        <span className="text-sm font-black text-white">{ticket.subject}</span>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-[10px] bg-black/40 text-brand-muted px-2 py-0.5 rounded-full border border-white/10 uppercase tracking-wider font-bold">
+                            {ticket.type}
+                          </span>
+                          <span className="text-xs text-brand-muted font-semibold">By: {ticket.name} ({ticket.email})</span>
+                        </div>
+                      </div>
+                      <div className="shrink-0 flex items-center gap-2">
+                         <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${
+                          ticket.status === 'open' ? 'bg-red-500/10 text-red-500 border-red-500/20' : 
+                          ticket.status === 'answered' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 
+                          'bg-zinc-500/10 text-zinc-400 border-zinc-500/20'
+                        }`}>
+                          {ticket.status}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="p-4 bg-black/30 rounded-xl text-xs text-white/80 leading-relaxed border border-white/5">
+                      {ticket.message}
+                    </div>
+
+                    {ticket.adminReply && (
+                      <div className="p-4 bg-indigo-500/10 rounded-xl border border-indigo-500/20 flex flex-col gap-2">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-indigo-400">Admin Reply</span>
+                        <p className="text-xs text-indigo-200/80 leading-relaxed">{ticket.adminReply}</p>
+                      </div>
+                    )}
+
+                    {replyTicketId === ticket.id ? (
+                       <form onSubmit={handleReplyTicket} className="flex flex-col gap-3 mt-2 animate-fadeIn">
+                         <textarea
+                            required
+                            value={replyMessage}
+                            onChange={(e) => setReplyMessage(e.target.value)}
+                            placeholder="Type your official response..."
+                            rows={3}
+                            className="w-full px-4 py-3 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500/50"
+                         />
+                         <div className="flex items-center justify-end gap-2">
+                           <button type="button" onClick={() => { setReplyTicketId(null); setReplyMessage(''); }} className="px-4 py-2 text-[10px] font-bold text-white bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl transition-all">Cancel</button>
+                           <button type="submit" disabled={ticketActionLoading} className="px-4 py-2 text-[10px] font-bold text-black bg-indigo-400 hover:bg-indigo-500 rounded-xl flex items-center gap-2 transition-all">
+                             {ticketActionLoading ? 'Sending...' : 'Send Reply'}
+                           </button>
+                         </div>
+                       </form>
+                    ) : (
+                      <div className="flex items-center justify-end gap-2 mt-2 pt-4 border-t border-white/5">
+                        {ticket.status !== 'closed' && (
+                          <button onClick={() => handleCloseTicket(ticket.id)} className="px-4 py-2 text-[10px] font-bold text-zinc-400 bg-zinc-500/10 hover:bg-zinc-500/20 border border-zinc-500/20 rounded-xl transition-all">
+                            Close Ticket
+                          </button>
+                        )}
+                        <button onClick={() => { setReplyTicketId(ticket.id); setReplyMessage(ticket.adminReply || ''); }} className="px-4 py-2 text-[10px] font-bold text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 rounded-xl transition-all">
+                          {ticket.adminReply ? 'Edit Reply' : 'Reply'}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
