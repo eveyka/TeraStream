@@ -8,6 +8,7 @@ import {
   Flame, User, TrendingUp, Clock, Bookmark, Download, Share2, Flag, Eye, Check, MoreVertical, X, Loader2
 } from 'lucide-react';
 import { generateAndShareVideo } from '../utils/shareUtils';
+import { formatViews } from '../utils/formatters';
 
 const ViralVideos = () => {
   const navigate = useNavigate();
@@ -462,19 +463,7 @@ const ViralVideos = () => {
     return `${mins}:${secs}`;
   };
 
-  // Format views to scaled '1k', '1.5k' or '1M' style
-  const formatViews = (views) => {
-    const count = (views || 0) * 100;
-    if (count >= 1000000) {
-      const val = count / 1000000;
-      return val % 1 === 0 ? `${val.toFixed(0)}M` : `${val.toFixed(1)}M`;
-    }
-    if (count >= 1000) {
-      const val = count / 1000;
-      return val % 1 === 0 ? `${val.toFixed(0)}k` : `${val.toFixed(1)}k`;
-    }
-    return String(count);
-  };
+
 
   // Date formatter
   const formatDate = (dateStr) => {
@@ -748,7 +737,7 @@ const ViralVideos = () => {
                   {/* Top-Right Views count (shifted left if admin to make room for 3-dot menu) */}
                   <div className={`absolute top-2.5 ${isAdmin ? 'right-9' : 'right-2.5'} bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white flex items-center gap-1 shadow select-none`}>
                     <Eye className="w-2.5 h-2.5 text-white" />
-                    <span>{formatViews(video.viewsCount)}</span>
+                    <span>{formatViews(video.viewsCount, video.id)}</span>
                   </div>
 
                   {/* Admin 3-Dot Options */}

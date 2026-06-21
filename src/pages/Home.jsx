@@ -5,6 +5,7 @@ import GlassCard from '@/components/ui/GlassCard';
 import VideoPlayer from '../features/video/VideoPlayer';
 import AdsterraNativeBanner from '../features/video/AdsterraNativeBanner';
 import { generateAndShareVideo } from '../utils/shareUtils';
+import { formatViews } from '../utils/formatters';
 import api from '../services/api';
 import { 
   Play, Link2, ShieldAlert, Sparkles, TrendingUp, 
@@ -13,18 +14,7 @@ import {
 
 const Home = () => {
   const { user, isGuest, isAdmin, updateProfileState } = useAuth();
-  const formatViews = (views) => {
-    const count = (views || 0) * 100;
-    if (count >= 1000000) {
-      const val = count / 1000000;
-      return val % 1 === 0 ? `${val.toFixed(0)}M` : `${val.toFixed(1)}M`;
-    }
-    if (count >= 1000) {
-      const val = count / 1000;
-      return val % 1 === 0 ? `${val.toFixed(0)}k` : `${val.toFixed(1)}k`;
-    }
-    return String(count);
-  };
+
   const [coinAlert, setCoinAlert] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -1621,7 +1611,7 @@ const Home = () => {
                           {vid.title}
                         </h4>
                         <div className="flex items-center justify-between">
-                          <span className="text-[8px] text-[#94a3b8] font-bold">{formatViews(vid.viewsCount)} Streams</span>
+                          <span className="text-[8px] text-[#94a3b8] font-bold">{formatViews(vid.viewsCount, vid.id)} Streams</span>
                           <button
                             onClick={(e) => handleRemoveFavorite(e, vid.id)}
                             className="p-1 rounded-md bg-[#ef4444]/10 border border-[#ef4444]/20 text-[#ef4444] hover:bg-[#ef4444]/20 transition-colors cursor-pointer"

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
+import { formatViews } from '../utils/formatters';
 import { Search as SearchIcon, Filter, Play, Trash2, Loader2 } from 'lucide-react';
 
 const Search = () => {
@@ -12,18 +13,7 @@ const Search = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const formatViews = (views) => {
-    const count = (views || 0) * 100;
-    if (count >= 1000000) {
-      const val = count / 1000000;
-      return val % 1 === 0 ? `${val.toFixed(0)}M` : `${val.toFixed(1)}M`;
-    }
-    if (count >= 1000) {
-      const val = count / 1000;
-      return val % 1 === 0 ? `${val.toFixed(0)}k` : `${val.toFixed(1)}k`;
-    }
-    return String(count);
-  };
+
 
   const fetchVideos = async () => {
     setLoading(true);
@@ -141,7 +131,7 @@ const Search = () => {
                       {vid.title}
                     </h4>
                     <span className="text-[9px] md:text-[10px] text-brand-muted font-semibold uppercase tracking-wider truncate">
-                      {formatViews(vid.viewsCount)} Streams
+                      {formatViews(vid.viewsCount, vid.id)} Streams
                     </span>
                   </div>
                 </GlassCard>

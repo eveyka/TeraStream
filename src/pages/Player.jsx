@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { generateAndShareVideo } from '../utils/shareUtils';
+import { formatViews } from '../utils/formatters';
 import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
 import { 
@@ -196,18 +198,7 @@ const Player = () => {
     return `${mins}:${secs}`;
   };
 
-  const formatViews = (views) => {
-    const count = (views || 0) * 100;
-    if (count >= 1000000) {
-      const val = count / 1000000;
-      return val % 1 === 0 ? `${val.toFixed(0)}M` : `${val.toFixed(1)}M`;
-    }
-    if (count >= 1000) {
-      const val = count / 1000;
-      return val % 1 === 0 ? `${val.toFixed(0)}k` : `${val.toFixed(1)}k`;
-    }
-    return String(count);
-  };
+
 
   const formatDate = (dateStr) => {
     if (!dateStr) return '';
@@ -392,7 +383,7 @@ const Player = () => {
                     {loading ? (
                       <div className="h-4 bg-white/10 rounded w-12 mt-2 animate-pulse"></div>
                     ) : (
-                      <span className="text-white font-extrabold text-sm mt-1">{formatViews(video?.viewsCount)}</span>
+                      <span className="text-white font-extrabold text-sm mt-1">{formatViews(video?.viewsCount, video?.id)}</span>
                     )}
                   </div>
                   <div className="flex flex-col items-center justify-center p-3.5 bg-black/40 border border-white/5 rounded-2xl text-center min-h-[72px]">
@@ -528,7 +519,7 @@ const Player = () => {
                       
                       <div className="absolute top-2.5 right-2.5 bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white flex items-center gap-1 shadow select-none">
                         <Eye className="w-2.5 h-2.5 text-white" />
-                        <span>{formatViews(recVideo.viewsCount)}</span>
+                        <span>{formatViews(recVideo.viewsCount, recVideo.id)}</span>
                       </div>
 
                       <div className="absolute bottom-2.5 left-2.5 bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white shadow select-none">
