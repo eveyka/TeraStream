@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import GlassCard from '@/components/ui/GlassCard';
 import VideoPlayer from '../features/video/VideoPlayer';
 import AdsterraNativeBanner from '../features/video/AdsterraNativeBanner';
+import { generateAndShareVideo } from '../utils/shareUtils';
 import api from '../services/api';
 import { 
   Play, Link2, ShieldAlert, Sparkles, TrendingUp, 
@@ -695,14 +696,23 @@ const Home = () => {
     }
   };
 
-  const handleShareActive = () => {
+  const [isSharing, setIsSharing] = useState(false);
+  const handleShareActive = async () => {
+    if (isSharing) return;
+    setIsSharing(true);
     const shareUrl = `${window.location.origin}/player?id=${video.id}`;
-    navigator.clipboard.writeText(shareUrl).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }).catch(err => {
-      console.error('Copy to clipboard failed:', err.message);
-    });
+    
+    try {
+      const sharedNative = await generateAndShareVideo(video, shareUrl);
+      if (!sharedNative) {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }
+    } catch (err) {
+      console.error('Share failed:', err);
+    } finally {
+      setIsSharing(false);
+    }
   };
 
   const handleAction = async (e, actionType) => {
@@ -1311,9 +1321,9 @@ const Home = () => {
                     className="flex flex-col items-center justify-center gap-1.5 active:scale-95 transition-transform cursor-pointer"
                   >
                     <div className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-[#94a3b8] transition-colors">
-                      <Share2 className="w-4.5 h-4.5 text-white" />
+                      {isSharing ? <Loader2 className="w-4.5 h-4.5 text-white animate-spin" /> : (copied ? <CheckCircle2 className="w-4.5 h-4.5 text-white" /> : <Share2 className="w-4.5 h-4.5 text-white" />)}
                     </div>
-                    <span className="text-[10px] text-[#94a3b8] font-black">{copied ? 'Copied!' : 'Share'}</span>
+                    <span className="text-[10px] text-[#94a3b8] font-black">{isSharing ? 'Sharing...' : (copied ? 'Copied!' : 'Share')}</span>
                   </button>
 
                   {/* Bookmark */}
@@ -1395,8 +1405,8 @@ const Home = () => {
                     onClick={handleShareActive}
                     className="bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-[10px] md:text-xs font-black px-4.5 py-2.5 rounded-full flex items-center gap-1.5 transition-colors cursor-pointer select-none"
                   >
-                    <Share2 className="w-3.5 h-3.5" />
-                    <span>{copied ? 'Copied!' : 'Share'}</span>
+                    {isSharing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : (copied ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />)}
+                    <span>{isSharing ? 'Sharing...' : (copied ? 'Copied!' : 'Share')}</span>
                   </button>
 
                   {/* Bookmark Button */}
