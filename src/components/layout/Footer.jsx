@@ -135,8 +135,8 @@ const Footer = () => {
             © {currentYear} {isViralPage ? 'TeraViral' : 'TeraStream'}. All rights reserved.
           </p>
           <div className="flex items-center gap-5">
-            <span className="text-[11px] text-[#4b5563] hover:text-[#94a3b8] cursor-pointer transition-colors font-medium">Terms of Service</span>
-            <span className="text-[11px] text-[#4b5563] hover:text-[#94a3b8] cursor-pointer transition-colors font-medium">Privacy Policy</span>
+            <Link to="/terms" className="text-[11px] text-[#4b5563] hover:text-[#94a3b8] cursor-pointer transition-colors font-medium">Terms of Service</Link>
+            <Link to="/privacy" className="text-[11px] text-[#4b5563] hover:text-[#94a3b8] cursor-pointer transition-colors font-medium">Privacy Policy</Link>
             <a 
               href="https://terastream.xyz" 
               target="_blank" 

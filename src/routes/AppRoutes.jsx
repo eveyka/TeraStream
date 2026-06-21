@@ -23,6 +23,8 @@ import AdminUsers from '../pages/AdminUsers';
 import AdminDevelopers from '../pages/AdminDevelopers';
 import DeveloperDashboard from '../pages/DeveloperDashboard';
 import BuyPremium from '../pages/BuyPremium';
+import TermsOfService from '../pages/TermsOfService';
+import PrivacyPolicy from '../pages/PrivacyPolicy';
 
 // Route guard for normal registered users
 const UserRoute = ({ children }) => {
@@ -61,6 +63,8 @@ const AppRoutes = () => {
       <Route path="/home" element={<Home />} />
       <Route path="/search" element={<Search />} />
       <Route path="/support" element={<Support />} />
+      <Route path="/terms" element={<TermsOfService />} />
+      <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/viral-videos" element={<UserRoute><ViralVideos /></UserRoute>} />
 
       {/* Fully Protected Registered User Routes */}

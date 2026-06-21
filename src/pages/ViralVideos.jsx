@@ -58,7 +58,6 @@ const ViralVideos = () => {
   const [copiedId, setCopiedId] = useState(null);
   const [sharingId, setSharingId] = useState(null);
   const [isAdultAccepted, setIsAdultAccepted] = useState(() => localStorage.getItem('is_adult_accepted') === 'true');
-  const [showTermsModal, setShowTermsModal] = useState(false);
 
   const fetchPage = async (pageNum) => {
     if (loading) return;
@@ -555,71 +554,15 @@ const ViralVideos = () => {
           {/* Terms Footer */}
           <p className="text-[11px] text-zinc-500 font-bold">
             By entering, you agree to our{' '}
-            <button 
-              onClick={() => setShowTermsModal(true)}
+            <a 
+              href="/terms" target="_blank" rel="noopener noreferrer"
               className="text-[#2563eb] hover:underline font-extrabold cursor-pointer"
             >
               Terms of Service
-            </button>
+            </a>
             .
           </p>
         </div>
-
-        {/* Terms of Service Modal */}
-        {showTermsModal && (
-          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm animate-fadeIn">
-            <div className="absolute inset-0" onClick={() => setShowTermsModal(false)}></div>
-            <div className="w-full max-w-lg bg-[#16181d] border border-zinc-800 rounded-3xl p-6 md:p-8 flex flex-col gap-4 relative z-10 text-left shadow-2xl">
-              {/* Close Button */}
-              <button 
-                onClick={() => setShowTermsModal(false)}
-                className="absolute top-4 right-4 p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-[#94a3b8] hover:text-white cursor-pointer transition-colors"
-                aria-label="Close Terms"
-              >
-                <X className="w-4 h-4" />
-              </button>
-
-              <h3 className="text-lg font-extrabold text-white">Terms of Service</h3>
-              <p className="text-[10px] text-zinc-500 font-extrabold uppercase tracking-wider">Please read these terms carefully before using our service.</p>
-
-              <hr className="border-white/5" />
-
-              <div className="text-xs text-zinc-400 font-semibold leading-relaxed flex flex-col gap-4 overflow-y-auto max-h-80 pr-1">
-                <div>
-                  <h4 className="font-extrabold text-white mb-1">1. Acceptance of Terms</h4>
-                  <p>By accessing TeraViralHub, you agree to comply with these Terms of Service. If you do not agree, please do not use our indexing tools.</p>
-                </div>
-                
-                <div>
-                  <h4 className="font-extrabold text-white mb-1">2. Service Description</h4>
-                  <p>TVH provides an indexing and metadata-browsing interface for publicly shared TeraBox links. We do not provide file hosting services. All content is accessed directly from third-party sources.</p>
-                </div>
-
-                <div>
-                  <h4 className="font-extrabold text-white mb-1">3. Prohibited Use</h4>
-                  <p>Users must not use the service for any illegal activities or to access unauthorized content. Any attempt to disrupt the service through automated scraps or attacks is strictly prohibited.</p>
-                </div>
-
-                <div>
-                  <h4 className="font-extrabold text-white mb-1">4. Limitation of Liability</h4>
-                  <p>TVH is provided "as is". We are not responsible for the availability, quality, or legality of the content indexed. Users are responsible for evaluating the content they access.</p>
-                </div>
-
-                <div>
-                  <h4 className="font-extrabold text-white mb-1">5. Modifications</h4>
-                  <p>We reserve the right to modify or terminate the service at any time without prior notice. These terms may be updated periodically.</p>
-                </div>
-              </div>
-
-              <button 
-                onClick={() => setShowTermsModal(false)}
-                className="w-full py-3 bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl cursor-pointer transition-colors mt-2"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        )}
       </div>
     );
   }
