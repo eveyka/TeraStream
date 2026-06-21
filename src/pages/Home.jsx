@@ -1572,10 +1572,10 @@ const Home = () => {
                   <div key={vid.id} className="w-[148px] sm:w-[165px] md:w-[185px] shrink-0 snap-start">
                     <div
                       onClick={() => playVideo(vid.id)}
-                      className="relative flex flex-col gap-0 cursor-pointer group rounded-[24px] overflow-hidden border border-white/5 hover:border-cyan-500/50 bg-[#090b0f]/80 backdrop-blur-2xl transition-all duration-500 hover:shadow-[0_0_30px_rgba(6,182,212,0.2)] hover:-translate-y-1"
+                      className="relative flex flex-col gap-0 cursor-pointer group rounded-[24px] overflow-hidden border border-white/5 md:hover:border-cyan-500/50 bg-[#090b0f]/80 backdrop-blur-2xl transition-all duration-500 md:hover:shadow-[0_0_30px_rgba(6,182,212,0.2)] md:hover:-translate-y-1 active:scale-95"
                     >
                       {/* Inner Glow */}
-                      <div className="absolute inset-0 bg-gradient-to-b from-cyan-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+                      <div className="absolute inset-0 bg-gradient-to-b from-cyan-500/10 to-transparent opacity-10 md:opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
                       
                       {/* Thumbnail Container */}
                       <div className="p-2 pb-0">
@@ -1583,7 +1583,7 @@ const Home = () => {
                           <img
                             src={vid.thumbnail || 'https://picsum.photos/300/400'}
                             alt={vid.title}
-                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                            className="w-full h-full object-cover transition-transform duration-700 md:group-hover:scale-110"
                           />
                           {/* Dark vignette */}
                           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-transparent via-black/40 to-black/90 mix-blend-multiply pointer-events-none" />
@@ -1601,14 +1601,14 @@ const Home = () => {
                           )}
 
                           {/* Bookmark badge */}
-                          <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-cyan-500/20 backdrop-blur-md border border-cyan-400/50 flex items-center justify-center shadow-[0_0_10px_rgba(6,182,212,0.3)]">
+                          <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-cyan-500/20 backdrop-blur-md border border-cyan-400/50 flex items-center justify-center shadow-[0_0_10px_rgba(6,182,212,0.3)] hidden md:flex">
                             <Bookmark className="w-3 h-3 text-cyan-400 fill-cyan-400" />
                           </div>
 
-                          {/* Play overlay */}
-                          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 backdrop-blur-sm flex items-center justify-center transition-all duration-300">
-                            <div className="relative p-4 rounded-full bg-cyan-500/20 border border-cyan-400/50 scale-75 group-hover:scale-100 transition-all duration-500 shadow-[0_0_30px_rgba(6,182,212,0.6)]">
-                              <Play className="fill-cyan-400 text-cyan-400 w-5 h-5 translate-x-0.5" />
+                          {/* Play overlay - Visible natively on mobile, hover-only on desktop */}
+                          <div className="absolute inset-0 bg-black/10 md:bg-black/60 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:backdrop-blur-sm flex items-center justify-center transition-all duration-300">
+                            <div className="relative p-3 md:p-4 rounded-full bg-cyan-500/40 md:bg-cyan-500/20 border border-cyan-400/50 scale-100 md:scale-75 md:group-hover:scale-100 transition-all duration-500 shadow-[0_0_20px_rgba(6,182,212,0.5)]">
+                              <Play className="fill-white md:fill-cyan-400 text-white md:text-cyan-400 w-4 h-4 md:w-5 md:h-5 translate-x-0.5" />
                             </div>
                           </div>
                         </div>
@@ -1626,7 +1626,7 @@ const Home = () => {
                           </div>
                           <button
                             onClick={(e) => handleRemoveFavorite(e, vid.id)}
-                            className="p-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white transition-all cursor-pointer shadow-[0_0_10px_rgba(239,68,68,0.1)]"
+                            className="p-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 active:bg-red-500/30 md:hover:bg-red-500 md:hover:text-white transition-all cursor-pointer shadow-[0_0_10px_rgba(239,68,68,0.2)]"
                             title="Remove bookmark"
                           >
                             <Trash2 className="w-3 h-3" />
@@ -1683,10 +1683,10 @@ const Home = () => {
                     <div key={item.id || item.videoId} className="w-[148px] sm:w-[165px] md:w-[185px] shrink-0 snap-start">
                     <div
                       onClick={() => playVideo(item.videoId || item.id)}
-                      className="relative flex flex-col gap-0 cursor-pointer group rounded-[24px] overflow-hidden border border-white/5 hover:border-purple-500/50 bg-[#090b0f]/80 backdrop-blur-2xl transition-all duration-500 hover:shadow-[0_0_30px_rgba(168,85,247,0.2)] hover:-translate-y-1"
+                      className="relative flex flex-col gap-0 cursor-pointer group rounded-[24px] overflow-hidden border border-white/5 md:hover:border-purple-500/50 bg-[#090b0f]/80 backdrop-blur-2xl transition-all duration-500 md:hover:shadow-[0_0_30px_rgba(168,85,247,0.2)] md:hover:-translate-y-1 active:scale-95"
                     >
                       {/* Inner Glow */}
-                      <div className="absolute inset-0 bg-gradient-to-b from-purple-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+                      <div className="absolute inset-0 bg-gradient-to-b from-purple-500/10 to-transparent opacity-10 md:opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
                       {/* Thumbnail Container */}
                       <div className="p-2 pb-0">
@@ -1694,7 +1694,7 @@ const Home = () => {
                           <img
                             src={item.thumbnail || 'https://picsum.photos/300/400'}
                             alt={item.title}
-                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                            className="w-full h-full object-cover transition-transform duration-700 md:group-hover:scale-110"
                           />
                           {/* Dark vignette */}
                           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-transparent via-black/40 to-black/90 mix-blend-multiply pointer-events-none" />
@@ -1723,10 +1723,10 @@ const Home = () => {
                             </div>
                           )}
 
-                          {/* Play overlay */}
-                          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 backdrop-blur-sm flex items-center justify-center transition-all duration-300">
-                            <div className="relative p-4 rounded-full bg-purple-500/20 border border-purple-400/50 scale-75 group-hover:scale-100 transition-all duration-500 shadow-[0_0_30px_rgba(168,85,247,0.6)]">
-                              <Play className="fill-purple-400 text-purple-400 w-5 h-5 translate-x-0.5" />
+                          {/* Play overlay - Visible natively on mobile, hover-only on desktop */}
+                          <div className="absolute inset-0 bg-black/10 md:bg-black/60 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:backdrop-blur-sm flex items-center justify-center transition-all duration-300">
+                            <div className="relative p-3 md:p-4 rounded-full bg-purple-500/40 md:bg-purple-500/20 border border-purple-400/50 scale-100 md:scale-75 md:group-hover:scale-100 transition-all duration-500 shadow-[0_0_20px_rgba(168,85,247,0.5)]">
+                              <Play className="fill-white md:fill-purple-400 text-white md:text-purple-400 w-4 h-4 md:w-5 md:h-5 translate-x-0.5" />
                             </div>
                           </div>
                         </div>
@@ -1755,14 +1755,14 @@ const Home = () => {
                            <div className="flex gap-1.5">
                              <button
                                onClick={(e) => handleDownloadHistoryVideo(e, item)}
-                               className="p-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500 hover:text-white transition-all cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.1)]"
+                               className="p-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 active:bg-emerald-500/30 md:hover:bg-emerald-500 md:hover:text-white transition-all cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.1)]"
                                title="Download"
                              >
                                <Download className="w-3 h-3" />
                              </button>
                              <button
                                onClick={(e) => handleRemoveHistoryItem(e, item.id || item.videoId)}
-                               className="p-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white transition-all cursor-pointer shadow-[0_0_10px_rgba(239,68,68,0.1)]"
+                               className="p-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 active:bg-red-500/30 md:hover:bg-red-500 md:hover:text-white transition-all cursor-pointer shadow-[0_0_10px_rgba(239,68,68,0.1)]"
                                title="Remove Watch Log"
                              >
                                <Trash2 className="w-3 h-3" />
