@@ -14,7 +14,7 @@ const ViralVideos = () => {
   const navigate = useNavigate();
   const { isLoggedIn, isAdmin } = useAuth();
 
-  const [activeTab, setActiveTab] = useState('Trending'); // 'Trending' | 'For You' | 'Popular' | 'Recent'
+  const [activeTab, setActiveTab] = useState('For You'); // 'For You' | 'Trending' | 'Popular' | 'Recent'
   // Load from sessionStorage if available to prevent page loading flicker when returning back
   const [videos, setVideos] = useState(() => {
     try {
@@ -499,8 +499,8 @@ const ViralVideos = () => {
   };
 
   const tabsConfig = [
-    { id: 'Trending', name: 'Trending', icon: Flame },
     { id: 'For You', name: 'For You', icon: User },
+    { id: 'Trending', name: 'Trending', icon: Flame },
     { id: 'Popular', name: 'Popular', icon: TrendingUp },
     { id: 'Recent', name: 'Recent', icon: Clock }
   ];
