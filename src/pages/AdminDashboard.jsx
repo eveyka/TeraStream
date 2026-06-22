@@ -645,6 +645,22 @@ const AdminDashboard = () => {
     }
   };
 
+  const handleResetCookieStats = async (id) => {
+    if (!window.confirm('Are you sure you want to reset statistics (Requests, Success, Failed) for this cookie to 0?')) return;
+    setCookieMsg(null);
+    try {
+      const res = await api.put(`/admin/cookies/${id}`, {
+        resetStats: true
+      });
+      if (res.data.status === 'success') {
+        setCookieMsg({ type: 'success', text: 'Cookie statistics have been reset successfully!' });
+        fetchCookies(true);
+      }
+    } catch (err) {
+      setCookieMsg({ type: 'error', text: err.response?.data?.message || 'Failed to reset statistics.' });
+    }
+  };
+
   const formatUptime = (seconds) => {
     if (!seconds) return 'N/A';
     const hrs = Math.floor(seconds / 3600);
@@ -1178,12 +1194,12 @@ const AdminDashboard = () => {
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-3 gap-2 border-t border-white/5 pt-2 mt-1">
+                          <div className="grid grid-cols-6 gap-2 border-t border-white/5 pt-2 mt-1">
                             <button
                               type="button"
                               disabled={verifyingCookieId === cookie.id}
                               onClick={() => handleVerifyCookie(cookie.id)}
-                              className="text-xs sm:text-[10px] text-brand-primary font-bold py-2 rounded bg-brand-primary/5 border border-brand-primary/10 hover:bg-brand-primary/10 transition-all disabled:opacity-50 flex items-center justify-center gap-1 cursor-pointer"
+                              className="col-span-2 text-xs sm:text-[10px] text-brand-primary font-bold py-2 rounded bg-brand-primary/5 border border-brand-primary/10 hover:bg-brand-primary/10 transition-all disabled:opacity-50 flex items-center justify-center gap-1 cursor-pointer"
                             >
                               {verifyingCookieId === cookie.id && <RefreshCw className="w-3 h-3 animate-spin" />}
                               <span>Verify</span>
@@ -1191,7 +1207,7 @@ const AdminDashboard = () => {
                             <select
                               value={cookie.cookieType || 'normal'}
                               onChange={(e) => handleUpdateCookieType(cookie.id, e.target.value)}
-                              className="text-xs sm:text-[10px] text-blue-400 font-bold py-2 rounded bg-blue-500/5 border border-blue-500/10 hover:bg-blue-500/10 transition-all flex items-center justify-center text-center cursor-pointer appearance-none"
+                              className="col-span-2 text-xs sm:text-[10px] text-blue-400 font-bold py-2 rounded bg-blue-500/5 border border-blue-500/10 hover:bg-blue-500/10 transition-all flex items-center justify-center text-center cursor-pointer appearance-none"
                             >
                               <option value="normal" className="bg-[#0f1115]">Set Normal</option>
                               <option value="premium" className="bg-[#0f1115]">Set Premium</option>
@@ -1199,14 +1215,21 @@ const AdminDashboard = () => {
                             <button
                               type="button"
                               onClick={() => handleToggleStatus(cookie.id, 'active')}
-                              className="text-xs sm:text-[10px] text-brand-warning font-bold py-2 rounded bg-brand-warning/5 border border-brand-warning/10 hover:bg-brand-warning/10 transition-all flex items-center justify-center"
+                              className="col-span-2 text-xs sm:text-[10px] text-brand-warning font-bold py-2 rounded bg-brand-warning/5 border border-brand-warning/10 hover:bg-brand-warning/10 transition-all flex items-center justify-center"
                             >
                               Expire
                             </button>
                             <button
                               type="button"
+                              onClick={() => handleResetCookieStats(cookie.id)}
+                              className="col-span-3 text-xs sm:text-[10px] text-purple-400 font-bold py-2 rounded bg-purple-500/5 border border-purple-500/10 hover:bg-purple-500/10 transition-all flex items-center justify-center cursor-pointer"
+                            >
+                              Reset
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => handleDeleteCookie(cookie.id)}
-                              className="text-xs sm:text-[10px] text-brand-error font-bold py-2 rounded bg-brand-error/5 border border-brand-error/10 hover:bg-brand-error/10 transition-all flex items-center justify-center"
+                              className="col-span-3 text-xs sm:text-[10px] text-brand-error font-bold py-2 rounded bg-brand-error/5 border border-brand-error/10 hover:bg-brand-error/10 transition-all flex items-center justify-center"
                             >
                               Delete
                             </button>
@@ -1322,8 +1345,15 @@ const AdminDashboard = () => {
                               </button>
                               <button
                                 type="button"
+                                onClick={() => handleResetCookieStats(cookie.id)}
+                                className="text-xs sm:text-[10px] text-purple-400 font-bold py-2 rounded bg-purple-500/5 border border-purple-500/10 hover:bg-purple-500/10 transition-all flex items-center justify-center cursor-pointer"
+                              >
+                                Reset
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => handleDeleteCookie(cookie.id)}
-                                className="text-xs sm:text-[10px] text-brand-error font-bold py-2 rounded bg-brand-error/5 border border-brand-error/10 hover:bg-brand-error/10 transition-all flex items-center justify-center"
+                                className="text-xs sm:text-[10px] text-brand-error font-bold py-2 rounded bg-brand-error/5 border border-brand-error/10 hover:bg-brand-error/10 transition-all flex items-center justify-center col-span-2"
                               >
                                 Delete
                               </button>
