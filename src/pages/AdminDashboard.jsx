@@ -5,7 +5,7 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { 
   ShieldAlert, Users, Play, Download, DollarSign, 
-  Activity, Server, Megaphone, Send, CheckCircle2, UserCheck, Cookie, RefreshCw, Eye, EyeOff, Key, Crown
+  Activity, Server, Megaphone, Send, CheckCircle2, UserCheck, Cookie, RefreshCw, Eye, EyeOff, Key, Crown, RotateCcw
 } from 'lucide-react';
 
 const AdminDashboard = () => {
@@ -631,6 +631,20 @@ const AdminDashboard = () => {
     }
   };
 
+  const handleResetAllCookieStats = async () => {
+    if (!window.confirm('Are you sure you want to reset statistics (Requests, Success, Failed) for ALL cookies to 0?')) return;
+    setCookieMsg(null);
+    try {
+      const res = await api.post('/admin/cookies/reset-stats');
+      if (res.data.status === 'success') {
+        setCookieMsg({ type: 'success', text: 'All cookie statistics have been reset successfully!' });
+        fetchCookies(true);
+      }
+    } catch (err) {
+      setCookieMsg({ type: 'error', text: err.response?.data?.message || 'Failed to reset statistics.' });
+    }
+  };
+
   const formatUptime = (seconds) => {
     if (!seconds) return 'N/A';
     const hrs = Math.floor(seconds / 3600);
@@ -1097,15 +1111,25 @@ const AdminDashboard = () => {
                       <span className="w-1.5 h-1.5 rounded-full bg-brand-success animate-ping"></span>
                       <span>Active Rotation Pool ({cookies.filter(c => c.status === 'active').length})</span>
                     </h4>
-                    <select
-                      value={cookieFilter}
-                      onChange={(e) => setCookieFilter(e.target.value)}
-                      className="text-[10px] bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-white focus:outline-none"
-                    >
-                      <option value="all" className="bg-[#0f1115]">All Cookies</option>
-                      <option value="normal" className="bg-[#0f1115]">Normal Only</option>
-                      <option value="premium" className="bg-[#0f1115]">Premium Only</option>
-                    </select>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleResetAllCookieStats}
+                        className="text-[10px] text-brand-error hover:text-white bg-brand-error/10 hover:bg-brand-error border border-brand-error/20 hover:border-brand-error/40 px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition-all duration-200 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Reset All Stats</span>
+                      </button>
+                      <select
+                        value={cookieFilter}
+                        onChange={(e) => setCookieFilter(e.target.value)}
+                        className="text-[10px] bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-white focus:outline-none"
+                      >
+                        <option value="all" className="bg-[#0f1115]">All Cookies</option>
+                        <option value="normal" className="bg-[#0f1115]">Normal Only</option>
+                        <option value="premium" className="bg-[#0f1115]">Premium Only</option>
+                      </select>
+                    </div>
                   </div>
                   
                   {cookies.filter(c => c.status === 'active').length === 0 ? (
