@@ -44,82 +44,111 @@ const Favorites = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 md:px-12 py-6 md:py-10 flex flex-col gap-6 relative">
-      <div className="absolute top-1/4 left-1/4 w-80 h-80 glow-overlay-pink filter blur-3xl opacity-10"></div>
+    <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 flex flex-col gap-8 relative min-h-screen">
+      {/* Background glow effects */}
+      <div className="absolute top-0 left-1/4 w-96 h-96 bg-brand-primary/20 rounded-full filter blur-[120px] opacity-40 pointer-events-none"></div>
+      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-pink-500/10 rounded-full filter blur-[120px] opacity-40 pointer-events-none"></div>
 
-      <div className="flex items-center justify-between">
-        <div className="flex flex-col">
-          <h1 className="text-2xl md:text-3xl font-black text-white">Favorites</h1>
-          <p className="text-sm text-brand-muted">Quickly access and stream your bookmarked video links</p>
+      <div className="flex items-center justify-between relative z-10">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-3xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-white to-white/40 tracking-tight">
+            Your <span className="bg-clip-text text-transparent bg-gradient-to-r from-pink-500 to-brand-primary">Favorites</span>
+          </h1>
+          <p className="text-xs md:text-sm text-brand-muted/80 font-medium tracking-wide uppercase mt-2">
+            Quickly access and stream your bookmarked links
+          </p>
         </div>
-        <Heart className="w-8 h-8 text-brand-primary fill-brand-primary" />
+        <div className="w-12 h-12 md:w-16 md:h-16 rounded-2xl bg-pink-500/10 border border-pink-500/20 flex items-center justify-center shadow-[0_0_30px_rgba(236,72,153,0.15)]">
+          <Heart className="w-6 h-6 md:w-8 md:h-8 text-pink-500 fill-pink-500 drop-shadow-[0_0_15px_rgba(236,72,153,0.5)]" />
+        </div>
       </div>
 
       {loading && (
-        <div className="flex justify-center py-20">
-          <Loader2 className="w-10 h-10 text-brand-primary animate-spin" />
+        <div className="flex justify-center py-32">
+          <div className="relative">
+            <div className="w-16 h-16 rounded-full border-4 border-white/5 border-t-brand-primary animate-spin"></div>
+            <div className="w-16 h-16 rounded-full border-4 border-white/5 border-b-pink-500 animate-spin absolute inset-0 animation-delay-150"></div>
+          </div>
         </div>
       )}
 
       {error && !loading && (
-        <div className="text-center py-12 text-brand-error font-semibold">{error}</div>
+        <div className="text-center py-16 px-4 bg-brand-error/5 border border-brand-error/20 rounded-3xl relative z-10 backdrop-blur-sm">
+          <p className="text-brand-error font-bold text-lg">{error}</p>
+        </div>
       )}
 
       {!loading && !error && (
-        <>
+        <div className="relative z-10">
           {favorites.length === 0 ? (
-            <GlassCard className="text-center py-20 text-brand-muted" hover={false}>
-              No bookmarked videos found. Click the heart icon on any player to add videos to this list.
-            </GlassCard>
+            <div className="text-center py-32 px-6 border border-dashed border-white/10 rounded-3xl bg-black/20 backdrop-blur-sm flex flex-col items-center justify-center gap-4">
+              <Heart className="w-12 h-12 text-white/10 mb-2" />
+              <p className="text-brand-muted font-medium text-lg">No bookmarked videos found</p>
+              <p className="text-white/40 text-sm max-w-md">Click the heart icon on any player to add videos to your personal futuristic vault.</p>
+            </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8">
               {favorites.map((vid) => (
-                <GlassCard
+                <div
                   key={vid.id}
                   onClick={() => handlePlay(vid.id)}
-                  className="flex flex-col gap-2 md:gap-4 border border-white/5 p-2.5 md:p-4 group relative cursor-pointer"
+                  className="group relative rounded-3xl bg-white/[0.02] border border-white/5 p-4 cursor-pointer transition-all duration-500 hover:bg-white/[0.04] hover:border-brand-primary/30 hover:shadow-[0_0_40px_rgba(37,99,235,0.15)]"
                 >
                   {/* Remove Button Overlay */}
                   <button
                     onClick={(e) => handleRemove(e, vid.id)}
-                    className="absolute top-4 right-4 md:top-6 md:right-6 z-10 p-1.5 md:p-2 rounded-lg md:rounded-xl bg-black/60 border border-white/5 text-brand-muted hover:text-brand-error hover:bg-black/90 transition-all duration-200"
+                    className="absolute top-6 right-6 z-20 p-2.5 rounded-xl bg-black/60 backdrop-blur-md border border-white/10 text-white/50 hover:text-pink-500 hover:border-pink-500/50 hover:bg-black/80 transition-all duration-300 shadow-xl opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0"
                     title="Remove from favorites"
                   >
-                    <Trash2 className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                    <Trash2 className="w-4 h-4" />
                   </button>
 
-                  {/* Thumbnail */}
-                  <div className="aspect-video rounded-lg md:rounded-xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-brand-primary/20">
+                  {/* Thumbnail Container */}
+                  <div className="aspect-video rounded-2xl bg-black/50 overflow-hidden relative border border-white/5 group-hover:border-white/10 transition-colors">
                     <img
                       src={vid.thumbnail || 'https://picsum.photos/300/180'}
                       alt={vid.title}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-80 group-hover:opacity-100"
                     />
-                    <div className="absolute top-2 left-2 bg-black/60 px-1.5 py-0.5 rounded text-[8px] md:text-[10px] font-bold text-white border border-white/10">
+                    
+                    {/* Dark gradient overlay at bottom of thumbnail */}
+                    <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black via-black/60 to-transparent"></div>
+                    
+                    {/* Floating Size Badge */}
+                    <div className="absolute bottom-3 left-3 bg-white/10 backdrop-blur-md px-2.5 py-1 rounded-lg text-[10px] font-black text-white border border-white/10 flex items-center gap-1.5 shadow-lg">
+                      <span className="w-1.5 h-1.5 rounded-full bg-brand-success animate-pulse"></span>
                       {vid.size}
                     </div>
-                    {/* Hover play button */}
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      <div className="p-2 md:p-3 bg-brand-primary rounded-full shadow-lg text-white">
-                        <Play className="fill-white w-4.5 h-4.5 md:w-5 md:h-5 translate-x-0.5" />
+
+                    {/* Futuristic Play Button Overlay */}
+                    <div className="absolute inset-0 bg-brand-primary/10 backdrop-blur-[2px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300">
+                      <div className="relative">
+                        {/* Glow ring */}
+                        <div className="absolute -inset-4 bg-brand-primary/30 rounded-full blur-xl scale-0 group-hover:scale-100 transition-transform duration-500 delay-100"></div>
+                        <div className="p-4 bg-white text-black rounded-full shadow-[0_0_30px_rgba(255,255,255,0.3)] transform translate-y-4 group-hover:translate-y-0 transition-all duration-300 relative z-10">
+                          <Play className="fill-black w-5 h-5 translate-x-0.5" />
+                        </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Title & Stats */}
-                  <div className="flex flex-col gap-1 min-w-0">
-                    <h4 className="text-xs md:text-sm font-bold text-white truncate group-hover:text-brand-primary transition-colors leading-tight">
+                  {/* Info Section */}
+                  <div className="flex flex-col gap-2 mt-5 px-1">
+                    <h4 className="text-sm md:text-base font-bold text-white/90 line-clamp-2 group-hover:text-brand-primary transition-colors leading-snug">
                       {vid.title}
                     </h4>
-                    <span className="text-[9px] md:text-[10px] text-brand-muted font-semibold uppercase tracking-wider truncate">
-                      {formatViews(vid.viewsCount, vid.id)} Streams
-                    </span>
+                    <div className="flex items-center gap-2 mt-1">
+                      <div className="flex items-center gap-1.5 bg-brand-primary/10 border border-brand-primary/20 px-2.5 py-1 rounded-md text-brand-primary font-bold text-[10px] uppercase tracking-widest">
+                        <Play className="w-3 h-3" />
+                        {formatViews(vid.viewsCount, vid.id)} Streams
+                      </div>
+                    </div>
                   </div>
-                </GlassCard>
+                </div>
               ))}
             </div>
           )}
-        </>
+        </div>
       )}
     </div>
   );
