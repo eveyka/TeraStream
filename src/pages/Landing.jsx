@@ -5,7 +5,7 @@ import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
 import { 
   Play, Shield, Zap, Sparkles, HardDrive, Smartphone,
-  ChevronDown, ChevronUp, Link2, Clipboard, Download, Crown, ArrowRight, ShieldAlert, CheckCircle2, Globe
+  ChevronDown, ChevronUp, Link2, Clipboard, Download, Crown, ArrowRight, ShieldAlert, CheckCircle2, Globe, Video, Lock, Monitor, Tablet
 } from 'lucide-react';
 
 // Animated counter hook
@@ -319,34 +319,175 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* ═══════════════════════════ FEATURES ═══════════════════════════════════ */}
-      <section className="max-w-5xl mx-auto px-6 py-14 md:py-20 relative z-10 border-t border-white/[0.04]">
+      {/* ═══════════════════════════ NEW SECTIONS ═══════════════════════════════════ */}
+      {/* 1. Why Choose Our TeraBox Player? */}
+      <section className="max-w-6xl mx-auto px-6 py-14 md:py-20 relative z-10 border-t border-white/[0.04]">
         <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[10px] font-black uppercase tracking-widest px-3.5 py-1.5 rounded-full mb-4">
-            <Globe className="w-3 h-3" />
-            <span>Built for Speed & Privacy</span>
-          </div>
-          <h2 className="text-2xl md:text-3xl font-black text-white">Packed with Premium Features</h2>
-          <p className="text-sm text-[#94a3b8] mt-3 max-w-xl mx-auto font-medium leading-relaxed">
-            Everything you need to play, stream, and download cloud video links cleanly and fast.
-          </p>
+          <h2 className="text-2xl md:text-3xl font-black text-white">Why Choose Our TeraBox Player?</h2>
+          <p className="text-sm text-[#94a3b8] mt-3 font-medium">The most reliable TeraBox Link Opener experience.</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-4xl mx-auto">
-          {features.map((feat, idx) => {
-            const Icon = feat.icon;
-            return (
-              <div key={idx} className="card-dark-hover p-6 rounded-2xl flex gap-4">
-                <div className={`${feat.iconBg} p-3 rounded-xl flex-shrink-0 h-fit`}>
-                  <Icon className="w-5 h-5" />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <h3 className="text-sm font-extrabold text-white">{feat.title}</h3>
-                  <p className="text-xs text-[#94a3b8] leading-relaxed font-medium">{feat.desc}</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-5xl mx-auto">
+          <div className="card-dark-hover p-6 rounded-2xl flex flex-col items-center text-center gap-3 bg-[#13161c] border border-white/[0.04]">
+            <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#1e1b4b] text-indigo-400 mb-2">
+              <Video className="w-6 h-6" />
+            </div>
+            <h3 className="text-sm font-extrabold text-white">TeraBox Online Player</h3>
+            <p className="text-xs text-[#94a3b8] leading-relaxed font-medium">Works as an online TeraBox Video Player - no downloads needed.</p>
+          </div>
+          <div className="card-dark-hover p-6 rounded-2xl flex flex-col items-center text-center gap-3 bg-[#13161c] border border-white/[0.04]">
+            <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#2e1065] text-purple-400 mb-2">
+              <Smartphone className="w-6 h-6" />
+            </div>
+            <h3 className="text-sm font-extrabold text-white">Works Everywhere</h3>
+            <p className="text-xs text-[#94a3b8] leading-relaxed font-medium">Use it on your phone, laptop, tablet - works seamlessly.</p>
+          </div>
+          <div className="card-dark-hover p-6 rounded-2xl flex flex-col items-center text-center gap-3 bg-[#13161c] border border-white/[0.04]">
+            <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#450a0a] text-red-400 mb-2">
+              <Zap className="w-6 h-6 text-orange-500 fill-orange-500" />
+            </div>
+            <h3 className="text-sm font-extrabold text-white">Super Fast</h3>
+            <p className="text-xs text-[#94a3b8] leading-relaxed font-medium">Usually loads in 2-3 seconds. No waiting around.</p>
+          </div>
+          <div className="card-dark-hover p-6 rounded-2xl flex flex-col items-center text-center gap-3 bg-[#13161c] border border-white/[0.04]">
+            <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#422006] text-amber-500 mb-2">
+              <Lock className="w-6 h-6 fill-amber-500" />
+            </div>
+            <h3 className="text-sm font-extrabold text-white">TeraBox Downloader</h3>
+            <p className="text-xs text-[#94a3b8] leading-relaxed font-medium">Completely free TeraBox Downloader. No credit card required.</p>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Why I Built This Player */}
+      <section className="max-w-5xl mx-auto px-6 py-14 md:py-20 relative z-10 border-t border-white/[0.04] bg-[#1a1c23] rounded-3xl mb-14 mt-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+          <div className="flex flex-col gap-5 text-left">
+            <h2 className="text-2xl md:text-3xl font-black text-white">Why I Built This Player</h2>
+            <div className="text-sm text-[#94a3b8] leading-relaxed flex flex-col gap-4 font-medium">
+              <p>Here's the thing - I got tired of ads on random sites. I wanted a clean <strong>TeraBox Online Player</strong> that actually works. You know, the kind that doesn't force you to register or show 10 ads.</p>
+              <p>So I built this TeraBox Player. Unlike others, our <strong>TeraBox Video Player</strong> works instantly. No popups, no redirects.</p>
+              <p>It's a simple <strong>TeraBox Link Player</strong>. You can also use it as a <strong>TeraBox Link Downloader</strong> to save files for later. I created this <strong>TeraBox Downloader</strong> because the community deserved better.</p>
+            </div>
+          </div>
+          <div className="bg-[#0f1115] p-6 sm:p-8 rounded-2xl border border-white/[0.04]">
+            <h3 className="text-base font-extrabold text-white mb-6">Why You'll Love It</h3>
+            <div className="flex flex-col gap-4">
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
+                <p className="text-sm text-[#cbd5e1]">🚀 Actually Fast: Processes links in 2-3 seconds</p>
+              </div>
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
+                <p className="text-sm text-[#cbd5e1]">🕹️ Stream or Download: Your choice, instant access</p>
+              </div>
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
+                <p className="text-sm text-[#cbd5e1]">💎 No Ads: Clean interface, no annoying popups</p>
+              </div>
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" />
+                <p className="text-sm text-[#cbd5e1]">🔒 Private: We don't spy on what you watch</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Works On Everything (Seriously) */}
+      <section className="max-w-5xl mx-auto px-6 py-14 md:py-20 relative z-10 border-t border-white/[0.04]">
+        <div className="text-center mb-12">
+          <h2 className="text-2xl md:text-3xl font-black text-white">Works On Everything (Seriously)</h2>
+          <p className="text-sm text-[#94a3b8] mt-3 font-medium">Works as a TeraBox Online Player on mobile, and a reliable TeraBox Downloader for PC.</p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-4xl mx-auto">
+          <div className="card-dark-hover p-6 sm:p-8 rounded-2xl flex flex-col gap-4 bg-[#13161c] border border-white/[0.04] text-left">
+            <Smartphone className="w-6 h-6 text-blue-500" />
+            <div>
+              <h3 className="text-base font-extrabold text-white mb-2">On Your Phone</h3>
+              <p className="text-sm text-[#94a3b8] leading-relaxed font-medium">Perfect for watching on the go. Big buttons and smooth touch controls.</p>
+            </div>
+          </div>
+          <div className="card-dark-hover p-6 sm:p-8 rounded-2xl flex flex-col gap-4 bg-[#13161c] border border-white/[0.04] text-left">
+            <Tablet className="w-6 h-6 text-blue-500" />
+            <div>
+              <h3 className="text-base font-extrabold text-white mb-2">On Tablets</h3>
+              <p className="text-sm text-[#94a3b8] leading-relaxed font-medium">Great for watching in bed or on the couch. Streaming looks amazing on bigger screens.</p>
+            </div>
+          </div>
+          <div className="card-dark-hover p-6 sm:p-8 rounded-2xl flex flex-col gap-4 bg-[#13161c] border border-white/[0.04] text-left">
+            <Monitor className="w-6 h-6 text-blue-500" />
+            <div>
+              <h3 className="text-base font-extrabold text-white mb-2">On Computers</h3>
+              <p className="text-sm text-[#94a3b8] leading-relaxed font-medium">Full power here. All features work perfectly and download speeds are super fast.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Advanced Player Technology */}
+      <section className="max-w-5xl mx-auto px-6 py-14 md:py-20 relative z-10 border-t border-white/[0.04] mb-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+          <div className="flex flex-col gap-6 text-left">
+            <h2 className="text-2xl md:text-3xl font-black text-white">Advanced Player Technology</h2>
+            <p className="text-sm text-[#94a3b8] leading-relaxed font-medium">
+              Experience power with our cutting-edge TeraBox Video Downloader technology. We use a smart TeraBox Player engine to ensure seamless connectivity and the fastest streaming available.
+            </p>
+            <div className="flex flex-col gap-5 mt-2">
+              <div className="flex flex-col gap-1">
+                <h4 className="text-sm font-bold text-blue-400 flex items-center gap-2">
+                  <span className="w-1 h-1 rounded-full bg-blue-500"></span> Smart Link Processing
+                </h4>
+                <p className="text-xs text-[#94a3b8] ml-3">Automatically detects links with 99.9% accuracy.</p>
+              </div>
+              <div className="flex flex-col gap-1">
+                <h4 className="text-sm font-bold text-blue-400 flex items-center gap-2">
+                  <span className="w-1 h-1 rounded-full bg-blue-500"></span> Multi-Server Tech
+                </h4>
+                <p className="text-xs text-[#94a3b8] ml-3">Uses multiple servers to ensure uninterrupted streaming.</p>
+              </div>
+              <div className="flex flex-col gap-1">
+                <h4 className="text-sm font-bold text-blue-400 flex items-center gap-2">
+                  <span className="w-1 h-1 rounded-full bg-blue-500"></span> Adaptive Quality
+                </h4>
+                <p className="text-xs text-[#94a3b8] ml-3">Adjusts video quality based on your internet speed.</p>
+              </div>
+              <div className="flex flex-col gap-1">
+                <h4 className="text-sm font-bold text-blue-400 flex items-center gap-2">
+                  <span className="w-1 h-1 rounded-full bg-blue-500"></span> Zero Buffering
+                </h4>
+                <p className="text-xs text-[#94a3b8] ml-3">Advanced streaming technology eliminates interruptions.</p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-[#0f1115] p-6 sm:p-8 rounded-2xl border border-white/[0.04]">
+            <h3 className="text-base font-extrabold text-white mb-6">Why We Stand Out</h3>
+            <div className="flex flex-col gap-4">
+              <div className="p-4 rounded-xl border border-white/[0.05] bg-white/[0.02] flex flex-col gap-1 text-left">
+                <span className="text-[10px] text-[#64748b] font-bold uppercase tracking-wider">Processing Speed</span>
+                <div className="flex items-end gap-2">
+                  <span className="text-2xl font-black text-white">3x</span>
+                  <span className="text-sm text-[#cbd5e1] mb-1">Faster than competitors</span>
                 </div>
               </div>
-            );
-          })}
+              <div className="p-4 rounded-xl border border-white/[0.05] bg-white/[0.02] flex flex-col gap-1 text-left">
+                <span className="text-[10px] text-[#64748b] font-bold uppercase tracking-wider">Uptime</span>
+                <div className="flex items-end gap-2">
+                  <span className="text-2xl font-black text-white">99.9%</span>
+                  <span className="text-sm text-[#cbd5e1] mb-1">Reliable access</span>
+                </div>
+              </div>
+              <div className="p-4 rounded-xl border border-white/[0.05] bg-white/[0.02] flex flex-col gap-1 text-left">
+                <span className="text-[10px] text-[#64748b] font-bold uppercase tracking-wider">Privacy</span>
+                <div className="flex items-end gap-2">
+                  <span className="text-2xl font-black text-white">100%</span>
+                  <span className="text-sm text-[#cbd5e1] mb-1">No data storage</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
