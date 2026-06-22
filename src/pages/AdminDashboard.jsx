@@ -117,6 +117,7 @@ const AdminDashboard = () => {
 
   // Cookie Manager States
   const [cookies, setCookies] = useState([]);
+  const [cookieFilter, setCookieFilter] = useState('all'); // 'all', 'normal', 'premium'
   const [loadingCookies, setLoadingCookies] = useState(false);
   const [newCookieName, setNewCookieName] = useState('');
   const [newCookieValue, setNewCookieValue] = useState('');
@@ -596,8 +597,7 @@ const AdminDashboard = () => {
     }
   };
 
-  const handleToggleType = async (id, currentType) => {
-    const newType = currentType === 'premium' ? 'normal' : 'premium';
+  const handleUpdateCookieType = async (id, newType) => {
     setCookieMsg(null);
     try {
       const res = await api.put(`/admin/cookies/${id}`, {
@@ -608,7 +608,7 @@ const AdminDashboard = () => {
         fetchCookies(true);
       }
     } catch (err) {
-      setCookieMsg({ type: 'error', text: 'Failed to toggle cookie type.' });
+      setCookieMsg({ type: 'error', text: 'Failed to update cookie type.' });
     }
   };
 
@@ -1092,10 +1092,21 @@ const AdminDashboard = () => {
                 
                 {/* Active Pool */}
                 <div className="flex flex-col gap-3">
-                  <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-brand-success animate-ping"></span>
-                    <span>Active Rotation Pool ({cookies.filter(c => c.status === 'active').length})</span>
-                  </h4>
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-brand-success animate-ping"></span>
+                      <span>Active Rotation Pool ({cookies.filter(c => c.status === 'active').length})</span>
+                    </h4>
+                    <select
+                      value={cookieFilter}
+                      onChange={(e) => setCookieFilter(e.target.value)}
+                      className="text-[10px] bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-white focus:outline-none"
+                    >
+                      <option value="all" className="bg-[#0f1115]">All Cookies</option>
+                      <option value="normal" className="bg-[#0f1115]">Normal Only</option>
+                      <option value="premium" className="bg-[#0f1115]">Premium Only</option>
+                    </select>
+                  </div>
                   
                   {cookies.filter(c => c.status === 'active').length === 0 ? (
                     <div className="p-6 text-center text-xs text-brand-muted italic bg-black/20 rounded-xl border border-white/5">
@@ -1103,7 +1114,7 @@ const AdminDashboard = () => {
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {cookies.filter(c => c.status === 'active').map((cookie) => (
+                      {cookies.filter(c => c.status === 'active' && (cookieFilter === 'all' || (c.cookieType || 'normal') === cookieFilter)).map((cookie) => (
                         <div key={cookie.id} className="flex flex-col gap-3 p-4 bg-white/5 border border-white/5 rounded-xl hover:border-white/10 transition-all duration-200">
                           <div className="flex items-center justify-between">
                             <div className="flex flex-col">
@@ -1153,13 +1164,14 @@ const AdminDashboard = () => {
                               {verifyingCookieId === cookie.id && <RefreshCw className="w-3 h-3 animate-spin" />}
                               <span>Verify</span>
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleType(cookie.id, cookie.cookieType || 'normal')}
-                              className="text-xs sm:text-[10px] text-blue-400 font-bold py-2 rounded bg-blue-500/5 border border-blue-500/10 hover:bg-blue-500/10 transition-all flex items-center justify-center"
+                            <select
+                              value={cookie.cookieType || 'normal'}
+                              onChange={(e) => handleUpdateCookieType(cookie.id, e.target.value)}
+                              className="text-xs sm:text-[10px] text-blue-400 font-bold py-2 rounded bg-blue-500/5 border border-blue-500/10 hover:bg-blue-500/10 transition-all flex items-center justify-center text-center cursor-pointer appearance-none"
                             >
-                              Toggle Type
-                            </button>
+                              <option value="normal" className="bg-[#0f1115]">Set Normal</option>
+                              <option value="premium" className="bg-[#0f1115]">Set Premium</option>
+                            </select>
                             <button
                               type="button"
                               onClick={() => handleToggleStatus(cookie.id, 'active')}
