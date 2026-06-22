@@ -735,7 +735,11 @@ const Home = () => {
             rawUrl: video.rawUrl,
             shortUrl: video.shortUrl,
             fs_id: video.fs_id,
-            thumbnail: video.thumbnail
+            thumbnail: video.thumbnail,
+            duration: video.duration,
+            height: video.height,
+            width: video.width,
+            subtitles: video.subtitles
           }).catch((err) => console.error("Failed to track download:", err));
         }
         
@@ -846,7 +850,11 @@ const Home = () => {
         rawUrl: video.rawUrl,
         shortUrl: video.shortUrl,
         fs_id: video.fs_id,
-        thumbnail: video.thumbnail
+        thumbnail: video.thumbnail,
+        duration: video.duration,
+        height: video.height,
+        width: video.width,
+        subtitles: video.subtitles
       });
       if (res.data.status === 'success' && res.data.dlink) {
         if (res.data.limitUsage && user) {
@@ -1272,6 +1280,10 @@ const Home = () => {
                     shortUrl={video.shortUrl}
                     fs_id={video.fs_id}
                     thumbnail={video.thumbnail}
+                    duration={video.duration}
+                    height={video.height}
+                    width={video.width}
+                    subtitles={video.subtitles}
                     onPlayTracked={(earnedCoin, coins, limitUsage) => {
                       if (user) {
                         const updatedUser = { ...user };

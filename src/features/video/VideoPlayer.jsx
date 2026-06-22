@@ -7,7 +7,7 @@ import {
   Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink, Crown
 } from 'lucide-react';
 
-const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "", rawUrl, shortUrl, fs_id, thumbnail, onPlayTracked }) => {
+const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "", rawUrl, shortUrl, fs_id, thumbnail, onPlayTracked, duration: propDuration, height, width, subtitles }) => {
   const { isLoggedIn, isGuest, user, settings } = useAuth();
   const defaultVideoRef = useRef(null);
   const videoRef = externalVideoRef || defaultVideoRef;
@@ -576,7 +576,11 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           rawUrl,
           shortUrl,
           fs_id,
-          thumbnail
+          thumbnail,
+          duration: propDuration,
+          height,
+          width,
+          subtitles
         }).then((res) => {
           if (res.data.status === 'success' && onPlayTracked) {
             onPlayTracked(res.data.earnedCoin, res.data.coins, res.data.limitUsage);
@@ -700,7 +704,19 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
     try {
       // 1. Call download route on backend
-      await api.post('/video/download', { videoId });
+      await api.post('/video/download', { 
+        videoId,
+        title,
+        size,
+        rawUrl,
+        shortUrl,
+        fs_id,
+        thumbnail,
+        duration: propDuration,
+        height,
+        width,
+        subtitles
+      });
 
       // 2. Fetch HEAD to verify range support and get size (with retry logic)
       let sizeRes = null;
@@ -875,7 +891,19 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     setShowDlMenu(false);
     setDownloading(true);
     try {
-      await api.post('/video/download', { videoId });
+      await api.post('/video/download', { 
+        videoId,
+        title,
+        size,
+        rawUrl,
+        shortUrl,
+        fs_id,
+        thumbnail,
+        duration: propDuration,
+        height,
+        width,
+        subtitles
+      });
       const linkNode = document.createElement('a');
       // Append download=true query parameter to trigger Content-Disposition attachment headers on backend proxy
       linkNode.href = `${src}&download=true`;
@@ -907,7 +935,11 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         rawUrl,
         shortUrl,
         fs_id,
-        thumbnail
+        thumbnail,
+        duration: propDuration,
+        height,
+        width,
+        subtitles
       });
     } catch (err) {
       console.error("Failed to track external play:", err);
@@ -931,7 +963,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       >
         <video
           ref={videoRef}
-          src={isBlocked || isHlsActive ? undefined : currentSrc}
+          src={isBlocked || streamMode === 'hls' ? undefined : currentSrc}
           className="w-full h-full object-contain cursor-pointer"
           onTimeUpdate={handleTimeUpdate}
           onLoadedMetadata={handleLoadedMetadata}
