@@ -57,7 +57,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const [showQualityMenu, setShowQualityMenu] = useState(false);
   const [isHlsActive, setIsHlsActive] = useState(false);
 
-  const [streamMode, setStreamMode] = useState('progressive');
+  const [streamMode, setStreamMode] = useState(hlsMasterUrl ? 'fast' : 'progressive');
   const [showPreviewWarning, setShowPreviewWarning] = useState(false);
 
   // 10-Minute Premium Daily Trial & Guest Limits States
@@ -345,7 +345,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
   // Sync stream mode and reset warnings when HLS URL changes
   useEffect(() => {
-    setStreamMode('progressive');
+    setStreamMode(hlsMasterUrl ? 'fast' : 'progressive');
     setShowPreviewWarning(false);
   }, [hlsMasterUrl]);
 
@@ -1321,6 +1321,17 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
             </div>
 
             <div className="flex items-center gap-4 relative">
+
+              {/* Stream Mode Switcher (Fast HLS / Direct MP4) */}
+              {hlsMasterUrl && (
+                <button 
+                  onClick={() => handleStreamModeChange(streamMode === 'fast' ? 'progressive' : 'fast')} 
+                  className="text-white hover:text-brand-primary transition-colors flex items-center gap-1 text-xs font-bold bg-white/10 px-2.5 py-1 rounded-md"
+                  title="Toggle Stream Mode: Fast (HLS) vs Direct (MP4)"
+                >
+                  <span>{streamMode === 'fast' ? '⚡ Fast' : '🔗 Direct'}</span>
+                </button>
+              )}
 
               {/* Quality resolution selector */}
               {isHlsActive && hlsQualities.length > 0 && (
