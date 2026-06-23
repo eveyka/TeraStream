@@ -117,11 +117,9 @@ const AdminDashboard = () => {
 
   // Cookie Manager States
   const [cookies, setCookies] = useState([]);
-  const [cookieFilter, setCookieFilter] = useState('all'); // 'all', 'normal', 'premium'
   const [loadingCookies, setLoadingCookies] = useState(false);
   const [newCookieName, setNewCookieName] = useState('');
   const [newCookieValue, setNewCookieValue] = useState('');
-  const [newCookieType, setNewCookieType] = useState('normal');
   const [editingCookieId, setEditingCookieId] = useState(null);
   const [editingValue, setEditingValue] = useState('');
   const [cookieSaving, setCookieSaving] = useState(false);
@@ -529,14 +527,12 @@ const AdminDashboard = () => {
     try {
       const res = await api.post('/admin/cookies', {
         name: newCookieName.trim(),
-        value: newCookieValue.trim(),
-        cookieType: newCookieType
+        value: newCookieValue.trim()
       });
       if (res.data.status === 'success') {
         setCookieMsg({ type: 'success', text: 'Cookie added successfully!' });
         setNewCookieName('');
         setNewCookieValue('');
-        setNewCookieType('normal');
         fetchCookies(true);
       }
     } catch (err) {
@@ -594,21 +590,6 @@ const AdminDashboard = () => {
       }
     } catch (err) {
       setCookieMsg({ type: 'error', text: 'Failed to toggle status.' });
-    }
-  };
-
-  const handleUpdateCookieType = async (id, newType) => {
-    setCookieMsg(null);
-    try {
-      const res = await api.put(`/admin/cookies/${id}`, {
-        cookieType: newType
-      });
-      if (res.data.status === 'success') {
-        setCookieMsg({ type: 'success', text: `Cookie type changed to ${newType}!` });
-        fetchCookies(true);
-      }
-    } catch (err) {
-      setCookieMsg({ type: 'error', text: 'Failed to update cookie type.' });
     }
   };
 
@@ -1066,7 +1047,7 @@ const AdminDashboard = () => {
 
             {/* Add New Cookie Form */}
             <form onSubmit={handleAddCookie} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end border-b border-white/5 pb-6 mb-6">
-              <div className="md:col-span-4 flex flex-col gap-1.5">
+              <div className="md:col-span-5 flex flex-col gap-1.5">
                 <label className="text-[10px] font-bold text-white uppercase tracking-wider">Account/Cookie Name</label>
                 <input
                   type="text"
@@ -1078,7 +1059,7 @@ const AdminDashboard = () => {
                 />
               </div>
 
-              <div className="md:col-span-4 flex flex-col gap-1.5">
+              <div className="md:col-span-5 flex flex-col gap-1.5">
                 <label className="text-[10px] font-bold text-white uppercase tracking-wider">Cookie Value (ndus)</label>
                 <input
                   type="password"
@@ -1088,18 +1069,6 @@ const AdminDashboard = () => {
                   placeholder="Paste ndus cookie value..."
                   className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white font-mono focus:outline-none focus:border-brand-warning/50 transition-colors"
                 />
-              </div>
-
-              <div className="md:col-span-2 flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold text-white uppercase tracking-wider">Type</label>
-                <select
-                  value={newCookieType}
-                  onChange={(e) => setNewCookieType(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-brand-warning/50 transition-colors cursor-pointer"
-                >
-                  <option value="normal" className="bg-brand-bg text-white">Normal</option>
-                  <option value="premium" className="bg-brand-bg text-white">Premium</option>
-                </select>
               </div>
 
               <div className="md:col-span-2">
@@ -1136,15 +1105,6 @@ const AdminDashboard = () => {
                         <RotateCcw className="w-3 h-3" />
                         <span>Reset All Stats</span>
                       </button>
-                      <select
-                        value={cookieFilter}
-                        onChange={(e) => setCookieFilter(e.target.value)}
-                        className="text-[10px] bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-white focus:outline-none"
-                      >
-                        <option value="all" className="bg-[#0f1115]">All Cookies</option>
-                        <option value="normal" className="bg-[#0f1115]">Normal Only</option>
-                        <option value="premium" className="bg-[#0f1115]">Premium Only</option>
-                      </select>
                     </div>
                   </div>
                   
@@ -1154,7 +1114,7 @@ const AdminDashboard = () => {
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {cookies.filter(c => c.status === 'active' && (cookieFilter === 'all' || (c.cookieType || 'normal') === cookieFilter)).map((cookie) => (
+                      {cookies.filter(c => c.status === 'active').map((cookie) => (
                         <div key={cookie.id} className="flex flex-col gap-3 p-4 bg-white/5 border border-white/5 rounded-xl hover:border-white/10 transition-all duration-200">
                           <div className="flex items-center justify-between">
                             <div className="flex flex-col">
@@ -1164,9 +1124,6 @@ const AdminDashboard = () => {
                               </span>
                             </div>
                             <div className="flex items-center gap-1.5">
-                              <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${cookie.cookieType === 'premium' ? 'bg-amber-500/10 border border-amber-500/20 text-amber-500' : 'bg-blue-500/10 border border-blue-500/20 text-blue-500'}`}>
-                                {cookie.cookieType || 'normal'}
-                              </span>
                               {cookie.failCount > 0 && (
                                 <span className="text-[9px] bg-brand-warning/10 border border-brand-warning/20 text-brand-warning px-1.5 py-0.5 rounded font-bold">
                                   Fails: {cookie.failCount}/5
@@ -1199,23 +1156,15 @@ const AdminDashboard = () => {
                               type="button"
                               disabled={verifyingCookieId === cookie.id}
                               onClick={() => handleVerifyCookie(cookie.id)}
-                              className="col-span-2 text-xs sm:text-[10px] text-brand-primary font-bold py-2 rounded bg-brand-primary/5 border border-brand-primary/10 hover:bg-brand-primary/10 transition-all disabled:opacity-50 flex items-center justify-center gap-1 cursor-pointer"
+                              className="col-span-3 text-xs sm:text-[10px] text-brand-primary font-bold py-2 rounded bg-brand-primary/5 border border-brand-primary/10 hover:bg-brand-primary/10 transition-all disabled:opacity-50 flex items-center justify-center gap-1 cursor-pointer"
                             >
                               {verifyingCookieId === cookie.id && <RefreshCw className="w-3 h-3 animate-spin" />}
                               <span>Verify</span>
                             </button>
-                            <select
-                              value={cookie.cookieType || 'normal'}
-                              onChange={(e) => handleUpdateCookieType(cookie.id, e.target.value)}
-                              className="col-span-2 text-xs sm:text-[10px] text-blue-400 font-bold py-2 rounded bg-blue-500/5 border border-blue-500/10 hover:bg-blue-500/10 transition-all flex items-center justify-center text-center cursor-pointer appearance-none"
-                            >
-                              <option value="normal" className="bg-[#0f1115]">Set Normal</option>
-                              <option value="premium" className="bg-[#0f1115]">Set Premium</option>
-                            </select>
                             <button
                               type="button"
                               onClick={() => handleToggleStatus(cookie.id, 'active')}
-                              className="col-span-2 text-xs sm:text-[10px] text-brand-warning font-bold py-2 rounded bg-brand-warning/5 border border-brand-warning/10 hover:bg-brand-warning/10 transition-all flex items-center justify-center"
+                              className="col-span-3 text-xs sm:text-[10px] text-brand-warning font-bold py-2 rounded bg-brand-warning/5 border border-brand-warning/10 hover:bg-brand-warning/10 transition-all flex items-center justify-center"
                             >
                               Expire
                             </button>
@@ -1266,9 +1215,6 @@ const AdminDashboard = () => {
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
-                              <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${cookie.cookieType === 'premium' ? 'bg-amber-500/10 border border-amber-500/20 text-amber-500' : 'bg-blue-500/10 border border-blue-500/20 text-blue-500'}`}>
-                                {cookie.cookieType || 'normal'}
-                              </span>
                               <span className="text-[9px] bg-brand-error/15 border border-brand-error/30 text-brand-error px-1.5 py-0.5 rounded font-bold">
                                 Fails: {cookie.failCount}
                               </span>
