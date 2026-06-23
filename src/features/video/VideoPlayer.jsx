@@ -14,11 +14,13 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const abortControllerRef = useRef(null);
   const hasTrackedPlay = useRef(false);
   const hasRefreshedRef = useRef(false);
+  const refreshRetryCount = useRef(0);
 
   // Reset tracking flag when video changes
   useEffect(() => {
     hasTrackedPlay.current = false;
     hasRefreshedRef.current = false;
+    refreshRetryCount.current = 0;
   }, [videoId]);
 
   // Playback control states
@@ -348,37 +350,39 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   }, [hlsMasterUrl]);
 
   // Autoplay video as soon as the source URL loads (if autoPlay prop is true)
+  // Use canplay event to avoid AbortError from interrupted load() calls
   useEffect(() => {
-    if (isBlocked) return;
-    if (videoRef.current && currentSrc && streamMode === 'progressive') {
-      if (autoPlay) {
-        const playPromise = videoRef.current.play();
-        if (playPromise !== undefined) {
-          playPromise
-            .then(() => {
-              setIsPlaying(true);
-              setVideoLoading(false);
-            })
-            .catch(e => {
-              console.warn("Autoplay was prevented by browser security permissions, attempting muted fallback:", e);
-              videoRef.current.muted = true;
-              setIsMuted(true);
-              videoRef.current.play()
-                .then(() => {
-                  setIsPlaying(true);
-                  setVideoLoading(false);
-                })
-                .catch(err => {
-                  console.error("Muted autoplay also prevented:", err);
-                  setIsPlaying(false);
-                  setVideoLoading(false);
-                });
-            });
-        }
-      } else {
-        setVideoLoading(false);
-      }
+    if (isBlocked || !currentSrc || streamMode !== 'progressive') return;
+    if (!autoPlay) {
+      setVideoLoading(false);
+      return;
     }
+
+    const video = videoRef.current;
+    if (!video) return;
+
+    const onCanPlay = () => {
+      video.play()
+        .then(() => {
+          setIsPlaying(true);
+          setVideoLoading(false);
+        })
+        .catch(e => {
+          console.warn("Autoplay prevented, attempting muted fallback:", e.message);
+          video.muted = true;
+          setIsMuted(true);
+          video.play()
+            .then(() => { setIsPlaying(true); setVideoLoading(false); })
+            .catch(err => {
+              console.warn("Muted autoplay also prevented:", err.message);
+              setIsPlaying(false);
+              setVideoLoading(false);
+            });
+        });
+    };
+
+    video.addEventListener('canplay', onCanPlay, { once: true });
+    return () => video.removeEventListener('canplay', onCanPlay);
   }, [currentSrc, streamMode, autoPlay, isBlocked]);
 
   // Auto-hide controls after 3.5s of playing inactivity (helps on mobile)
@@ -1019,50 +1023,54 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
             const vid = e.target;
             const errCode = vid.error?.code;
             console.error('[VideoPlayer] Video error code:', errCode, vid.error?.message);
-            
-            // If we haven't tried refreshing the token/link yet, call backend details API with forceRefresh=true
-            if (!hasRefreshedRef.current) {
-              console.warn('[VideoPlayer] Stream failed. Attempting to resolve a fresh link from backend...');
+
+            // Max 2 automatic refresh retries to prevent infinite loops
+            const MAX_AUTO_RETRIES = 2;
+            if (refreshRetryCount.current < MAX_AUTO_RETRIES) {
+              const attempt = refreshRetryCount.current + 1;
+              refreshRetryCount.current = attempt;
               hasRefreshedRef.current = true;
+
+              console.warn(`[VideoPlayer] Stream failed (attempt ${attempt}/${MAX_AUTO_RETRIES}). Fetching fresh link from backend...`);
               setVideoLoading(true);
               setVideoError(null);
-              
+
               try {
                 const resDetail = await api.get(`/video/details?id=${videoId}&forceRefresh=true`);
                 if (resDetail.data.status === 'success' && resDetail.data.data) {
                   const freshData = resDetail.data.data;
                   const newSrc = freshData.streamUrl || freshData.dlink;
-                  console.log('[VideoPlayer] Successfully resolved fresh stream URL:', newSrc);
-                  setCurrentSrc(newSrc);
-                  // Reset state for retry
+                  console.log(`[VideoPlayer] Successfully resolved fresh stream URL (attempt ${attempt}):`, newSrc);
+
+                  // Reset proxy fallback state each retry
                   setTriedProxy(false);
-                  
-                  // Reload video element and play
+                  setVideoError(null);
+
+                  // Set new source — canplay event will handle autoplay
+                  setCurrentSrc(newSrc);
+
+                  // Give React time to update src prop, then reload
                   setTimeout(() => {
                     if (videoRef.current) {
                       videoRef.current.load();
-                      videoRef.current.play().catch(err => console.warn('[VideoPlayer] Retry play failed:', err.message));
                     }
-                  }, 100);
+                  }, 150);
                   return;
+                } else {
+                  throw new Error(resDetail.data.message || 'Backend returned no data');
                 }
               } catch (refreshErr) {
-                console.error('[VideoPlayer] Failed to refresh stream link:', refreshErr.message);
+                console.error(`[VideoPlayer] Failed to refresh stream link (attempt ${attempt}):`, refreshErr.message);
+                // Fall through to show error if both retries exhausted
+                if (refreshRetryCount.current < MAX_AUTO_RETRIES) return;
               }
             }
 
-            // Fallback: try alternative url (direct dlink) if primary proxy fails
-            if (!triedProxy && proxyUrl) {
-              console.warn('[VideoPlayer] Primary proxy stream failed. Falling back to direct CDN...');
-              setCurrentSrc(proxyUrl);
-              setTriedProxy(true);
-              setVideoError(null);
-              setVideoLoading(true);
-            } else {
-              setVideoError('Stream failed to load. The link may have expired. Please re-parse the video.');
-              setVideoLoading(false);
-              setIsPlaying(false);
-            }
+            // All retries exhausted — show final error
+            console.error('[VideoPlayer] All retry attempts exhausted. Showing error state.');
+            setVideoError('Video stream unavailable. The TeraBox link may have expired. Please go back and paste the link again.');
+            setVideoLoading(false);
+            setIsPlaying(false);
           }}
           preload={isBlocked ? "none" : "auto"}
           autoPlay={isBlocked ? false : autoPlay}
