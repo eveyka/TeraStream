@@ -432,8 +432,15 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       setIsHlsActive(true);
       const hls = new Hls({
         enableWorker: true,
-        lowLatencyMode: true,
-        backBufferLength: 90
+        lowLatencyMode: false,           // VOD content — low latency mode causes more stalls on slow CDN
+        backBufferLength: 120,           // Keep 2 min of back-buffer for smooth seeking
+        maxBufferLength: 60,             // Pre-buffer up to 60s ahead (default is 30s)
+        maxMaxBufferLength: 120,         // Allow up to 120s buffer when bandwidth is available
+        maxBufferSize: 60 * 1024 * 1024, // 60 MB max buffer in memory
+        maxBufferHole: 0.5,              // Allow up to 0.5s holes before stalling
+        startLevel: -1,                  // Auto start quality selection
+        abrEwmaDefaultEstimate: 1000000, // Assume at least 1 Mbps to prevent starting on lowest quality
+        progressive: true,               // Progressive loading for faster start
       });
       hlsRef.current = hls;
 
