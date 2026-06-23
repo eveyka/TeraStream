@@ -55,7 +55,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const [showQualityMenu, setShowQualityMenu] = useState(false);
   const [isHlsActive, setIsHlsActive] = useState(false);
 
-  const [streamMode, setStreamMode] = useState('progressive');
+  const [streamMode, setStreamMode] = useState(hlsMasterUrl ? 'hls' : 'progressive');
   const [showPreviewWarning, setShowPreviewWarning] = useState(false);
 
   // 10-Minute Premium Daily Trial & Guest Limits States
@@ -343,7 +343,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
   // Sync stream mode and reset warnings when HLS URL changes
   useEffect(() => {
-    setStreamMode('progressive');
+    setStreamMode(hlsMasterUrl ? 'hls' : 'progressive');
     setShowPreviewWarning(false);
   }, [hlsMasterUrl]);
 
@@ -434,13 +434,16 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         enableWorker: true,
         lowLatencyMode: false,           // VOD content — low latency mode causes more stalls on slow CDN
         backBufferLength: 120,           // Keep 2 min of back-buffer for smooth seeking
-        maxBufferLength: 60,             // Pre-buffer up to 60s ahead (default is 30s)
-        maxMaxBufferLength: 120,         // Allow up to 120s buffer when bandwidth is available
-        maxBufferSize: 60 * 1024 * 1024, // 60 MB max buffer in memory
+        maxBufferLength: 90,             // Pre-buffer up to 90s ahead
+        maxMaxBufferLength: 180,         // Allow up to 180s buffer when bandwidth is available
+        maxBufferSize: 120 * 1024 * 1024, // 120 MB max buffer in memory
         maxBufferHole: 0.5,              // Allow up to 0.5s holes before stalling
         startLevel: -1,                  // Auto start quality selection
-        abrEwmaDefaultEstimate: 1000000, // Assume at least 1 Mbps to prevent starting on lowest quality
+        abrEwmaDefaultEstimate: 1500000, // Assume at least 1.5 Mbps
         progressive: true,               // Progressive loading for faster start
+        levelLoadingMaxRetry: 4,         // Retry level loads
+        manifestLoadingMaxRetry: 4,
+        fragLoadingMaxRetry: 6           // Retry segment loads
       });
       hlsRef.current = hls;
 
