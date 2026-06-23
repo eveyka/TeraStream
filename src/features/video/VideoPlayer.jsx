@@ -292,12 +292,20 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   }, [initialProgress]);
 
   // Sync currentSrc when src prop changes (reset fallback chain too)
+  // Also pre-warm the Cloudflare Worker cache by firing a silent HEAD request.
+  // This resolves the TeraBox redirect chain in the background BEFORE the user clicks play,
+  // so the first range request gets a cache HIT and video starts instantly.
   useEffect(() => {
     if (src && src !== currentSrc) {
       setCurrentSrc(src);
       setVideoError(null);
       setVideoLoading(true);
       setTriedProxy(false);
+
+      // 🔥 Pre-warm: silently fire HEAD request to resolve + cache the final CDN URL
+      if (src.includes('workers.dev') || src.includes('cloudflare')) {
+        fetch(src, { method: 'HEAD', cache: 'no-store' }).catch(() => {});
+      }
     }
   }, [src]);
 
