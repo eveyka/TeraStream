@@ -299,6 +299,48 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     }
   }, [src]);
 
+  const handleRetryStream = async () => {
+    setVideoError(null);
+    setVideoLoading(true);
+    setTriedProxy(false);
+    hasRefreshedRef.current = true; // prevent infinite reload loops if details API itself fails continuously
+
+    try {
+      console.log('[VideoPlayer] Retrying stream. Fetching fresh details from backend...');
+      const resDetail = await api.get(`/video/details?id=${videoId}&forceRefresh=true`);
+      if (resDetail.data.status === 'success' && resDetail.data.data) {
+        const freshData = resDetail.data.data;
+        const newSrc = freshData.streamUrl || freshData.dlink;
+        console.log('[VideoPlayer] Retry: Successfully resolved fresh stream URL:', newSrc);
+        setCurrentSrc(newSrc);
+        
+        // Reset tracking flags so next error (if any) can auto-refresh once
+        hasRefreshedRef.current = false;
+        
+        // Reload video element and play
+        setTimeout(() => {
+          if (videoRef.current) {
+            videoRef.current.load();
+            videoRef.current.play()
+              .then(() => setIsPlaying(true))
+              .catch(err => {
+                console.warn('[VideoPlayer] Retry play failed:', err.message);
+                setVideoError('Stream failed to load. Please try again.');
+                setVideoLoading(false);
+              });
+          }
+        }, 100);
+      } else {
+        throw new Error('Failed to fetch details');
+      }
+    } catch (err) {
+      console.error('[VideoPlayer] Retry failed:', err.message);
+      setVideoError('Stream failed to load. The link may have expired. Please try again.');
+      setVideoLoading(false);
+      setIsPlaying(false);
+    }
+  };
+
   // Sync stream mode and reset warnings when HLS URL changes
   useEffect(() => {
     setStreamMode('progressive');
@@ -1055,6 +1097,13 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
               <p className="text-white font-bold text-sm">{videoError}</p>
               <p className="text-brand-muted text-xs mt-1">Go back to Home and paste the TeraBox link again.</p>
             </div>
+            <button
+              onClick={handleRetryStream}
+              className="mt-2 bg-brand-primary hover:bg-brand-primary/80 active:scale-95 text-white font-extrabold text-xs px-5 py-2.5 rounded-xl transition-all duration-150 cursor-pointer shadow-lg shadow-brand-primary/20 flex items-center gap-2"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>Retry Playback</span>
+            </button>
           </div>
         )}
 
