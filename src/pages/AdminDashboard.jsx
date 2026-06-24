@@ -120,6 +120,7 @@ const AdminDashboard = () => {
   const [loadingCookies, setLoadingCookies] = useState(false);
   const [newCookieName, setNewCookieName] = useState('');
   const [newCookieValue, setNewCookieValue] = useState('');
+  const [newCookieTier, setNewCookieTier] = useState('normal');  // 'premium' | 'normal'
   const [editingCookieId, setEditingCookieId] = useState(null);
   const [editingValue, setEditingValue] = useState('');
   const [cookieSaving, setCookieSaving] = useState(false);
@@ -527,12 +528,14 @@ const AdminDashboard = () => {
     try {
       const res = await api.post('/admin/cookies', {
         name: newCookieName.trim(),
-        value: newCookieValue.trim()
+        value: newCookieValue.trim(),
+        tier: newCookieTier          // ⭐ send tier to backend
       });
       if (res.data.status === 'success') {
-        setCookieMsg({ type: 'success', text: 'Cookie added successfully!' });
+        setCookieMsg({ type: 'success', text: `Cookie added successfully as ${newCookieTier === 'premium' ? '⭐ Premium' : '🔵 Normal'}!` });
         setNewCookieName('');
         setNewCookieValue('');
+        setNewCookieTier('normal');
         fetchCookies(true);
       }
     } catch (err) {
@@ -1047,7 +1050,7 @@ const AdminDashboard = () => {
 
             {/* Add New Cookie Form */}
             <form onSubmit={handleAddCookie} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end border-b border-white/5 pb-6 mb-6">
-              <div className="md:col-span-5 flex flex-col gap-1.5">
+              <div className="md:col-span-4 flex flex-col gap-1.5">
                 <label className="text-[10px] font-bold text-white uppercase tracking-wider">Account/Cookie Name</label>
                 <input
                   type="text"
@@ -1059,7 +1062,7 @@ const AdminDashboard = () => {
                 />
               </div>
 
-              <div className="md:col-span-5 flex flex-col gap-1.5">
+              <div className="md:col-span-4 flex flex-col gap-1.5">
                 <label className="text-[10px] font-bold text-white uppercase tracking-wider">Cookie Value (ndus)</label>
                 <input
                   type="password"
@@ -1069,6 +1072,19 @@ const AdminDashboard = () => {
                   placeholder="Paste ndus cookie value..."
                   className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white font-mono focus:outline-none focus:border-brand-warning/50 transition-colors"
                 />
+              </div>
+
+              {/* ⭐ Tier Selector */}
+              <div className="md:col-span-2 flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold text-white uppercase tracking-wider">Cookie Tier</label>
+                <select
+                  value={newCookieTier}
+                  onChange={(e) => setNewCookieTier(e.target.value)}
+                  className="w-full px-3 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-brand-warning/50 transition-colors cursor-pointer"
+                >
+                  <option value="premium" className="bg-brand-bg text-yellow-400">⭐ Premium</option>
+                  <option value="normal" className="bg-brand-bg text-blue-400">🔵 Normal</option>
+                </select>
               </div>
 
               <div className="md:col-span-2">
@@ -1118,7 +1134,15 @@ const AdminDashboard = () => {
                         <div key={cookie.id} className="flex flex-col gap-3 p-4 bg-white/5 border border-white/5 rounded-xl hover:border-white/10 transition-all duration-200">
                           <div className="flex items-center justify-between">
                             <div className="flex flex-col">
-                              <span className="text-xs font-bold text-white">{cookie.name}</span>
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs font-bold text-white">{cookie.name}</span>
+                                {/* ⭐ Tier Badge */}
+                                {(cookie.tier || 'normal') === 'premium' ? (
+                                  <span className="text-[9px] bg-yellow-500/15 border border-yellow-500/30 text-yellow-400 px-1.5 py-0.5 rounded font-black">⭐ PREMIUM</span>
+                                ) : (
+                                  <span className="text-[9px] bg-blue-500/15 border border-blue-500/30 text-blue-400 px-1.5 py-0.5 rounded font-black">🔵 NORMAL</span>
+                                )}
+                              </div>
                               <span className="text-[10px] text-brand-muted font-mono mt-0.5">
                                 ndus: {cookie.value.substring(0, 8)}...{cookie.value.slice(-4)}
                               </span>
