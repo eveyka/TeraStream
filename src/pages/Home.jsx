@@ -899,6 +899,16 @@ const Home = () => {
       }, 50);
     }
 
+    // Open new tab IMMEDIATELY inside user gesture (before any await)
+    // This prevents mobile browsers from blocking the popup and black-screening the current page
+    let downloadTab = null;
+    if (actionType === 'download') {
+      downloadTab = window.open('about:blank', '_blank');
+      if (downloadTab) {
+        writePremiumLoader(downloadTab, '');
+      }
+    }
+
     try {
       const res = await api.post('/video/parse', { url });
       if (res.data.status === 'success') {
@@ -930,13 +940,21 @@ const Home = () => {
         } else {
           const dlink = video.dlink || video.streamUrl;
           if (dlink) {
-            window.open(dlink, '_blank');
+            if (downloadTab) {
+              // Update loader title now that we have the video name
+              writePremiumLoader(downloadTab, video.title || '');
+              downloadTab.location.href = dlink;
+            } else {
+              window.open(dlink, '_blank');
+            }
           } else {
+            if (downloadTab) downloadTab.close();
             throw new Error('Direct download link not found.');
           }
         }
       }
     } catch (err) {
+      if (downloadTab) downloadTab.close();
       setError(err.response?.data?.message || err.message || 'Failed to parse TeraBox link. Please check the URL.');
     } finally {
       setLoading(false);
