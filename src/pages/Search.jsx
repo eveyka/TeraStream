@@ -99,7 +99,7 @@ const Search = () => {
               No videos matching your query were found. Try searching for different keywords or paste a link.
             </GlassCard>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 md:gap-6">
               {videos.map((vid) => (
                 <GlassCard
                   key={vid.id}

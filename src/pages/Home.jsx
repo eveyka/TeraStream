@@ -11,6 +11,7 @@ import {
   Play, Link2, ShieldAlert, Sparkles, TrendingUp, 
   History, Compass, Heart, Clipboard, X, ArrowRight, Crown, Download, Bookmark, Tv, ChevronDown, Trash2, Eye, Share2, Loader2, Flag, Edit, Coins, Move
 } from 'lucide-react';
+import { writePremiumLoader } from '../utils/downloadUtils';
 
 const LazyThumbnail = ({ src, alt }) => {
   const [loaded, setLoaded] = useState(false);
@@ -965,15 +966,7 @@ const Home = () => {
     // Open a blank tab immediately to satisfy browser user gesture rules and avoid popup blocking
     const newTab = window.open('about:blank', '_blank');
     if (newTab) {
-      newTab.document.write(`
-        <div style="background:#0d0f12; color:#f8fafc; font-family:sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; margin:0; text-align:center; padding:20px;">
-          <h2 style="font-weight:900; font-size:20px; color:#2563eb;">TeraStream Downloader</h2>
-          <p style="color:#94a3b8; font-size:14px; margin-top:8px;">Resolving your direct high-speed download link... Please wait.</p>
-          <div style="width:36px; height:36px; border:4px solid rgba(255,255,255,0.08); border-top-color:#2563eb; border-radius:50%; margin-top:20px; animation:spin 1s linear infinite;"></div>
-          <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
-        </div>
-      `);
-      newTab.document.title = "TeraStream - Downloading...";
+      writePremiumLoader(newTab, video.title || "");
     }
 
     try {
@@ -1004,15 +997,7 @@ const Home = () => {
     // Open a blank tab immediately to satisfy browser user gesture rules and avoid popup blocking
     const newTab = window.open('about:blank', '_blank');
     if (newTab) {
-      newTab.document.write(`
-        <div style="background:#0d0f12; color:#f8fafc; font-family:sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; margin:0; text-align:center; padding:20px;">
-          <h2 style="font-weight:900; font-size:20px; color:#2563eb;">TeraStream Downloader</h2>
-          <p style="color:#94a3b8; font-size:14px; margin-top:8px;">Resolving your direct high-speed download link... Please wait.</p>
-          <div style="width:36px; height:36px; border:4px solid rgba(255,255,255,0.08); border-top-color:#2563eb; border-radius:50%; margin-top:20px; animation:spin 1s linear infinite;"></div>
-          <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
-        </div>
-      `);
-      newTab.document.title = "TeraStream - Downloading...";
+      writePremiumLoader(newTab, video.title || "");
     }
 
     try {

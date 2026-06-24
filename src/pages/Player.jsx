@@ -9,6 +9,8 @@ import {
   ShieldAlert, Play, ArrowLeft, Loader2, 
   Bookmark, Download, Share2, Flag, Eye, Tv, Sparkles
 } from 'lucide-react';
+import { writePremiumLoader } from '../utils/downloadUtils';
+import ReportModal from '../components/ui/ReportModal';
 
 const Player = () => {
   const { isLoggedIn, isGuest } = useAuth();
@@ -25,6 +27,7 @@ const Player = () => {
   const [isFavorited, setIsFavorited] = useState(false);
   const [copied, setCopied] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
 
   // Recommendations State
   const [recommendations, setRecommendations] = useState([]);
@@ -115,15 +118,7 @@ const Player = () => {
     // Open a blank tab immediately to satisfy browser user gesture rules and avoid popup blocking
     const newTab = window.open('about:blank', '_blank');
     if (newTab) {
-      newTab.document.write(`
-        <div style="background:#0d0f12; color:#f8fafc; font-family:sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; margin:0; text-align:center; padding:20px;">
-          <h2 style="font-weight:900; font-size:20px; color:#2563eb;">TeraStream Downloader</h2>
-          <p style="color:#94a3b8; font-size:14px; margin-top:8px;">Resolving your direct high-speed download link... Please wait.</p>
-          <div style="width:36px; height:36px; border:4px solid rgba(255,255,255,0.08); border-top-color:#2563eb; border-radius:50%; margin-top:20px; animation:spin 1s linear infinite;"></div>
-          <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
-        </div>
-      `);
-      newTab.document.title = "TeraStream - Downloading...";
+      writePremiumLoader(newTab, video?.title || "");
     }
 
     try {
@@ -154,22 +149,18 @@ const Player = () => {
     });
   };
 
-  const handleReport = async () => {
-    const reason = window.prompt("Why are you reporting this video? (e.g. Spam, Copyright, Explicit)");
-    if (reason === null) return; // cancelled
-    
-    try {
-      const res = await api.post('/video/report', {
-        videoId,
-        reason: reason.trim() || "No reason specified"
-      });
-      if (res.data.status === 'success') {
-        alert('Thank you! This video has been reported and hidden from public view.');
-        navigate('/home');
-      }
-    } catch (err) {
-      alert(err.response?.data?.message || err.message || 'Failed to submit report.');
-    }
+  const handleReport = () => {
+    setShowReportModal(true);
+  };
+
+  const handleReportSubmit = async (reason) => {
+    await api.post('/video/report', {
+      videoId,
+      reason: reason.trim() || "No reason specified"
+    });
+    setTimeout(() => {
+      navigate('/home');
+    }, 2000);
   };
 
   const playVideo = (recVideo) => {
@@ -295,7 +286,7 @@ const Player = () => {
         <div className="flex flex-col gap-8 z-10">
           
           {/* Split Screen Container */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 cyber-card-glow border border-purple-500/15 p-5 md:p-8 rounded-[32px] shadow-2xl relative overflow-hidden bg-cyber-grid animate-fade-up">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 cyber-card-glow border border-purple-500/15 p-4 sm:p-6 md:p-8 rounded-2xl md:rounded-[32px] shadow-2xl relative overflow-hidden bg-cyber-grid animate-fade-up">
             <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-cyan-500 to-purple-500 opacity-50" />
             <div className="absolute inset-0 rounded-3xl glow-overlay-purple opacity-10 pointer-events-none"></div>
 
@@ -475,12 +466,12 @@ const Player = () => {
           <div className="flex flex-col gap-6 mt-4">
             
             {/* Tabs Capsule Bar */}
-            <div className="flex items-center gap-2 bg-black/30 border border-white/5 rounded-full p-1 shadow-inner w-fit">
+            <div className="flex items-center gap-2 bg-black/30 border border-white/5 rounded-full p-1 shadow-inner w-full sm:w-fit overflow-x-auto whitespace-nowrap flex-nowrap scrollbar-none">
               {['For You', 'Trending', 'Popular', 'Recent'].map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black transition-all duration-200 cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black transition-all duration-200 cursor-pointer shrink-0 ${
                     activeTab === tab
                       ? 'bg-gradient-to-r from-[#06b6d4] to-[#3b82f6] text-white shadow-md shadow-[#06b6d4]/20'
                       : 'text-[#94a3b8] hover:text-white hover:bg-white/5'
@@ -509,7 +500,7 @@ const Player = () => {
                 No recommendations found.
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5.5">
+              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 md:gap-5.5">
                 {getProcessedRecommendations().slice(0, 8).map((recVideo, index) => (
                   <GlassCard
                     key={recVideo.id}
@@ -576,6 +567,13 @@ const Player = () => {
 
         </div>
       )}
+      
+      <ReportModal 
+        isOpen={showReportModal} 
+        onClose={() => setShowReportModal(false)} 
+        onSubmit={handleReportSubmit} 
+        videoTitle={video?.title} 
+      />
     </div>
   );
 };

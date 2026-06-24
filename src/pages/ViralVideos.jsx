@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { generateAndShareVideo } from '../utils/shareUtils';
 import { formatViews } from '../utils/formatters';
+import { writePremiumLoader } from '../utils/downloadUtils';
+import ReportModal from '../components/ui/ReportModal';
 
 const ViralVideos = () => {
   const navigate = useNavigate();
@@ -57,6 +59,9 @@ const ViralVideos = () => {
   });
   const [copiedId, setCopiedId] = useState(null);
   const [sharingId, setSharingId] = useState(null);
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [reportingVideoId, setReportingVideoId] = useState(null);
+  const [reportingVideoTitle, setReportingVideoTitle] = useState('');
   const [isAdultAccepted, setIsAdultAccepted] = useState(() => localStorage.getItem('is_adult_accepted') === 'true');
 
   const fetchPage = async (pageNum) => {
@@ -294,15 +299,7 @@ const ViralVideos = () => {
     // Open a blank tab immediately to satisfy browser user gesture rules and avoid popup blocking
     const newTab = window.open('about:blank', '_blank');
     if (newTab) {
-      newTab.document.write(`
-        <div style="background:#0d0f12; color:#f8fafc; font-family:sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; margin:0; text-align:center; padding:20px;">
-          <h2 style="font-weight:900; font-size:20px; color:#2563eb;">TeraStream Downloader</h2>
-          <p style="color:#94a3b8; font-size:14px; margin-top:8px;">Resolving your direct high-speed download link... Please wait.</p>
-          <div style="width:36px; height:36px; border:4px solid rgba(255,255,255,0.08); border-top-color:#2563eb; border-radius:50%; margin-top:20px; animation:spin 1s linear infinite;"></div>
-          <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
-        </div>
-      `);
-      newTab.document.title = "TeraStream - Downloading...";
+      writePremiumLoader(newTab, video.title || "");
     }
 
     try {
@@ -345,27 +342,24 @@ const ViralVideos = () => {
   };
 
   // Flag report handler
-  const handleReport = async (e, videoId) => {
+  const handleReport = (e, video) => {
     e.stopPropagation();
-    const reason = window.prompt("Why are you reporting this video? (e.g. Spam, Copyright, Explicit)");
-    if (reason === null) return; // cancelled
+    setReportingVideoId(video.id);
+    setReportingVideoTitle(video.title || "");
+    setShowReportModal(true);
+  };
 
-    try {
-      const res = await api.post('/video/report', {
-        videoId,
-        reason: reason.trim() || "No reason specified"
-      });
-      if (res.data.status === 'success') {
-        alert('Thank you! This video has been reported and instantly hidden from public view.');
-        setVideos(prev => {
-          const updated = prev.filter(v => v.id !== videoId);
-          sessionStorage.setItem('teraviral_videos', JSON.stringify(updated));
-          return updated;
-        });
-      }
-    } catch (err) {
-      alert(err.response?.data?.message || err.message || 'Failed to submit report.');
-    }
+  const handleReportSubmit = async (reason) => {
+    if (!reportingVideoId) return;
+    await api.post('/video/report', {
+      videoId: reportingVideoId,
+      reason: reason.trim() || "No reason specified"
+    });
+    setVideos(prev => {
+      const updated = prev.filter(v => v.id !== reportingVideoId);
+      sessionStorage.setItem('teraviral_videos', JSON.stringify(updated));
+      return updated;
+    });
   };
 
   const toggleMenu = (e, videoId) => {
@@ -655,7 +649,7 @@ const ViralVideos = () => {
             </span>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5.5">
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 md:gap-5.5">
             {currentProcessedVideos.map((video) => (
               <GlassCard 
                 key={video.id} 
@@ -799,7 +793,7 @@ const ViralVideos = () => {
 
                     {/* Report Flag */}
                     <button
-                      onClick={(e) => handleReport(e, video.id)}
+                      onClick={(e) => handleReport(e, video)}
                       className="flex-1 py-2 rounded-xl flex items-center justify-center bg-[#ef4444]/10 hover:bg-[#ef4444]/20 border border-[#ef4444]/20 text-[#ef4444] transition-colors cursor-pointer"
                       title="Report Link"
                     >
@@ -931,6 +925,17 @@ const ViralVideos = () => {
           </GlassCard>
         </div>
       )}
+
+      <ReportModal 
+        isOpen={showReportModal} 
+        onClose={() => {
+          setShowReportModal(false);
+          setReportingVideoId(null);
+          setReportingVideoTitle('');
+        }} 
+        onSubmit={handleReportSubmit} 
+        videoTitle={reportingVideoTitle} 
+      />
     </div>
   );
 };
