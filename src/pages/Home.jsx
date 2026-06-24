@@ -37,8 +37,11 @@ const Home = () => {
   const [resumeProgress, setResumeProgress] = useState(0);
   const [isMiniPlayer, setIsMiniPlayer] = useState(false);
   const [miniPosition, setMiniPosition] = useState({ bottom: 24, right: 24 });
-  const [miniWidth, setMiniWidth] = useState(320);
+  const [miniWidth, setMiniWidth] = useState(() => {
+    return typeof window !== 'undefined' && window.innerWidth < 640 ? 160 : 320;
+  });
   const [showMiniControls, setShowMiniControls] = useState(false);
+  const [isInteracting, setIsInteracting] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [currentTimeRatio, setCurrentTimeRatio] = useState(0);
 
@@ -53,10 +56,13 @@ const Home = () => {
   const lastTapRef = useRef(0);
 
   useEffect(() => {
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
     if (!isMiniPlayer) {
       setMiniPosition({ bottom: 24, right: 24 });
-      setMiniWidth(320);
+      setMiniWidth(isMobile ? 160 : 320);
       setShowMiniControls(false);
+    } else {
+      setMiniWidth(isMobile ? 160 : 320);
     }
   }, [isMiniPlayer]);
 
@@ -515,6 +521,7 @@ const Home = () => {
       return;
     }
     
+    setIsInteracting(true);
     pointersRef.current[e.pointerId] = { clientX: e.clientX, clientY: e.clientY };
     const keys = Object.keys(pointersRef.current);
     
@@ -598,6 +605,7 @@ const Home = () => {
     if (Object.keys(pointersRef.current).length === 0) {
       isDraggingRef.current = false;
       dragMovedRef.current = false;
+      setIsInteracting(false);
     }
     
     try {
@@ -611,10 +619,17 @@ const Home = () => {
     if (!wasDragging && !wasPinching && e.button === 0) {
       const now = Date.now();
       if (now - lastTapRef.current < 250) {
+        const isMobile = window.innerWidth < 640;
         setMiniWidth(prev => {
-          if (prev < 300) return 380;
-          if (prev < 440) return 500;
-          return 240;
+          if (isMobile) {
+            if (prev <= 180) return 240;
+            if (prev <= 260) return 320;
+            return 160;
+          } else {
+            if (prev <= 340) return 440;
+            if (prev <= 460) return 560;
+            return 320;
+          }
         });
         setShowMiniControls(true);
       } else {
@@ -633,6 +648,7 @@ const Home = () => {
     if (Object.keys(pointersRef.current).length === 0) {
       isDraggingRef.current = false;
       dragMovedRef.current = false;
+      setIsInteracting(false);
     }
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
@@ -1141,7 +1157,9 @@ const Home = () => {
                   onPointerCancel={handleMiniPointerCancel}
                   className={
                     isMiniPlayer 
-                      ? "fixed z-50 shadow-2xl rounded-2xl overflow-hidden border border-white/10 bg-black animate-mini-player select-none touch-none"
+                      ? `fixed z-50 shadow-2xl rounded-2xl overflow-hidden border border-white/10 bg-black select-none touch-none ${
+                          !isInteracting ? "transition-[width,height,bottom,right] duration-300 ease-out" : ""
+                        }`
                       : "w-full h-full"
                   }
                   style={
@@ -1164,7 +1182,7 @@ const Home = () => {
                           showMiniControls ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
                         }`}
                       >
-                        {/* Top controls: Maximize and Close */}
+                        {/* Top controls: Maximize, Resize, and Close */}
                         <div className="flex items-center justify-between w-full">
                           <button
                             onClick={(e) => {
@@ -1176,6 +1194,30 @@ const Home = () => {
                             title="Scroll back to top"
                           >
                             <Tv className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const isMobile = window.innerWidth < 640;
+                              setMiniWidth(prev => {
+                                if (isMobile) {
+                                  if (prev <= 180) return 240;
+                                  if (prev <= 260) return 320;
+                                  return 160;
+                                } else {
+                                  if (prev <= 340) return 440;
+                                  if (prev <= 460) return 560;
+                                  return 320;
+                                }
+                              });
+                            }}
+                            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer transition-colors shadow border border-white/5 flex items-center justify-center"
+                            title="Toggle Mini Player Size"
+                          >
+                            <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4" />
+                            </svg>
                           </button>
                           
                           <button
@@ -1258,6 +1300,7 @@ const Home = () => {
                   <VideoPlayer
                     videoRef={videoRef}
                     videoId={video.id}
+                    isMini={isMiniPlayer}
                     src={video.streamUrl}
                     proxyUrl={video.proxyUrl}
                     title={video.title}

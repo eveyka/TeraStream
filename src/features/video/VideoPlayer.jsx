@@ -7,7 +7,7 @@ import {
   Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink, Crown
 } from 'lucide-react';
 
-const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "", rawUrl, shortUrl, fs_id, thumbnail, onPlayTracked }) => {
+const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "", rawUrl, shortUrl, fs_id, thumbnail, onPlayTracked, isMini = false }) => {
   const { isLoggedIn, isGuest, user, settings } = useAuth();
   const defaultVideoRef = useRef(null);
   const videoRef = externalVideoRef || defaultVideoRef;
@@ -1143,48 +1143,63 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
         {/* Buffering / Loading Spinner Overlay - show during initial load OR while buffering mid-play */}
         {videoLoading && !videoError && !isBlocked && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/60 pointer-events-none z-10">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 pointer-events-none z-10 p-2">
             <div className="relative flex items-center justify-center">
-              <div className="w-16 h-16 border-4 border-white/10 border-t-brand-primary rounded-full animate-spin" />
-              <div className="absolute w-10 h-10 rounded-full bg-brand-primary/10 animate-ping" />
+              <div className={`${isMini ? 'w-8 h-8 border-2' : 'w-16 h-16 border-4'} border-white/10 border-t-brand-primary rounded-full animate-spin`} />
+              {!isMini && <div className="absolute w-10 h-10 rounded-full bg-brand-primary/10 animate-ping" />}
             </div>
-            <span className="text-xs font-black text-white tracking-wide bg-black/50 px-4 py-1.5 rounded-full">
-              {triedProxy ? '🔄 Trying direct CDN...' : '⚡ Buffering stream...'}
-            </span>
+            {!isMini && (
+              <span className="text-[10px] font-bold text-white tracking-wide bg-black/50 px-4 py-1.5 rounded-full uppercase">
+                {triedProxy ? '🔄 Trying direct CDN...' : '⚡ Buffering stream...'}
+              </span>
+            )}
           </div>
         )}
 
-        {/* Big Play Button Overlay when Paused */}
-        {!isPlaying && !videoLoading && !videoError && !isBlocked && (
-          <button 
-            onClick={togglePlay}
-            className="absolute inset-0 flex items-center justify-center bg-black/30 hover:bg-black/40 transition-colors z-10 group/playbtn cursor-pointer"
-          >
-            <div className="w-16 h-16 rounded-full bg-brand-primary/95 text-white flex items-center justify-center shadow-lg group-hover/playbtn:scale-110 transition-transform duration-200">
-              <Play className="w-8 h-8 fill-white ml-1" />
-            </div>
-          </button>
+        {/* Centered Play/Pause Button Overlay (Toggles with control visibility) */}
+        {!videoLoading && !videoError && !isBlocked && !isMini && (
+          <div className={`absolute inset-0 flex items-center justify-center pointer-events-none z-10 transition-all duration-300 ${
+            showControls ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
+          }`}>
+            <button 
+              onClick={(e) => {
+                e.stopPropagation();
+                togglePlay();
+              }}
+              className="pointer-events-auto w-16 h-16 rounded-full bg-black/40 hover:bg-black/60 active:bg-brand-primary/20 backdrop-blur-md border border-white/10 hover:border-white/20 text-white flex items-center justify-center shadow-2xl active:scale-90 hover:scale-105 transition-all duration-200 cursor-pointer"
+            >
+              {isPlaying ? (
+                <Pause className="w-7 h-7 fill-white text-white" />
+              ) : (
+                <Play className="w-7 h-7 fill-white text-white ml-1" />
+              )}
+            </button>
+          </div>
         )}
 
         {/* Error Overlay */}
         {videoError && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/80 z-10 text-center px-6">
-            <div className="p-4 bg-brand-error/15 border border-brand-error/30 rounded-2xl">
-              <svg className="w-10 h-10 text-brand-error mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M5.07 19H19a2 2 0 001.73-3L13.73 4a2 2 0 00-3.46 0L3.27 16A2 2 0 005.07 19z" />
-              </svg>
+          <div className="absolute inset-0 flex items-center justify-center bg-black/85 z-20 p-3 md:p-6 animate-in fade-in duration-300">
+            <div className={`bg-[#18181b]/95 backdrop-blur-md border border-white/10 ${isMini ? 'p-2.5 rounded-xl gap-2' : 'p-4 md:p-6 rounded-2xl gap-3 md:gap-4'} w-full max-w-[90%] md:max-w-md flex flex-col items-center text-center shadow-2xl`}>
+              {!isMini && (
+                <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-brand-error/15 border border-brand-error/30 flex items-center justify-center text-brand-error shrink-0 animate-bounce">
+                  <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M5.07 19H19a2 2 0 001.73-3L13.73 4a2 2 0 00-3.46 0L3.27 16A2 2 0 005.07 19z" />
+                  </svg>
+                </div>
+              )}
+              <div className="flex flex-col gap-1 max-h-[80px] md:max-h-none overflow-y-auto w-full">
+                <p className="text-white font-extrabold text-[10px] md:text-sm leading-snug">{videoError}</p>
+                {!isMini && <p className="text-brand-muted text-[9px] md:text-[10px] font-semibold">Please check your network or try reloading the stream.</p>}
+              </div>
+              <button
+                onClick={handleRetryStream}
+                className={`w-full bg-brand-primary hover:bg-brand-primary/80 active:scale-95 text-white font-black transition-all duration-150 cursor-pointer shadow-lg shadow-brand-primary/20 flex items-center justify-center gap-1.5 ${isMini ? 'py-1.5 rounded-lg text-[9px]' : 'py-2.5 md:py-3 rounded-xl text-xs'}`}
+              >
+                <RotateCcw className={isMini ? "w-2.5 h-2.5" : "w-3.5 h-3.5"} />
+                <span>Retry Playback</span>
+              </button>
             </div>
-            <div>
-              <p className="text-white font-bold text-sm">{videoError}</p>
-              <p className="text-brand-muted text-xs mt-1">Go back to Home and paste the TeraBox link again.</p>
-            </div>
-            <button
-              onClick={handleRetryStream}
-              className="mt-2 bg-brand-primary hover:bg-brand-primary/80 active:scale-95 text-white font-extrabold text-xs px-5 py-2.5 rounded-xl transition-all duration-150 cursor-pointer shadow-lg shadow-brand-primary/20 flex items-center gap-2"
-            >
-              <RotateCcw className="w-4 h-4" />
-              <span>Retry Playback</span>
-            </button>
           </div>
         )}
 
@@ -1206,21 +1221,25 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
         {/* Trial Limit Overlay */}
         {!freeAccessActive && trialExceeded && (
-          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-5 z-40 text-center px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
-            <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-lg shadow-amber-500/10 animate-bounce">
-              <Crown className="w-7 h-7 fill-amber-500" />
-            </div>
-            <div className="flex flex-col gap-2 max-w-sm">
-              <h3 className="text-md font-extrabold text-white">Daily 10-Min Free Trial Exceeded</h3>
-              <p className="text-[11px] text-zinc-400 font-semibold leading-relaxed">
-                You have watched your 10 minutes of free premium content for today. Upgrade to a premium plan for unlimited direct streaming and Cloudflare R2 backup features!
-              </p>
+          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-3 md:gap-5 z-40 text-center px-4 md:px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
+            {!isMini && (
+              <div className="w-10 h-10 md:w-14 md:h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-lg shadow-amber-500/10 animate-bounce">
+                <Crown className="w-5 h-5 md:w-7 md:h-7 fill-amber-500" />
+              </div>
+            )}
+            <div className="flex flex-col gap-1 max-w-sm">
+              <h3 className="text-xs md:text-md font-extrabold text-white">Daily 10-Min Free Trial Exceeded</h3>
+              {!isMini && (
+                <p className="text-[10px] md:text-[11px] text-zinc-400 font-semibold leading-relaxed">
+                  You have watched your 10 minutes of free premium content for today. Upgrade to a premium plan for unlimited direct streaming and Cloudflare R2 backup features!
+                </p>
+              )}
             </div>
             <button
               onClick={() => {
                 window.location.href = '/buy-premium';
               }}
-              className="mt-2 bg-amber-500 hover:bg-amber-600 active:scale-95 text-black font-extrabold text-xs px-6 py-3 rounded-xl transition-all duration-150 cursor-pointer shadow-lg shadow-amber-500/10"
+              className={`bg-amber-500 hover:bg-amber-600 active:scale-95 text-black font-extrabold transition-all duration-150 cursor-pointer shadow-lg shadow-amber-500/10 ${isMini ? 'px-4 py-2 rounded-lg text-[9px]' : 'px-6 py-3 rounded-xl text-xs mt-2'}`}
             >
               Get Unlimited Premium Access
             </button>
@@ -1229,19 +1248,23 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
         {/* Trial Not Claimed Overlay */}
         {!freeAccessActive && isFreeUser && !trialClaimed && !trialExceeded && (
-          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-5 z-40 text-center px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
-            <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-lg shadow-amber-500/10">
-              <Crown className="w-7 h-7 fill-amber-500 text-amber-500" />
-            </div>
-            <div className="flex flex-col gap-2 max-w-sm">
-              <h3 className="text-md font-extrabold text-white">Claim Daily 10-Min Free Trial</h3>
-              <p className="text-[11px] text-zinc-400 font-semibold leading-relaxed">
-                Claim your daily 10 minutes of free premium video playback. You can watch any videos up to 10 minutes for free everyday!
-              </p>
+          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-3 md:gap-5 z-40 text-center px-4 md:px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
+            {!isMini && (
+              <div className="w-10 h-10 md:w-14 md:h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-lg shadow-amber-500/10">
+                <Crown className="w-5 h-5 md:w-7 md:h-7 fill-amber-500 text-amber-500" />
+              </div>
+            )}
+            <div className="flex flex-col gap-1 max-w-sm">
+              <h3 className="text-xs md:text-md font-extrabold text-white">Claim Daily 10-Min Free Trial</h3>
+              {!isMini && (
+                <p className="text-[10px] md:text-[11px] text-zinc-400 font-semibold leading-relaxed">
+                  Claim your daily 10 minutes of free premium video playback. You can watch any videos up to 10 minutes for free everyday!
+                </p>
+              )}
             </div>
             <button
               onClick={handleClaimTrial}
-              className="mt-2 bg-amber-500 hover:bg-amber-600 active:scale-95 text-black font-extrabold text-xs px-6 py-3 rounded-xl transition-all duration-150 cursor-pointer shadow-lg shadow-amber-500/10"
+              className={`bg-amber-500 hover:bg-amber-600 active:scale-95 text-black font-extrabold transition-all duration-150 cursor-pointer shadow-lg shadow-amber-500/10 ${isMini ? 'px-4 py-2 rounded-lg text-[9px]' : 'px-6 py-3 rounded-xl text-xs mt-2'}`}
             >
               Claim 10 Min Free Now
             </button>
@@ -1250,22 +1273,26 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
         {/* Guest Limit Exceeded Overlay (Old Mode) */}
         {!freeAccessActive && isGuestUser && guestLimitExceeded && (
-          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-5 z-40 text-center px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
-            <div className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500 shadow-lg shadow-red-500/10 animate-pulse">
-              <Crown className="w-7 h-7 fill-red-500 text-red-500" />
+          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-3 md:gap-5 z-40 text-center px-4 md:px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
+            {!isMini && (
+              <div className="w-10 h-10 md:w-14 md:h-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500 shadow-lg shadow-red-500/10 animate-pulse">
+                <Crown className="w-5 h-5 md:w-7 md:h-7 fill-red-500 text-red-500" />
+              </div>
+            )}
+            <div className="flex flex-col gap-1 max-w-sm">
+              <h3 className="text-xs md:text-md font-extrabold text-white">Daily 5 Video Limit Reached</h3>
+              {!isMini && (
+                <p className="text-[10px] md:text-[11px] text-zinc-400 font-semibold leading-relaxed">
+                  Unregistered guest users can only watch up to 5 videos daily. Register a free account to claim a 10-minute premium trial daily, or purchase premium for unlimited access!
+                </p>
+              )}
             </div>
-            <div className="flex flex-col gap-2 max-w-sm">
-              <h3 className="text-md font-extrabold text-white">Daily 5 Video Limit Reached</h3>
-              <p className="text-[11px] text-zinc-400 font-semibold leading-relaxed">
-                Unregistered guest users can only watch up to 5 videos daily. Register a free account to claim a 10-minute premium trial daily, or purchase premium for unlimited access!
-              </p>
-            </div>
-            <div className="flex flex-row gap-3 mt-2">
+            <div className="flex flex-row gap-2 mt-1">
               <button
                 onClick={() => {
                   window.location.href = '/login';
                 }}
-                className="bg-white hover:bg-zinc-200 text-black font-extrabold text-xs px-5 py-3 rounded-xl transition-all duration-150 cursor-pointer shadow-md"
+                className={`bg-white hover:bg-zinc-200 text-black font-extrabold transition-all duration-150 cursor-pointer shadow-md ${isMini ? 'px-3 py-1.5 rounded-lg text-[9px]' : 'px-5 py-3 rounded-xl text-xs'}`}
               >
                 Login / Register
               </button>
@@ -1273,7 +1300,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
                 onClick={() => {
                   window.location.href = '/buy-premium';
                 }}
-                className="bg-amber-500 hover:bg-amber-600 text-black font-extrabold text-xs px-5 py-3 rounded-xl transition-all duration-150 cursor-pointer shadow-lg shadow-amber-500/10"
+                className={`bg-amber-500 hover:bg-amber-600 text-black font-extrabold transition-all duration-150 cursor-pointer shadow-lg shadow-amber-500/10 ${isMini ? 'px-3 py-1.5 rounded-lg text-[9px]' : 'px-5 py-3 rounded-xl text-xs'}`}
               >
                 Buy Premium
               </button>
@@ -1283,21 +1310,25 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
         {/* Count Limit Exceeded Overlay for Free Users (New Mode) */}
         {freeAccessActive && isFreeUser && userLimitExceeded && (
-          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-5 z-40 text-center px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
-            <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-lg shadow-amber-500/10 animate-bounce">
-              <Crown className="w-7 h-7 fill-amber-500" />
-            </div>
-            <div className="flex flex-col gap-2 max-w-sm">
-              <h3 className="text-md font-extrabold text-white">Daily Free Video Limit Exceeded</h3>
-              <p className="text-[11px] text-zinc-400 font-semibold leading-relaxed">
-                You have reached your limit of {userLimit} free videos for today. Upgrade to a premium plan for unlimited direct streaming and parallel downloading!
-              </p>
+          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-3 md:gap-5 z-40 text-center px-4 md:px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
+            {!isMini && (
+              <div className="w-10 h-10 md:w-14 md:h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-lg shadow-amber-500/10 animate-bounce">
+                <Crown className="w-5 h-5 md:w-7 md:h-7 fill-amber-500" />
+              </div>
+            )}
+            <div className="flex flex-col gap-1 max-w-sm">
+              <h3 className="text-xs md:text-md font-extrabold text-white">Daily Free Video Limit Exceeded</h3>
+              {!isMini && (
+                <p className="text-[10px] md:text-[11px] text-zinc-400 font-semibold leading-relaxed">
+                  You have reached your limit of {userLimit} free videos for today. Upgrade to a premium plan for unlimited direct streaming and parallel downloading!
+                </p>
+              )}
             </div>
             <button
               onClick={() => {
                 window.location.href = '/buy-premium';
               }}
-              className="mt-2 bg-amber-500 hover:bg-amber-600 active:scale-95 text-black font-extrabold text-xs px-6 py-3 rounded-xl transition-all duration-150 cursor-pointer shadow-lg shadow-amber-500/10"
+              className={`bg-amber-500 hover:bg-amber-600 active:scale-95 text-black font-extrabold transition-all duration-150 cursor-pointer shadow-lg shadow-amber-500/10 ${isMini ? 'px-4 py-2 rounded-lg text-[9px]' : 'px-6 py-3 rounded-xl text-xs mt-2'}`}
             >
               Get Unlimited Premium Access
             </button>
@@ -1306,22 +1337,26 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
         {/* Count Limit Exceeded Overlay for Guest Users (New Mode) */}
         {freeAccessActive && isGuestUser && guestLimitExceededVal && (
-          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-5 z-40 text-center px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
-            <div className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500 shadow-lg shadow-red-500/10 animate-pulse">
-              <Crown className="w-7 h-7 fill-red-500 text-red-500" />
+          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-3 md:gap-5 z-40 text-center px-4 md:px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
+            {!isMini && (
+              <div className="w-10 h-10 md:w-14 md:h-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500 shadow-lg shadow-red-500/10 animate-pulse">
+                <Crown className="w-5 h-5 md:w-7 md:h-7 fill-red-500 text-red-500" />
+              </div>
+            )}
+            <div className="flex flex-col gap-1 max-w-sm">
+              <h3 className="text-xs md:text-md font-extrabold text-white">Daily {guestLimit} Video Limit Reached</h3>
+              {!isMini && (
+                <p className="text-[10px] md:text-[11px] text-zinc-400 font-semibold leading-relaxed">
+                  Guest users can only watch up to {guestLimit} videos per period. Register a free account for a higher daily limit, or purchase premium for unlimited access!
+                </p>
+              )}
             </div>
-            <div className="flex flex-col gap-2 max-w-sm">
-              <h3 className="text-md font-extrabold text-white">Daily {guestLimit} Video Limit Reached</h3>
-              <p className="text-[11px] text-zinc-400 font-semibold leading-relaxed">
-                Guest users can only watch up to {guestLimit} videos per period. Register a free account for a higher daily limit, or purchase premium for unlimited access!
-              </p>
-            </div>
-            <div className="flex flex-row gap-3 mt-2">
+            <div className="flex flex-row gap-2 mt-1">
               <button
                 onClick={() => {
                   window.location.href = '/login';
                 }}
-                className="bg-white hover:bg-zinc-200 text-black font-extrabold text-xs px-5 py-3 rounded-xl transition-all duration-150 cursor-pointer shadow-md"
+                className={`bg-white hover:bg-zinc-200 text-black font-extrabold transition-all duration-150 cursor-pointer shadow-md ${isMini ? 'px-3 py-1.5 rounded-lg text-[9px]' : 'px-5 py-3 rounded-xl text-xs'}`}
               >
                 Login / Register
               </button>
@@ -1329,7 +1364,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
                 onClick={() => {
                   window.location.href = '/buy-premium';
                 }}
-                className="bg-amber-500 hover:bg-amber-600 text-black font-extrabold text-xs px-5 py-3 rounded-xl transition-all duration-150 cursor-pointer shadow-lg shadow-amber-500/10"
+                className={`bg-amber-500 hover:bg-amber-600 text-black font-extrabold transition-all duration-150 cursor-pointer shadow-lg shadow-amber-500/10 ${isMini ? 'px-3 py-1.5 rounded-lg text-[9px]' : 'px-5 py-3 rounded-xl text-xs'}`}
               >
                 Buy Premium
               </button>
@@ -1339,7 +1374,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
         {/* Video Overlay controls */}
         <div className={`absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/90 via-black/50 to-transparent p-4 flex flex-col gap-3 transition-opacity duration-300 ${
-          showControls && !isBlocked ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          showControls && !isBlocked && !isMini ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}>
           
           {/* Progress bar */}
