@@ -1149,48 +1149,67 @@ const Home = () => {
             </div>
           </div>
         ) : (
-          <p className="text-[11px] md:text-xs text-[#64748b] font-semibold tracking-wide">
-            <span className="text-[#fbbf24] hover:text-[#f59e0b] cursor-pointer transition-colors font-bold" onClick={() => navigate('/profile')}>Upgrade to Premium</span> — Plans starting from just ₹{startingPrice} · Unlimited streaming!
-          </p>
+          <div className="flex justify-center mt-1">
+            <button 
+              onClick={() => navigate('/profile')} 
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.03] hover:bg-white/[0.07] border border-white/5 hover:border-white/10 text-[#94a3b8] hover:text-white text-[10px] font-black tracking-wide uppercase transition-all duration-200 cursor-pointer select-none"
+            >
+              <Crown className="w-3.5 h-3.5 text-[#fbbf24] fill-[#fbbf24]" />
+              <span>Plans from ₹{startingPrice} · Upgrade to Premium</span>
+              <ArrowRight className="w-3 h-3 ml-0.5 text-[#fbbf24]" />
+            </button>
+          </div>
         )}
       </div>
 
       {/* Cyber stats panel */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 md:gap-3 animate-fade-up z-10">
-        <div className="glass-panel border border-cyan-500/15 bg-slate-950/40 rounded-xl p-2.5 md:p-3 flex flex-col gap-1 text-left hover:border-cyan-500/35 transition-all duration-300 group cursor-default hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(6,182,212,0.1)]">
-          <div className="flex items-center justify-between">
-            <span className="text-[9px] text-[#94a3b8] font-extrabold uppercase tracking-widest">Stream Player</span>
-            <Play className="w-3.5 h-3.5 text-cyan-400 fill-cyan-400/20" />
+        <div className="glass-panel border border-cyan-500/15 bg-slate-950/40 rounded-2xl p-3 flex flex-col gap-1.5 text-left hover:border-cyan-500/35 transition-all duration-300 group cursor-default hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(6,182,212,0.15)] relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+          <div className="flex items-center justify-between relative z-10">
+            <span className="text-[8.5px] text-[#94a3b8] font-black uppercase tracking-wider">Stream Player</span>
+            <div className="p-1 rounded-lg bg-cyan-500/10 text-cyan-400">
+              <Play className="w-3.5 h-3.5 fill-cyan-400/20" />
+            </div>
           </div>
-          <div className="text-xs font-black text-white group-hover:text-cyan-400 transition-colors">Instant Playback</div>
-          <div className="text-[8px] text-[#64748b] font-semibold">Seamless buffer-free engine</div>
+          <div className="text-xs font-black text-white group-hover:text-cyan-400 transition-colors relative z-10">Instant Playback</div>
+          <div className="text-[8.5px] text-[#64748b] font-bold relative z-10">Seamless buffer-free engine</div>
         </div>
 
-        <div className="glass-panel border border-purple-500/15 bg-slate-950/40 rounded-xl p-2.5 md:p-3 flex flex-col gap-1 text-left hover:border-purple-500/35 transition-all duration-300 group cursor-default hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(139,92,246,0.1)]">
-          <div className="flex items-center justify-between">
-            <span className="text-[9px] text-[#94a3b8] font-extrabold uppercase tracking-widest">Offline Saves</span>
-            <Download className="w-3.5 h-3.5 text-purple-400" />
+        <div className="glass-panel border border-purple-500/15 bg-slate-950/40 rounded-2xl p-3 flex flex-col gap-1.5 text-left hover:border-purple-500/35 transition-all duration-300 group cursor-default hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(139,92,246,0.15)] relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-tr from-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+          <div className="flex items-center justify-between relative z-10">
+            <span className="text-[8.5px] text-[#94a3b8] font-black uppercase tracking-wider">Offline Saves</span>
+            <div className="p-1 rounded-lg bg-purple-500/10 text-purple-400">
+              <Download className="w-3.5 h-3.5" />
+            </div>
           </div>
-          <div className="text-xs font-black text-white group-hover:text-purple-400 transition-colors">High-Speed Download</div>
-          <div className="text-[8px] text-[#64748b] font-semibold">Fast direct links to storage</div>
+          <div className="text-xs font-black text-white group-hover:text-purple-400 transition-colors relative z-10">High-Speed Download</div>
+          <div className="text-[8.5px] text-[#64748b] font-bold relative z-10">Fast direct links to storage</div>
         </div>
 
-        <div className="glass-panel border border-emerald-500/15 bg-slate-950/40 rounded-xl p-2.5 md:p-3 flex flex-col gap-1 text-left hover:border-emerald-500/35 transition-all duration-300 group cursor-default hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(16,185,129,0.1)]">
-          <div className="flex items-center justify-between">
-            <span className="text-[9px] text-[#94a3b8] font-extrabold uppercase tracking-widest">Multi-Resolution</span>
-            <Tv className="w-3.5 h-3.5 text-emerald-400" />
+        <div className="glass-panel border border-emerald-500/15 bg-slate-950/40 rounded-2xl p-3 flex flex-col gap-1.5 text-left hover:border-emerald-500/35 transition-all duration-300 group cursor-default hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(16,185,129,0.15)] relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-tr from-emerald-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+          <div className="flex items-center justify-between relative z-10">
+            <span className="text-[8.5px] text-[#94a3b8] font-black uppercase tracking-wider">Multi-Resolution</span>
+            <div className="p-1 rounded-lg bg-emerald-500/10 text-emerald-400">
+              <Tv className="w-3.5 h-3.5" />
+            </div>
           </div>
-          <div className="text-xs font-black text-white group-hover:text-emerald-400 transition-colors">Up to 1080p HD</div>
-          <div className="text-[8px] text-[#64748b] font-semibold">Crystal clear picture clarity</div>
+          <div className="text-xs font-black text-white group-hover:text-emerald-400 transition-colors relative z-10">Up to 1080p HD</div>
+          <div className="text-[8.5px] text-[#64748b] font-bold relative z-10">Crystal clear picture clarity</div>
         </div>
 
-        <div className="glass-panel border border-[#fbbf24]/15 bg-slate-950/40 rounded-xl p-2.5 md:p-3 flex flex-col gap-1 text-left hover:border-[#fbbf24]/35 transition-all duration-300 group cursor-default hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(251,191,36,0.1)]">
-          <div className="flex items-center justify-between">
-            <span className="text-[9px] text-[#94a3b8] font-extrabold uppercase tracking-widest">Clean Portal</span>
-            <Crown className="w-3.5 h-3.5 text-[#fbbf24]" />
+        <div className="glass-panel border border-[#fbbf24]/15 bg-slate-950/40 rounded-2xl p-3 flex flex-col gap-1.5 text-left hover:border-[#fbbf24]/35 transition-all duration-300 group cursor-default hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(251,191,36,0.15)] relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-tr from-[#fbbf24]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+          <div className="flex items-center justify-between relative z-10">
+            <span className="text-[8.5px] text-[#94a3b8] font-black uppercase tracking-wider">Clean Portal</span>
+            <div className="p-1 rounded-lg bg-[#fbbf24]/10 text-[#fbbf24]">
+              <Crown className="w-3.5 h-3.5 fill-[#fbbf24]/10" />
+            </div>
           </div>
-          <div className="text-xs font-black text-white group-hover:text-[#fbbf24] transition-colors">Premium Mode</div>
-          <div className="text-[8px] text-[#64748b] font-semibold">Ad-free playback interface</div>
+          <div className="text-xs font-black text-white group-hover:text-[#fbbf24] transition-colors relative z-10">Premium Mode</div>
+          <div className="text-[8.5px] text-[#64748b] font-bold relative z-10">Ad-free playback interface</div>
         </div>
       </div>
 
@@ -1325,22 +1344,23 @@ const Home = () => {
       {/* Promo Banner Card */}
       <div 
         onClick={() => navigate('/viral-videos')}
-        className="border border-red-500/20 hover:border-red-500/50 bg-[#16181d]/80 backdrop-blur-xl hover:bg-red-500/[0.02] shadow-[0_0_15px_rgba(239,68,68,0.05)] hover:shadow-[0_0_25px_rgba(239,68,68,0.15)] rounded-2xl py-3.5 px-4.5 flex items-center justify-between cursor-pointer select-none transition-all duration-300 relative overflow-hidden group animate-fade-up z-10"
+        className="border border-red-500/20 hover:border-red-500/50 bg-[#16181d]/85 backdrop-blur-xl hover:bg-red-500/[0.03] shadow-[0_0_15px_rgba(239,68,68,0.05)] hover:shadow-[0_0_30px_rgba(239,68,68,0.2)] rounded-2xl py-3 px-4 flex items-center justify-between cursor-pointer select-none transition-all duration-300 relative overflow-hidden group animate-fade-up z-10"
       >
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="absolute inset-0 bg-gradient-to-r from-red-500/5 via-transparent to-transparent pointer-events-none" />
+        <div className="flex items-center gap-2.5 min-w-0 relative z-10">
           <span className="relative flex h-2 w-2 mr-1">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
           </span>
-          <span className="bg-gradient-to-r from-red-500 to-rose-600 text-white text-[9px] font-black px-2.5 py-1 rounded-md uppercase tracking-widest shrink-0 animate-pulse">
+          <span className="bg-gradient-to-r from-red-500 to-rose-600 text-white text-[8px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0 animate-pulse border border-red-400/20">
             VIRAL
           </span>
-          <span className="font-extrabold text-red-400 group-hover:text-red-300 truncate text-xs transition-colors">
+          <span className="font-extrabold text-[#fca5a5] group-hover:text-white truncate text-xs transition-colors">
             🎥 🔞 Watch Insta Viral Trending Videos 🌚 Click Here 👉
           </span>
         </div>
-        <div className="w-7 h-7 rounded-full bg-red-600 group-hover:bg-red-500 flex items-center justify-center text-white shrink-0 ml-3 transition-colors shadow-lg shadow-red-600/20">
-          <ArrowRight className="w-3.5 h-3.5" />
+        <div className="w-6.5 h-6.5 rounded-full bg-red-600 group-hover:bg-red-500 flex items-center justify-center text-white shrink-0 ml-3 transition-all duration-300 shadow-md group-hover:shadow-[0_0_15px_rgba(239,68,68,0.5)] group-hover:scale-105">
+          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
         </div>
       </div>
 
