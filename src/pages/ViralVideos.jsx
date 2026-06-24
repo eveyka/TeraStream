@@ -5,7 +5,7 @@ import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
 import { 
   Play, Search, ArrowLeft, Tv, RefreshCw, 
-  Flame, User, TrendingUp, Clock, Bookmark, Download, Share2, Flag, Eye, Check, MoreVertical, X, Loader2
+  Flame, User, TrendingUp, Clock, Bookmark, Download, Share2, Flag, Eye, Check, MoreVertical, X, Loader2, Sparkles
 } from 'lucide-react';
 import { generateAndShareVideo } from '../utils/shareUtils';
 import { formatViews } from '../utils/formatters';
@@ -17,6 +17,19 @@ const ViralVideos = () => {
   const { isLoggedIn, isAdmin } = useAuth();
 
   const [activeTab, setActiveTab] = useState('For You'); // 'For You' | 'Trending' | 'Popular' | 'Recent'
+  const [forYouSeed, setForYouSeed] = useState(0);
+
+  const handleShuffleForYou = () => {
+    const nextSeed = Math.floor(Math.random() * 1000) + 1;
+    setForYouSeed(nextSeed);
+    
+    // Clear cache specifically for For You
+    try {
+      sessionStorage.removeItem('teraviral_videos_For You');
+      sessionStorage.removeItem('teraviral_page_For You');
+      sessionStorage.removeItem('teraviral_cursors_For You');
+    } catch (_) {}
+  };
   // Load from sessionStorage if available to prevent page loading flicker when returning back
   const [videos, setVideos] = useState(() => {
     try {
@@ -72,9 +85,10 @@ const ViralVideos = () => {
     const limit = window.innerWidth >= 1024 ? 60 : 30;
     const orderParam = activeTab === 'Recent' ? 'parsedAt' : (activeTab === 'Popular' ? 'viewsCount' : (activeTab === 'Trending' ? 'trending' : (activeTab === 'For You' ? 'forYou' : 'viewsCount')));
     const cursor = pageCursors[pageNum] || null;
+    const seedParam = activeTab === 'For You' ? `&seed=${forYouSeed}` : '';
 
     try {
-      const res = await api.get(`/video/search?order=${orderParam}&limit=${limit}&lastKey=${cursor || ''}`);
+      const res = await api.get(`/video/search?order=${orderParam}&limit=${limit}&lastKey=${cursor || ''}${seedParam}`);
       if (res.data.status === 'success') {
         const newData = res.data.data || [];
         setVideos(newData);
@@ -130,8 +144,9 @@ const ViralVideos = () => {
     
     const limit = window.innerWidth >= 1024 ? 60 : 30;
     const orderParam = activeTab === 'Recent' ? 'parsedAt' : (activeTab === 'Popular' ? 'viewsCount' : (activeTab === 'Trending' ? 'trending' : (activeTab === 'For You' ? 'forYou' : 'viewsCount')));
+    const seedParam = activeTab === 'For You' ? `&seed=${forYouSeed}` : '';
     
-    api.get(`/video/search?order=${orderParam}&limit=${limit}`)
+    api.get(`/video/search?order=${orderParam}&limit=${limit}${seedParam}`)
       .then(res => {
         if (res.data.status === 'success') {
           const newData = res.data.data || [];
@@ -218,7 +233,8 @@ const ViralVideos = () => {
       }
       try {
         const cursor = cachedCursors[cachedPage] || null;
-        const res = await api.get(`/video/search?order=${orderParam}&limit=${getLimit}&lastKey=${cursor || ''}`);
+        const seedParam = activeTab === 'For You' ? `&seed=${forYouSeed}` : '';
+        const res = await api.get(`/video/search?order=${orderParam}&limit=${getLimit}&lastKey=${cursor || ''}${seedParam}`);
         if (res.data.status === 'success') {
           const newData = res.data.data || [];
           setVideos(newData);
@@ -247,7 +263,7 @@ const ViralVideos = () => {
 
     loadFirstPage();
     fetchFavorites();
-  }, [isLoggedIn, activeTab]);
+  }, [isLoggedIn, activeTab, forYouSeed]);
 
   useEffect(() => {
     const originalTitle = document.title;
@@ -568,30 +584,40 @@ const ViralVideos = () => {
       <div className="absolute top-20 left-1/4 w-96 h-96 rounded-full glow-overlay-cyan filter blur-3xl opacity-15 pointer-events-none"></div>
       <div className="absolute top-60 right-1/4 w-96 h-96 rounded-full glow-overlay-pink filter blur-3xl opacity-10 pointer-events-none"></div>
 
-      {/* Header View: Back, Title, and Search Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
-        
-        {/* Back Button */}
-        <div className="flex items-center gap-3">
+      {/* Premium Header Panel */}
+      <div className="relative z-10 overflow-hidden rounded-3xl border border-white/[0.06] bg-slate-900/60 p-6 md:p-8 backdrop-blur-xl shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6">
+        {/* Decorative background glows */}
+        <div className="absolute -top-12 -left-12 w-44 h-44 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div className="absolute -bottom-12 -right-12 w-44 h-44 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div className="flex items-center gap-4 relative">
           <button 
             onClick={() => navigate('/home')}
-            className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-brand-muted hover:text-white transition-colors duration-200 cursor-pointer"
+            className="p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white transition-all duration-300 cursor-pointer hover:scale-105 active:scale-95 shadow-md flex items-center justify-center btn-tactile"
             aria-label="Go Back"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
+          
+          <div className="flex flex-col text-left">
+            <h1 className="text-xl md:text-2xl font-black text-white tracking-tight flex items-center gap-2">
+              <Tv className="w-6 h-6 text-[#06b6d4]" />
+              <span>TeraViral Hub</span>
+            </h1>
+            <p className="text-xs text-slate-400 font-bold mt-1">Discover, stream, and download trending videos</p>
+          </div>
         </div>
 
         {/* Search Input Box */}
-        <div className="relative w-full md:w-80">
+        <div className="relative w-full md:w-96">
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search videos..."
-            className="w-full pl-4 pr-10 py-2.5 bg-black/40 border border-white/10 hover:border-[#06b6d4]/40 focus:border-[#06b6d4] rounded-full focus:outline-none focus:shadow-[0_0_15px_rgba(6,182,212,0.15)] text-xs text-white font-semibold placeholder-brand-muted transition-all duration-300"
+            placeholder="Search viral videos by title..."
+            className="w-full pl-11 pr-4 py-3.5 bg-black/40 border border-white/10 hover:border-[#06b6d4]/40 focus:border-[#06b6d4] rounded-2xl focus:outline-none focus:shadow-[0_0_20px_rgba(6,182,212,0.2)] text-xs text-white font-semibold placeholder-[#94a3b8]/50 transition-all duration-300 shadow-inner"
           />
-          <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 text-brand-muted w-4 h-4" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#94a3b8] w-4.5 h-4.5" />
         </div>
       </div>
 
@@ -629,11 +655,23 @@ const ViralVideos = () => {
         </button>
       </div>
 
-      {/* Section Title */}
-      <div id="viral-video-grid-start" className="relative z-10 flex items-center gap-2 border-l-3 border-[#06b6d4] pl-2.5 mt-2">
+      {/* Section Title & Actions */}
+      <div id="viral-video-grid-start" className="relative z-10 flex items-center justify-between mt-2 border-l-3 border-[#06b6d4] pl-2.5">
         <h2 className="text-base font-black text-white uppercase tracking-wider">
           {getSectionHeading()}
         </h2>
+        {/* Shuffle/Reload option for For You Page */}
+        {activeTab === 'For You' && (
+          <button
+            onClick={handleShuffleForYou}
+            disabled={loading}
+            className="flex items-center gap-1.5 px-4.5 py-2 bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 hover:from-pink-600 hover:to-indigo-600 active:scale-95 text-white text-[10px] font-black uppercase tracking-wider rounded-2xl transition-all duration-300 cursor-pointer shadow-lg shadow-purple-500/20 border border-white/10 hover:shadow-purple-500/35 hover:scale-103 select-none btn-tactile disabled:opacity-50"
+            title="Load New Batch"
+          >
+            <Sparkles className="w-3.5 h-3.5 animate-pulse" />
+            <span>Shuffle Feed</span>
+          </button>
+        )}
       </div>
 
       {/* Main Grid View */}
