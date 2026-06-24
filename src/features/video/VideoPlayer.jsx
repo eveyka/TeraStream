@@ -47,9 +47,11 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   // Video playback status
   const [videoError, setVideoError] = useState(null);
   const [videoLoading, setVideoLoading] = useState(true);
-  // Fallback chain: src (dlink CDN) → proxyUrl (backend proxy) → error
+  // Fallback chain: directCdnSrc (final TeraBox CDN) → currentSrc (Worker proxy) → error
   const [currentSrc, setCurrentSrc] = useState(src);
   const [triedProxy, setTriedProxy] = useState(false);
+  const [directCdnSrc, setDirectCdnSrc] = useState(null);  // Final CDN URL for bypass mode
+  const [triedDirectCdn, setTriedDirectCdn] = useState(false); // true after direct CDN fails
 
   const hlsRef = useRef(null);
   const [hlsQualities, setHlsQualities] = useState([]);
@@ -291,20 +293,35 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     }
   }, [initialProgress]);
 
-  // Sync currentSrc when src prop changes (reset fallback chain too)
-  // Also pre-warm the Cloudflare Worker cache by firing a silent HEAD request.
-  // This resolves the TeraBox redirect chain in the background BEFORE the user clicks play,
-  // so the first range request gets a cache HIT and video starts instantly.
+  // Sync currentSrc when src prop changes.
+  // 1. Pre-warm the Cloudflare Worker cache (HEAD request).
+  // 2. Fetch final CDN URL via ?mode=geturl for direct playback (bypass Worker proxy).
   useEffect(() => {
     if (src && src !== currentSrc) {
       setCurrentSrc(src);
+      setDirectCdnSrc(null);
+      setTriedDirectCdn(false);
       setVideoError(null);
       setVideoLoading(true);
       setTriedProxy(false);
 
-      // 🔥 Pre-warm: silently fire HEAD request to resolve + cache the final CDN URL
+      // 🔥 Resolve final CDN URL from Worker — play directly from TeraBox CDN (no proxy overhead)
       if (src.includes('workers.dev') || src.includes('cloudflare')) {
-        fetch(src, { method: 'HEAD', cache: 'no-store' }).catch(() => {});
+        const geturlEndpoint = src
+          .replace(/&file_name=[^&]*/g, '')
+          .replace(/\?token=/, '?mode=geturl&token=');
+        
+        fetch(geturlEndpoint, { cache: 'no-store' })
+          .then(r => r.json())
+          .then(data => {
+            if (!data.error && data.finalUrl) {
+              console.log('[VideoPlayer] Direct CDN URL resolved:', data.finalUrl.substring(0, 60) + '...', data.cached ? '(cached)' : '(fresh)');
+              setDirectCdnSrc(data.finalUrl);
+            }
+          })
+          .catch(() => {
+            // geturl failed — fall back to worker proxy (already set as currentSrc)
+          });
       }
     }
   }, [src]);
@@ -995,7 +1012,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       >
         <video
           ref={videoRef}
-          src={isBlocked || isHlsActive ? undefined : currentSrc}
+          src={isBlocked || isHlsActive ? undefined : (directCdnSrc && !triedDirectCdn ? directCdnSrc : currentSrc)}
           className="w-full h-full object-contain cursor-pointer"
           onTimeUpdate={handleTimeUpdate}
           onLoadedMetadata={handleLoadedMetadata}
@@ -1032,10 +1049,21 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
             const errCode = vid.error?.code;
             console.error('[VideoPlayer] Video error code:', errCode, vid.error?.message);
 
+            // ── Step 0: Direct CDN fallback ──────────────────────────────────────
+            // If we were playing from the resolved CDN URL and it failed (CORS / expired),
+            // silently fall back to the Worker proxy URL without counting as a retry.
+            if (directCdnSrc && !triedDirectCdn) {
+              console.warn('[VideoPlayer] Direct CDN failed — falling back to Worker proxy.');
+              setTriedDirectCdn(true);
+              setDirectCdnSrc(null);
+              return; // Video element will re-render with currentSrc (worker proxy)
+            }
+
             // Max 2 automatic refresh retries to prevent infinite loops
             const MAX_AUTO_RETRIES = 2;
             if (refreshRetryCount.current < MAX_AUTO_RETRIES) {
               const attempt = refreshRetryCount.current + 1;
+
               refreshRetryCount.current = attempt;
               hasRefreshedRef.current = true;
 
