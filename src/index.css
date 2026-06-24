@@ -653,3 +653,13 @@ input:focus, select:focus, textarea:focus {
   transform: scale(0.95) !important;
 }
 
+/* Double-tap flash animation for video player */
+@keyframes ping-once {
+  0%   { transform: scale(0.6); opacity: 1; }
+  70%  { transform: scale(1.3); opacity: 0.6; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+.animate-ping-once {
+  animation: ping-once 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+

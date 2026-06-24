@@ -657,9 +657,41 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     setIsPlaying(!isPlaying);
   };
 
+  // Single/Double click detection
+  // Single click  → toggle controls (show/hide)
+  // Double click  → toggle play/pause + flash ripple
+  const clickTimerRef = useRef(null);
+  const [doubleTapFlash, setDoubleTapFlash] = useState(false);
+
   const handlePlayerClick = () => {
     if (isBlocked) return;
-    setShowControls(prev => !prev);
+
+    if (clickTimerRef.current) {
+      // ── Double click detected ──────────────────────────────────────────
+      clearTimeout(clickTimerRef.current);
+      clickTimerRef.current = null;
+
+      // Toggle play/pause
+      if (videoRef.current) {
+        if (isPlaying) {
+          videoRef.current.pause();
+        } else {
+          videoRef.current.play().catch(e => console.warn(e));
+        }
+        setIsPlaying(prev => !prev);
+      }
+
+      // Flash ripple visual feedback
+      setDoubleTapFlash(true);
+      setTimeout(() => setDoubleTapFlash(false), 400);
+    } else {
+      // ── Single click: wait 220ms to see if another click comes ─────────
+      clickTimerRef.current = setTimeout(() => {
+        clickTimerRef.current = null;
+        // Single tap → toggle controls visibility
+        setShowControls(prev => !prev);
+      }, 220);
+    }
   };
 
   const handleMouseMove = () => {
@@ -1136,6 +1168,18 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           poster=""
           playsInline
         />
+
+        {/* Double-tap flash ripple overlay — shows play/pause icon briefly on double tap */}
+        {doubleTapFlash && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+            <div className="flex items-center justify-center w-20 h-20 rounded-full bg-white/20 backdrop-blur-sm animate-ping-once">
+              {isPlaying
+                ? <Play className="w-10 h-10 text-white fill-white drop-shadow-lg" />
+                : <Pause className="w-10 h-10 text-white fill-white drop-shadow-lg" />
+              }
+            </div>
+          </div>
+        )}
 
         {/* Buffering / Loading Spinner Overlay - show during initial load OR while buffering mid-play */}
         {videoLoading && !videoError && !isBlocked && (
