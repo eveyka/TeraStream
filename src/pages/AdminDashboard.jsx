@@ -1137,7 +1137,7 @@ const AdminDashboard = () => {
                               <div className="flex items-center gap-1.5">
                                 <span className="text-xs font-bold text-white">{cookie.name}</span>
                                 {/* ⭐ Tier Badge */}
-                                {(cookie.tier || 'normal') === 'premium' ? (
+                                {(cookie.tier || cookie.cookieType || 'normal') === 'premium' ? (
                                   <span className="text-[9px] bg-yellow-500/15 border border-yellow-500/30 text-yellow-400 px-1.5 py-0.5 rounded font-black">⭐ PREMIUM</span>
                                 ) : (
                                   <span className="text-[9px] bg-blue-500/15 border border-blue-500/30 text-blue-400 px-1.5 py-0.5 rounded font-black">🔵 NORMAL</span>
@@ -1233,7 +1233,15 @@ const AdminDashboard = () => {
                         <div key={cookie.id} className="flex flex-col gap-3 p-4 bg-black/40 border border-brand-error/15 rounded-xl">
                           <div className="flex items-center justify-between">
                             <div className="flex flex-col">
-                              <span className="text-xs font-bold text-white">{cookie.name}</span>
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs font-bold text-white">{cookie.name}</span>
+                                {/* ⭐ Tier Badge */}
+                                {(cookie.tier || cookie.cookieType || 'normal') === 'premium' ? (
+                                  <span className="text-[9px] bg-yellow-500/15 border border-yellow-500/30 text-yellow-400 px-1.5 py-0.5 rounded font-black">⭐ PREMIUM</span>
+                                ) : (
+                                  <span className="text-[9px] bg-blue-500/15 border border-blue-500/30 text-blue-400 px-1.5 py-0.5 rounded font-black">🔵 NORMAL</span>
+                                )}
+                              </div>
                               <span className="text-[10px] text-brand-muted font-mono mt-0.5">
                                 Old ndus: {cookie.value.substring(0, 8)}...{cookie.value.slice(-4)}
                               </span>
