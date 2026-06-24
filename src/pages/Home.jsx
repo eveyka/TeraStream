@@ -113,7 +113,12 @@ const Home = () => {
   const [history, setHistory] = useState([]);
   const [loadingFavorites, setLoadingFavorites] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
-  const [historyLimit, setHistoryLimit] = useState(4); // local pagination
+  const [favoritesLimit, setFavoritesLimit] = useState(() => {
+    return typeof window !== 'undefined' && window.innerWidth < 768 ? 2 : 4;
+  });
+  const [historyLimit, setHistoryLimit] = useState(() => {
+    return typeof window !== 'undefined' && window.innerWidth < 768 ? 2 : 4;
+  });
 
   const searchContainerRef = useRef(null);
   const [suggestions, setSuggestions] = useState([]);
@@ -1184,56 +1189,7 @@ const Home = () => {
         )}
       </div>
 
-      {/* Cyber stats panel */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 md:gap-3 animate-fade-up z-10">
-        <div className="glass-panel border border-cyan-500/15 bg-slate-950/40 rounded-2xl p-3 flex flex-col gap-1.5 text-left hover:border-cyan-500/35 transition-all duration-300 group cursor-default hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(6,182,212,0.15)] relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-          <div className="flex items-center justify-between relative z-10">
-            <span className="text-[8.5px] text-[#94a3b8] font-black uppercase tracking-wider">Stream Player</span>
-            <div className="p-1 rounded-lg bg-cyan-500/10 text-cyan-400">
-              <Play className="w-3.5 h-3.5 fill-cyan-400/20" />
-            </div>
-          </div>
-          <div className="text-xs font-black text-white group-hover:text-cyan-400 transition-colors relative z-10">Instant Playback</div>
-          <div className="text-[8.5px] text-[#64748b] font-bold relative z-10">Seamless buffer-free engine</div>
-        </div>
 
-        <div className="glass-panel border border-purple-500/15 bg-slate-950/40 rounded-2xl p-3 flex flex-col gap-1.5 text-left hover:border-purple-500/35 transition-all duration-300 group cursor-default hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(139,92,246,0.15)] relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-tr from-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-          <div className="flex items-center justify-between relative z-10">
-            <span className="text-[8.5px] text-[#94a3b8] font-black uppercase tracking-wider">Offline Saves</span>
-            <div className="p-1 rounded-lg bg-purple-500/10 text-purple-400">
-              <Download className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="text-xs font-black text-white group-hover:text-purple-400 transition-colors relative z-10">High-Speed Download</div>
-          <div className="text-[8.5px] text-[#64748b] font-bold relative z-10">Fast direct links to storage</div>
-        </div>
-
-        <div className="glass-panel border border-emerald-500/15 bg-slate-950/40 rounded-2xl p-3 flex flex-col gap-1.5 text-left hover:border-emerald-500/35 transition-all duration-300 group cursor-default hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(16,185,129,0.15)] relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-tr from-emerald-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-          <div className="flex items-center justify-between relative z-10">
-            <span className="text-[8.5px] text-[#94a3b8] font-black uppercase tracking-wider">Multi-Resolution</span>
-            <div className="p-1 rounded-lg bg-emerald-500/10 text-emerald-400">
-              <Tv className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="text-xs font-black text-white group-hover:text-emerald-400 transition-colors relative z-10">Up to 1080p HD</div>
-          <div className="text-[8.5px] text-[#64748b] font-bold relative z-10">Crystal clear picture clarity</div>
-        </div>
-
-        <div className="glass-panel border border-[#fbbf24]/15 bg-slate-950/40 rounded-2xl p-3 flex flex-col gap-1.5 text-left hover:border-[#fbbf24]/35 transition-all duration-300 group cursor-default hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(251,191,36,0.15)] relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-tr from-[#fbbf24]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-          <div className="flex items-center justify-between relative z-10">
-            <span className="text-[8.5px] text-[#94a3b8] font-black uppercase tracking-wider">Clean Portal</span>
-            <div className="p-1 rounded-lg bg-[#fbbf24]/10 text-[#fbbf24]">
-              <Crown className="w-3.5 h-3.5 fill-[#fbbf24]/10" />
-            </div>
-          </div>
-          <div className="text-xs font-black text-white group-hover:text-[#fbbf24] transition-colors relative z-10">Premium Mode</div>
-          <div className="text-[8.5px] text-[#64748b] font-bold relative z-10">Ad-free playback interface</div>
-        </div>
-      </div>
 
       {/* Parser Box */}
       <div className="cyber-card-glow bg-slate-900/60 backdrop-blur-xl border border-cyan-500/10 rounded-3xl p-5 md:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.6)] relative overflow-hidden animate-fade-up z-10 bg-cyber-grid">
@@ -1917,79 +1873,92 @@ const Home = () => {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {favorites.map((vid) => (
-                  <div 
-                    key={vid.id} 
-                    onMouseMove={handleMouseMove}
-                    onMouseLeave={handleMouseLeave}
-                    className="bg-[#10131a] border border-white/5 rounded-2xl p-3 flex flex-col justify-between hover:border-zinc-800 transition-all duration-300 group card-interactive card-shine"
-                  >
+              <div className="flex flex-col gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                  {favorites.slice(0, favoritesLimit).map((vid) => (
                     <div 
-                      onClick={() => playVideo(vid.id)}
-                      className="cursor-pointer flex flex-col gap-0"
+                      key={vid.id} 
+                      onMouseMove={handleMouseMove}
+                      onMouseLeave={handleMouseLeave}
+                      className="bg-[#10131a] border border-white/5 rounded-2xl p-3 flex flex-col justify-between hover:border-zinc-800 transition-all duration-300 group card-interactive card-shine"
                     >
-                      {/* Thumbnail Container */}
-                      <div className="aspect-[3/4] rounded-xl overflow-hidden relative border border-white/5 select-none bg-[#090b0f]">
-                        <LazyThumbnail
-                          src={vid.thumbnail || 'https://picsum.photos/300/400'}
-                          alt={vid.title}
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-                        
-                        {/* Quality Badge (Top-Right for Bookmarks) */}
-                        <div className="absolute top-2 right-2 bg-black/65 border border-white/10 text-white font-mono text-[9px] font-black px-2 py-0.5 rounded shadow select-none">
-                          {getQualityBadge(vid.size)}
+                      <div 
+                        onClick={() => playVideo(vid.id)}
+                        className="cursor-pointer flex flex-col gap-0"
+                      >
+                        {/* Thumbnail Container */}
+                        <div className="aspect-[3/4] rounded-xl overflow-hidden relative border border-white/5 select-none bg-[#090b0f]">
+                          <LazyThumbnail
+                            src={vid.thumbnail || 'https://picsum.photos/300/400'}
+                            alt={vid.title}
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
+                          
+                          {/* Quality Badge (Top-Right for Bookmarks) */}
+                          <div className="absolute top-2 right-2 bg-black/65 border border-white/10 text-white font-mono text-[9px] font-black px-2 py-0.5 rounded shadow select-none">
+                            {getQualityBadge(vid.size)}
+                          </div>
+
+                          {/* Duration Badge (Bottom-Left) */}
+                          <div className="absolute bottom-2 left-2 bg-black/70 backdrop-blur-sm px-1.5 py-0.5 rounded text-[9px] font-mono font-bold text-white select-none">
+                            {getDurationBadge(vid)}
+                          </div>
+
+                          {/* Size Badge (Bottom-Right) */}
+                          {vid.size && (
+                            <div className="absolute bottom-2 right-2 bg-black/70 backdrop-blur-sm px-1.5 py-0.5 rounded text-[9px] font-mono font-bold text-white select-none">
+                              {vid.size}
+                            </div>
+                          )}
+
+                          {/* Play overlay */}
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/10 group-hover:bg-black/40 transition-colors duration-300">
+                            <div className="p-2.5 rounded-full bg-white/20 border border-white/30 backdrop-blur-sm text-white flex items-center justify-center shadow-lg transition-transform duration-300 group-hover:scale-115">
+                              <Play className="w-4 h-4 fill-white text-white translate-x-0.5" />
+                            </div>
+                          </div>
                         </div>
 
-                        {/* Duration Badge (Bottom-Left) */}
-                        <div className="absolute bottom-2 left-2 bg-black/70 backdrop-blur-sm px-1.5 py-0.5 rounded text-[9px] font-mono font-bold text-white select-none">
-                          {getDurationBadge(vid)}
-                        </div>
-
-                        {/* Size Badge (Bottom-Right) */}
-                        {vid.size && (
-                          <div className="absolute bottom-2 right-2 bg-black/70 backdrop-blur-sm px-1.5 py-0.5 rounded text-[9px] font-mono font-bold text-white select-none">
-                            {vid.size}
-                          </div>
-                        )}
-
-                        {/* Play overlay */}
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/10 group-hover:bg-black/40 transition-colors duration-300">
-                          <div className="p-2.5 rounded-full bg-white/20 border border-white/30 backdrop-blur-sm text-white flex items-center justify-center shadow-lg transition-transform duration-300 group-hover:scale-115">
-                            <Play className="w-4 h-4 fill-white text-white translate-x-0.5" />
-                          </div>
+                        {/* Info */}
+                        <h4 className="text-xs font-bold text-white leading-snug line-clamp-2 mt-3 mb-1 min-h-[32px] text-left group-hover:text-[#06b6d4] transition-colors">
+                          {vid.title}
+                        </h4>
+                        <div className="text-[10px] text-slate-400 font-semibold mb-3 text-left">
+                          {formatDateWithTime(vid.savedAt || vid.createdAt)}
                         </div>
                       </div>
 
-                      {/* Info */}
-                      <h4 className="text-xs font-bold text-white leading-snug line-clamp-2 mt-3 mb-1 min-h-[32px] text-left group-hover:text-[#06b6d4] transition-colors">
-                        {vid.title}
-                      </h4>
-                      <div className="text-[10px] text-slate-400 font-semibold mb-3 text-left">
-                        {formatDateWithTime(vid.savedAt || vid.createdAt)}
+                      {/* Action Buttons */}
+                      <div className="grid grid-cols-2 gap-2 mt-auto">
+                        <button
+                          onClick={(e) => handleDownloadHistoryVideo(e, vid)}
+                          className="bg-[#10b981] hover:bg-emerald-600 text-white text-[11px] font-extrabold py-2 px-2 rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer select-none btn-tactile"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Download</span>
+                        </button>
+                        <button
+                          onClick={(e) => handleRemoveFavorite(e, vid.id)}
+                          className="bg-[#f43f5e] hover:bg-rose-600 text-white text-[11px] font-extrabold py-2 px-2 rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer select-none btn-tactile"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Remove</span>
+                        </button>
                       </div>
                     </div>
+                  ))}
+                </div>
 
-                    {/* Action Buttons */}
-                    <div className="grid grid-cols-2 gap-2 mt-auto">
-                      <button
-                        onClick={(e) => handleDownloadHistoryVideo(e, vid)}
-                        className="bg-[#10b981] hover:bg-emerald-600 text-white text-[11px] font-extrabold py-2 px-2 rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer select-none btn-tactile"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        <span>Download</span>
-                      </button>
-                      <button
-                        onClick={(e) => handleRemoveFavorite(e, vid.id)}
-                        className="bg-[#f43f5e] hover:bg-rose-600 text-white text-[11px] font-extrabold py-2 px-2 rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer select-none btn-tactile"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Remove</span>
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                {/* Load More Bookmarks Button */}
+                {favorites.length > favoritesLimit && (
+                  <button
+                    onClick={() => setFavoritesLimit(prev => prev + (window.innerWidth < 768 ? 2 : 4))}
+                    className="border border-white/10 hover:border-white/20 bg-[#16181d] px-6 py-2.5 rounded-full text-xs text-[#94a3b8] hover:text-white font-semibold transition-colors flex items-center justify-center gap-1.5 mx-auto mt-6 shadow-md cursor-pointer select-none active:scale-95 btn-tactile"
+                  >
+                    <ChevronDown className="w-3.5 h-3.5" />
+                    <span>Load More Bookmarks</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -2109,7 +2078,7 @@ const Home = () => {
                 {/* Load More Button */}
                 {history.length > historyLimit && (
                   <button
-                    onClick={() => setHistoryLimit(prev => prev + 4)}
+                    onClick={() => setHistoryLimit(prev => prev + (window.innerWidth < 768 ? 2 : 4))}
                     className="border border-white/10 hover:border-white/20 bg-[#16181d] px-6 py-2.5 rounded-full text-xs text-[#94a3b8] hover:text-white font-semibold transition-colors flex items-center justify-center gap-1.5 mx-auto mt-6 shadow-md cursor-pointer select-none active:scale-95 btn-tactile"
                   >
                     <ChevronDown className="w-3.5 h-3.5" />
