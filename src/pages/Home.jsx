@@ -12,10 +12,47 @@ import {
   History, Compass, Heart, Clipboard, X, ArrowRight, Crown, Download, Bookmark, Tv, ChevronDown, Trash2, Eye, Share2, Loader2, Flag, Edit, Coins, Move
 } from 'lucide-react';
 
+const LazyThumbnail = ({ src, alt }) => {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <div className="w-full h-full relative">
+      <img
+        src={src}
+        alt={alt}
+        onLoad={() => setLoaded(true)}
+        loading="lazy"
+        className={`w-full h-full object-cover transition-all duration-700 ${loaded ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}
+      />
+      {!loaded && (
+        <div className="absolute inset-0 bg-white/[0.03] animate-shimmer" />
+      )}
+    </div>
+  );
+};
+
 const Home = () => {
   const { user, isGuest, isAdmin, updateProfileState } = useAuth();
 
   const [coinAlert, setCoinAlert] = useState(false);
+
+  const handleMouseMove = (e) => {
+    const card = e.currentTarget;
+    const rect = card.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const xc = rect.width / 2;
+    const yc = rect.height / 2;
+    const angleX = (yc - y) / 16;
+    const angleY = (x - xc) / 16;
+    card.style.transform = `perspective(1000px) rotateX(${angleX}deg) rotateY(${angleY}deg) scale3d(1.02, 1.02, 1.02)`;
+    card.style.setProperty('--x', `${x}px`);
+    card.style.setProperty('--y', `${y}px`);
+  };
+
+  const handleMouseLeave = (e) => {
+    const card = e.currentTarget;
+    card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+  };
   const navigate = useNavigate();
   const location = useLocation();
   const { id: pathId } = useParams();
@@ -1659,7 +1696,9 @@ const Home = () => {
                 {favorites.map((vid) => (
                   <div 
                     key={vid.id} 
-                    className="bg-[#10131a] border border-white/5 rounded-2xl p-3 flex flex-col justify-between hover:border-zinc-800 transition-all duration-300 group"
+                    onMouseMove={handleMouseMove}
+                    onMouseLeave={handleMouseLeave}
+                    className="bg-[#10131a] border border-white/5 rounded-2xl p-3 flex flex-col justify-between hover:border-zinc-800 transition-all duration-300 group card-interactive card-shine"
                   >
                     <div 
                       onClick={() => playVideo(vid.id)}
@@ -1667,10 +1706,9 @@ const Home = () => {
                     >
                       {/* Thumbnail Container */}
                       <div className="aspect-[3/4] rounded-xl overflow-hidden relative border border-white/5 select-none bg-[#090b0f]">
-                        <img
+                        <LazyThumbnail
                           src={vid.thumbnail || 'https://picsum.photos/300/400'}
                           alt={vid.title}
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
                         
@@ -1712,14 +1750,14 @@ const Home = () => {
                     <div className="grid grid-cols-2 gap-2 mt-auto">
                       <button
                         onClick={(e) => handleDownloadHistoryVideo(e, vid)}
-                        className="bg-[#10b981] hover:bg-emerald-600 text-white text-[11px] font-extrabold py-2 px-2 rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer select-none"
+                        className="bg-[#10b981] hover:bg-emerald-600 text-white text-[11px] font-extrabold py-2 px-2 rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer select-none btn-tactile"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>Download</span>
                       </button>
                       <button
                         onClick={(e) => handleRemoveFavorite(e, vid.id)}
-                        className="bg-[#f43f5e] hover:bg-rose-600 text-white text-[11px] font-extrabold py-2 px-2 rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer select-none"
+                        className="bg-[#f43f5e] hover:bg-rose-600 text-white text-[11px] font-extrabold py-2 px-2 rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer select-none btn-tactile"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>Remove</span>
@@ -1772,7 +1810,9 @@ const Home = () => {
                   {history.slice(0, historyLimit).map((item) => (
                     <div 
                       key={item.id || item.videoId} 
-                      className="bg-[#10131a] border border-white/5 rounded-2xl p-3 flex flex-col justify-between hover:border-zinc-800 transition-all duration-300 group"
+                      onMouseMove={handleMouseMove}
+                      onMouseLeave={handleMouseLeave}
+                      className="bg-[#10131a] border border-white/5 rounded-2xl p-3 flex flex-col justify-between hover:border-zinc-800 transition-all duration-300 group card-interactive card-shine"
                     >
                       <div 
                         onClick={() => playVideo(item.videoId || item.id)}
@@ -1780,10 +1820,9 @@ const Home = () => {
                       >
                         {/* Thumbnail Container */}
                         <div className="aspect-[3/4] rounded-xl overflow-hidden relative border border-white/5 select-none bg-[#090b0f]">
-                          <img
+                          <LazyThumbnail
                             src={item.thumbnail || 'https://picsum.photos/300/400'}
                             alt={item.title}
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
                           
@@ -1825,14 +1864,14 @@ const Home = () => {
                       <div className="grid grid-cols-2 gap-2 mt-auto">
                         <button
                           onClick={(e) => handleDownloadHistoryVideo(e, item)}
-                          className="bg-[#10b981] hover:bg-emerald-600 text-white text-[11px] font-extrabold py-2 px-2 rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer select-none"
+                          className="bg-[#10b981] hover:bg-emerald-600 text-white text-[11px] font-extrabold py-2 px-2 rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer select-none btn-tactile"
                         >
                           <Download className="w-3.5 h-3.5" />
                           <span>Download</span>
                         </button>
                         <button
                           onClick={(e) => handleRemoveHistoryItem(e, item.id || item.videoId)}
-                          className="bg-[#f43f5e] hover:bg-rose-600 text-white text-[11px] font-extrabold py-2 px-2 rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer select-none"
+                          className="bg-[#f43f5e] hover:bg-rose-600 text-white text-[11px] font-extrabold py-2 px-2 rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer select-none btn-tactile"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>Remove</span>
@@ -1846,7 +1885,7 @@ const Home = () => {
                 {history.length > historyLimit && (
                   <button
                     onClick={() => setHistoryLimit(prev => prev + 4)}
-                    className="border border-white/10 hover:border-white/20 bg-[#16181d] px-6 py-2.5 rounded-full text-xs text-[#94a3b8] hover:text-white font-semibold transition-colors flex items-center justify-center gap-1.5 mx-auto mt-6 shadow-md cursor-pointer select-none active:scale-95"
+                    className="border border-white/10 hover:border-white/20 bg-[#16181d] px-6 py-2.5 rounded-full text-xs text-[#94a3b8] hover:text-white font-semibold transition-colors flex items-center justify-center gap-1.5 mx-auto mt-6 shadow-md cursor-pointer select-none active:scale-95 btn-tactile"
                   >
                     <ChevronDown className="w-3.5 h-3.5" />
                     <span>Load More History</span>
