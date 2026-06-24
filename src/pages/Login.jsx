@@ -130,18 +130,36 @@ const Login = () => {
             </div>
           </div>
 
-          {/* Remember Me */}
-          <div className="flex items-center gap-2 mt-2">
-            <input
-              type="checkbox"
-              id="remember"
-              checked={rememberMe}
-              onChange={(e) => setRememberMe(e.target.checked)}
-              className="w-4 h-4 rounded bg-black/40 border border-white/10 text-brand-primary focus:ring-brand-primary focus:ring-offset-black accent-brand-primary"
-            />
-            <label htmlFor="remember" className="text-xs font-semibold text-brand-muted select-none">
+          {/* Remember Me — large tap target for mobile */}
+          <div
+            role="checkbox"
+            aria-checked={rememberMe}
+            tabIndex={0}
+            onClick={() => setRememberMe(prev => !prev)}
+            onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') setRememberMe(prev => !prev); }}
+            className="flex items-center gap-3 mt-2 cursor-pointer select-none py-2 px-1 rounded-xl"
+            style={{ minHeight: 44, WebkitTapHighlightColor: 'transparent' }}
+          >
+            {/* Custom checkbox box */}
+            <div
+              className={`
+                flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center
+                transition-all duration-200
+                ${rememberMe
+                  ? 'bg-brand-primary border-brand-primary'
+                  : 'bg-black/40 border-white/20'
+                }
+              `}
+            >
+              {rememberMe && (
+                <svg className="w-3 h-3 text-white" viewBox="0 0 12 12" fill="none">
+                  <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              )}
+            </div>
+            <span className="text-sm font-semibold text-brand-muted">
               Remember me on this device
-            </label>
+            </span>
           </div>
 
           <button
