@@ -1086,13 +1086,17 @@ const Home = () => {
   };
 
   const getQualityBadge = (size) => {
-    if (!size) return '720P';
-    if (size.toLowerCase().includes('gb')) return '1080P';
-    const mb = parseFloat(size);
-    if (isNaN(mb)) return '720P';
-    if (mb > 150) return '1080P';
-    if (mb > 50) return '720P';
-    if (mb > 15) return '480P';
+    if (size === null || size === undefined) return '720P';
+    // size can be a number (bytes from API) or a formatted string like "1.2 GB"
+    const sizeStr = String(size);
+    if (sizeStr.toLowerCase().includes('gb')) return '1080P';
+    // If numeric bytes value
+    const numericBytes = typeof size === 'number' ? size / (1024 * 1024) : parseFloat(sizeStr);
+    if (isNaN(numericBytes)) return '720P';
+    if (numericBytes > 500) return '1080P';
+    if (numericBytes > 150) return '1080P';
+    if (numericBytes > 50) return '720P';
+    if (numericBytes > 15) return '480P';
     return '360P';
   };
 
