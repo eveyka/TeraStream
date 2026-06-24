@@ -114,6 +114,11 @@ const Home = () => {
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [historyLimit, setHistoryLimit] = useState(4); // local pagination
 
+  const searchContainerRef = useRef(null);
+  const [suggestions, setSuggestions] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+
   const [posts, setPosts] = useState([]);
   const [loadingPosts, setLoadingPosts] = useState(false);
   const [selectedPost, setSelectedPost] = useState(null);
@@ -279,11 +284,29 @@ const Home = () => {
 
   const fetchFavorites = async () => {
     if (!user || isGuest) return;
-    setLoadingFavorites(true);
+    const cacheKey = `favorites_cache_${user.uid}`;
+    
+    let hasCache = false;
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        setFavorites(JSON.parse(cached) || []);
+        hasCache = true;
+      }
+    } catch (_) {}
+
+    if (!hasCache) {
+      setLoadingFavorites(true);
+    }
+
     try {
       const res = await api.get('/favorites');
       if (res.data.status === 'success') {
-        setFavorites(res.data.data || []);
+        const freshData = res.data.data || [];
+        setFavorites(freshData);
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(freshData));
+        } catch (_) {}
       }
     } catch (_) {}
     setLoadingFavorites(false);
@@ -291,15 +314,116 @@ const Home = () => {
 
   const fetchHistory = async () => {
     if (!user || isGuest) return;
-    setLoadingHistory(true);
+    const cacheKey = `history_cache_${user.uid}`;
+    
+    let hasCache = false;
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        setHistory(JSON.parse(cached) || []);
+        hasCache = true;
+      }
+    } catch (_) {}
+
+    if (!hasCache) {
+      setLoadingHistory(true);
+    }
+
     try {
       const res = await api.get('/history');
       if (res.data.status === 'success') {
-        setHistory(res.data.data || []);
+        const freshData = res.data.data || [];
+        setHistory(freshData);
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(freshData));
+        } catch (_) {}
       }
     } catch (_) {}
     setLoadingHistory(false);
   };
+
+  // Autocomplete debounced effect (Option 3)
+  useEffect(() => {
+    if (!url.trim()) {
+      setSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
+
+    // Ignore if input is a valid HTTP/S link
+    const isLink = url.trim().startsWith('http://') || url.trim().startsWith('https://');
+    if (isLink) {
+      setSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
+
+    const delayDebounce = setTimeout(async () => {
+      setSuggestionsLoading(true);
+      try {
+        const q = url.toLowerCase().trim();
+        const localMatches = [];
+
+        // Search local history
+        if (history && history.length > 0) {
+          history.forEach(item => {
+            if ((item.title || '').toLowerCase().includes(q)) {
+              localMatches.push({ ...item, type: 'history' });
+            }
+          });
+        }
+
+        // Search local favorites
+        if (favorites && favorites.length > 0) {
+          favorites.forEach(item => {
+            if ((item.title || '').toLowerCase().includes(q) && !localMatches.some(m => (m.id || m.videoId) === (item.id || item.videoId))) {
+              localMatches.push({ ...item, type: 'favorite' });
+            }
+          });
+        }
+
+        // Fetch from backend public search
+        let publicMatches = [];
+        try {
+          const res = await api.get(`/video/search?query=${encodeURIComponent(q)}&limit=6`);
+          if (res.data.status === 'success' && res.data.data) {
+            publicMatches = res.data.data.map(item => ({ ...item, type: 'public' }));
+          }
+        } catch (err) {
+          console.warn('Autocomplete search API error:', err.message);
+        }
+
+        // Merge keeping history and favorites first, deduplicating on id/videoId
+        const merged = [...localMatches];
+        publicMatches.forEach(item => {
+          const itemId = item.id || item.videoId;
+          if (!merged.some(m => (m.id || m.videoId) === itemId)) {
+            merged.push(item);
+          }
+        });
+
+        setSuggestions(merged.slice(0, 6));
+        setShowSuggestions(merged.length > 0);
+      } catch (err) {
+        console.error('Error matching search autocomplete:', err);
+      } finally {
+        setSuggestionsLoading(false);
+      }
+    }, 250);
+
+    return () => clearTimeout(delayDebounce);
+  }, [url, history, favorites]);
+
+  // Click outside to dismiss autocomplete dropdown
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const fetchPosts = async () => {
     // Cache notifications for 10 minutes to avoid repeated Firestore reads
@@ -926,7 +1050,15 @@ const Home = () => {
     e.stopPropagation();
     try {
       await api.delete(`/history/${videoId}`);
-      setHistory(prev => prev.filter(item => item.id !== videoId));
+      setHistory(prev => {
+        const updated = prev.filter(item => item.id !== videoId);
+        try {
+          if (user) {
+            localStorage.setItem(`history_cache_${user.uid}`, JSON.stringify(updated));
+          }
+        } catch (_) {}
+        return updated;
+      });
     } catch (err) {
       console.error('Failed to remove history item:', err.message);
     }
@@ -936,7 +1068,15 @@ const Home = () => {
     e.stopPropagation();
     try {
       await api.delete('/favorites/remove', { data: { videoId } });
-      setFavorites(prev => prev.filter(v => v.id !== videoId));
+      setFavorites(prev => {
+        const updated = prev.filter(v => v.id !== videoId);
+        try {
+          if (user) {
+            localStorage.setItem(`favorites_cache_${user.uid}`, JSON.stringify(updated));
+          }
+        } catch (_) {}
+        return updated;
+      });
     } catch (err) {
       console.error('Failed to remove favorite:', err.message);
     }
@@ -1074,13 +1214,18 @@ const Home = () => {
         <form onSubmit={(e) => handleAction(e, 'play')} className="flex flex-col gap-4 relative z-10">
           
           {/* Input wrapper with embedded PASTE button */}
-          <div className="relative">
-            <Link2 className="absolute left-4 top-1/2 -translate-y-1/2 text-cyan-400/85 w-4.5 h-4.5 animate-pulse" />
+          <div ref={searchContainerRef} className="relative">
+            {suggestionsLoading ? (
+              <Loader2 className="absolute left-4 top-1/2 -translate-y-1/2 text-cyan-400 w-4.5 h-4.5 animate-spin" />
+            ) : (
+              <Link2 className="absolute left-4 top-1/2 -translate-y-1/2 text-cyan-400/85 w-4.5 h-4.5 animate-pulse" />
+            )}
             <input
               type="text"
               required
               value={url}
               onChange={(e) => setUrl(e.target.value)}
+              onFocus={() => { if (suggestions.length > 0) setShowSuggestions(true); }}
               placeholder="Paste your TeraBox link here..."
               className="w-full pl-11 pr-24 py-4 bg-black/50 border border-white/10 rounded-2xl text-sm text-white placeholder-slate-600 font-semibold transition-all duration-300 focus:border-cyan-500/80 focus:shadow-[0_0_30px_rgba(6,182,212,0.25)] focus:outline-none"
             />
@@ -1092,6 +1237,59 @@ const Home = () => {
               <Clipboard className="w-3.5 h-3.5" />
               <span>PASTE</span>
             </button>
+
+            {showSuggestions && suggestions.length > 0 && (
+              <div className="absolute left-0 right-0 mt-2 bg-[#0d1017]/95 backdrop-blur-2xl border border-white/10 rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.5)] z-50 flex flex-col divide-y divide-white/5 animate-fade-in">
+                {suggestions.map((item) => (
+                  <div
+                    key={item.id || item.videoId}
+                    onClick={() => {
+                      setUrl(item.rawUrl || item.shortUrl || item.title || '');
+                      setShowSuggestions(false);
+                      playVideo(item.id || item.videoId);
+                    }}
+                    className="flex items-center gap-3 p-3 hover:bg-white/[0.04] transition-all duration-200 cursor-pointer group"
+                  >
+                    {/* Small Thumbnail */}
+                    <div className="w-10 h-13 rounded-lg overflow-hidden flex-shrink-0 bg-[#090b0f] border border-white/5 relative">
+                      <img
+                        src={item.thumbnail || 'https://picsum.photos/300/400'}
+                        alt={item.title}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                    {/* Suggestion Info */}
+                    <div className="flex-1 min-w-0 flex flex-col text-left">
+                      <span className="text-xs font-bold text-white/90 group-hover:text-cyan-400 transition-colors line-clamp-1">
+                        {item.title}
+                      </span>
+                      <div className="flex items-center gap-2 mt-1">
+                        {item.size && (
+                          <span className="text-[10px] font-mono text-slate-500">{item.size}</span>
+                        )}
+                        {item.type === 'history' && (
+                          <span className="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                            Recent History
+                          </span>
+                        )}
+                        {item.type === 'favorite' && (
+                          <span className="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-pink-500/10 text-pink-400 border border-pink-500/20">
+                            Bookmarked
+                          </span>
+                        )}
+                        {item.type === 'public' && (
+                          <span className="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                            Public
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    {/* Action Arrow indicator */}
+                    <ArrowRight className="w-4 h-4 text-white/20 group-hover:text-cyan-400 group-hover:translate-x-0.5 transition-all flex-shrink-0 mr-1" />
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Action buttons */}

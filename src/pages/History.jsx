@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import { History as HistoryIcon, Play, Trash2, Download, RotateCcw, Loader2 } from 'lucide-react';
 
 const LazyThumbnail = ({ src, alt }) => {
@@ -23,19 +24,45 @@ const LazyThumbnail = ({ src, alt }) => {
 
 const History = () => {
   const navigate = useNavigate();
+  const { user, isGuest } = useAuth();
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const fetchHistory = async () => {
-    setLoading(true);
+    if (!user || isGuest) {
+      setLoading(false);
+      return;
+    }
+    const cacheKey = `history_cache_${user.uid}`;
+    
+    let hasCache = false;
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        setHistory(JSON.parse(cached) || []);
+        setLoading(false);
+        hasCache = true;
+      }
+    } catch (_) {}
+
+    if (!hasCache) {
+      setLoading(true);
+    }
+
     try {
       const res = await api.get('/history');
       if (res.data.status === 'success') {
-        setHistory(res.data.data);
+        const freshData = res.data.data || [];
+        setHistory(freshData);
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(freshData));
+        } catch (_) {}
       }
     } catch (err) {
-      setError('Failed to fetch watch history.');
+      if (!hasCache) {
+        setError('Failed to fetch watch history.');
+      }
     } finally {
       setLoading(false);
     }
@@ -43,7 +70,7 @@ const History = () => {
 
   useEffect(() => {
     fetchHistory();
-  }, []);
+  }, [user, isGuest]);
 
   const handlePlay = (id) => {
     navigate(`/home?id=${id}&autoplay=true`);
@@ -54,6 +81,9 @@ const History = () => {
       try {
         await api.delete('/history/clear');
         setHistory([]);
+        if (user) {
+          localStorage.removeItem(`history_cache_${user.uid}`);
+        }
       } catch (_) {}
     }
   };
@@ -62,7 +92,15 @@ const History = () => {
     e.stopPropagation();
     try {
       await api.delete(`/history/${videoId}`);
-      setHistory(prev => prev.filter(item => item.id !== videoId));
+      setHistory(prev => {
+        const updated = prev.filter(item => item.id !== videoId);
+        if (user) {
+          try {
+            localStorage.setItem(`history_cache_${user.uid}`, JSON.stringify(updated));
+          } catch (_) {}
+        }
+        return updated;
+      });
     } catch (err) {
       console.error('Failed to remove history item:', err.message);
     }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import { Heart, Play, Trash2, Download, Loader2 } from 'lucide-react';
 
 const LazyThumbnail = ({ src, alt }) => {
@@ -23,19 +24,45 @@ const LazyThumbnail = ({ src, alt }) => {
 
 const Favorites = () => {
   const navigate = useNavigate();
+  const { user, isGuest } = useAuth();
   const [favorites, setFavorites] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const fetchFavorites = async () => {
-    setLoading(true);
+    if (!user || isGuest) {
+      setLoading(false);
+      return;
+    }
+    const cacheKey = `favorites_cache_${user.uid}`;
+    
+    let hasCache = false;
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        setFavorites(JSON.parse(cached) || []);
+        setLoading(false);
+        hasCache = true;
+      }
+    } catch (_) {}
+
+    if (!hasCache) {
+      setLoading(true);
+    }
+
     try {
       const res = await api.get('/favorites');
       if (res.data.status === 'success') {
-        setFavorites(res.data.data);
+        const freshData = res.data.data || [];
+        setFavorites(freshData);
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(freshData));
+        } catch (_) {}
       }
     } catch (err) {
-      setError('Failed to fetch favorite videos.');
+      if (!hasCache) {
+        setError('Failed to fetch favorite videos.');
+      }
     } finally {
       setLoading(false);
     }
@@ -43,7 +70,7 @@ const Favorites = () => {
 
   useEffect(() => {
     fetchFavorites();
-  }, []);
+  }, [user, isGuest]);
 
   const handlePlay = (id) => {
     navigate(`/home?id=${id}&autoplay=true`);
@@ -53,7 +80,15 @@ const Favorites = () => {
     e.stopPropagation(); // Avoid triggering card click navigate
     try {
       await api.delete('/favorites/remove', { data: { videoId } });
-      setFavorites(prev => prev.filter(v => v.id !== videoId));
+      setFavorites(prev => {
+        const updated = prev.filter(v => v.id !== videoId);
+        if (user) {
+          try {
+            localStorage.setItem(`favorites_cache_${user.uid}`, JSON.stringify(updated));
+          } catch (_) {}
+        }
+        return updated;
+      });
     } catch (_) {}
   };
 
