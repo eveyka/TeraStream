@@ -26,11 +26,80 @@ import BuyPremium from '../pages/BuyPremium';
 import TermsOfService from '../pages/TermsOfService';
 import PrivacyPolicy from '../pages/PrivacyPolicy';
 
+// Full-screen branded loader shown while auth state is being verified
+// Replaces the black screen that appeared during loading
+const AuthLoader = () => (
+  <div style={{
+    position: 'fixed', inset: 0, zIndex: 9999,
+    background: 'var(--brand-bg, #080a10)',
+    display: 'flex', flexDirection: 'column',
+    alignItems: 'center', justifyContent: 'center', gap: '1.5rem'
+  }}>
+    {/* Glow blobs */}
+    <div style={{
+      position: 'absolute', top: '25%', left: '25%',
+      width: '18rem', height: '18rem', borderRadius: '50%',
+      background: 'radial-gradient(circle, rgba(139,92,246,0.18) 0%, transparent 70%)',
+      filter: 'blur(40px)', pointerEvents: 'none'
+    }} />
+    <div style={{
+      position: 'absolute', bottom: '25%', right: '25%',
+      width: '18rem', height: '18rem', borderRadius: '50%',
+      background: 'radial-gradient(circle, rgba(59,130,246,0.18) 0%, transparent 70%)',
+      filter: 'blur(40px)', pointerEvents: 'none'
+    }} />
+
+    {/* Spinner rings */}
+    <div style={{ position: 'relative', width: 72, height: 72 }}>
+      {[
+        { size: 72, color: '#06b6d4', dur: '1.2s', dir: 'normal' },
+        { size: 54, color: '#3b82f6', dur: '0.9s', dir: 'reverse' },
+        { size: 38, color: '#8b5cf6', dur: '0.6s', dir: 'normal' },
+      ].map(({ size, color, dur, dir }, i) => (
+        <div key={i} style={{
+          position: 'absolute',
+          top: '50%', left: '50%',
+          width: size, height: size,
+          marginTop: -size / 2, marginLeft: -size / 2,
+          border: '3px solid transparent',
+          borderTopColor: color,
+          borderRadius: '50%',
+          animation: `ts-spin ${dur} linear ${dir} infinite`,
+        }} />
+      ))}
+      <div style={{
+        position: 'absolute', top: '50%', left: '50%',
+        width: 14, height: 14,
+        marginTop: -7, marginLeft: -7,
+        borderRadius: '50%',
+        background: 'var(--brand-bg, #080a10)',
+        boxShadow: '0 0 10px rgba(59,130,246,0.5)'
+      }} />
+    </div>
+
+    {/* Brand name */}
+    <p style={{
+      margin: 0, fontSize: 13, fontWeight: 700, letterSpacing: '0.12em',
+      textTransform: 'uppercase',
+      background: 'linear-gradient(135deg, #06b6d4, #3b82f6, #8b5cf6)',
+      WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+      backgroundClip: 'text'
+    }}>TeraStream</p>
+
+    <style>{`
+      @keyframes ts-spin {
+        from { transform: rotate(0deg); }
+        to   { transform: rotate(360deg); }
+      }
+    `}</style>
+  </div>
+);
+
 // Route guard for normal registered users
 const UserRoute = ({ children }) => {
   const { isLoggedIn, loading } = useAuth();
   
-  if (loading) return null;
+  if (loading) return <AuthLoader />;
   if (!isLoggedIn) {
     return <Navigate to="/login" replace />;
   }
@@ -41,7 +110,7 @@ const UserRoute = ({ children }) => {
 const AdminRoute = ({ children }) => {
   const { isLoggedIn, isAdmin, loading } = useAuth();
 
-  if (loading) return null;
+  if (loading) return <AuthLoader />;
   if (!isLoggedIn || !isAdmin) {
     return <Navigate to="/" replace />;
   }
