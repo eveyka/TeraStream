@@ -44,6 +44,43 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- Razorpay Payment SDK Preload -->
     <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+
+    <!-- FAQ Schema Markup for SEO -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [{
+        "@type": "Question",
+        "name": "How does TeraStream parse TeraBox links?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Our backend simulates a secure web session, follows redirects, extracts authorization tokens, and queries file listing APIs to get the source download streams."
+        }
+      }, {
+        "@type": "Question",
+        "name": "Why do I need a TeraBox session cookie (ndus)?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "TeraBox restricts file access from third parties. Providing your session cookie authenticates the parser under your account privileges for HD quality playback."
+        }
+      }, {
+        "@type": "Question",
+        "name": "Does TeraStream support HTTP Range requests?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes! Our proxy backend fully supports range-headers, returning '206 Partial Content' streams so HTML5 players can buffer and seek to any second instantly."
+        }
+      }, {
+        "@type": "Question",
+        "name": "Is it safe to play files here?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Absolutely. We only act as a streaming bridge between you and the TeraBox CDN. Your credentials are saved only in your browser and never logged in our databases."
+        }
+      }]
+    }
+    </script>
   </head>
   <body class="bg-brand-bg text-brand-text transition-colors duration-300">
     <div id="root"></div>
