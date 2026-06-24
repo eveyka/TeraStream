@@ -294,8 +294,9 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   }, [initialProgress]);
 
   // Sync currentSrc when src prop changes.
-  // 1. Pre-warm the Cloudflare Worker cache (HEAD request).
-  // 2. Fetch final CDN URL via ?mode=geturl for direct playback (bypass Worker proxy).
+  // 1. Check localStorage for cached final CDN URL → instant replay for returning users.
+  // 2. If not cached, fetch via ?mode=geturl → Worker resolves redirect chain.
+  // 3. Save resolved URL to localStorage with expiry for future instant playback.
   useEffect(() => {
     if (src && src !== currentSrc) {
       setCurrentSrc(src);
@@ -305,8 +306,20 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       setVideoLoading(true);
       setTriedProxy(false);
 
-      // 🔥 Resolve final CDN URL from Worker — play directly from TeraBox CDN (no proxy overhead)
       if (src.includes('workers.dev') || src.includes('cloudflare')) {
+        // ── Step 1: Check localStorage cache ──────────────────────────────────
+        // Key by videoId or fs_id (stable across sessions, unlike the signed token URL)
+        const cacheKey = `ts_cdn_${fs_id || videoId || ''}`;
+        try {
+          const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+          if (cached?.finalUrl && cached?.expiresAt > Date.now() + 120_000) { // 2-min safety buffer
+            console.log('[VideoPlayer] ⚡ Instant CDN URL from localStorage cache!');
+            setDirectCdnSrc(cached.finalUrl);
+            return; // No network call needed!
+          }
+        } catch {}
+
+        // ── Step 2: Fetch final CDN URL from Worker ────────────────────────────
         const geturlEndpoint = src
           .replace(/&file_name=[^&]*/g, '')
           .replace(/\?token=/, '?mode=geturl&token=');
@@ -316,6 +329,19 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           .then(data => {
             if (!data.error && data.finalUrl) {
               console.log('[VideoPlayer] Direct CDN URL resolved:', data.finalUrl.substring(0, 60) + '...', data.cached ? '(cached)' : '(fresh)');
+
+              // ── Step 3: Save to localStorage with expiry ─────────────────────
+              // Parse expires= timestamp from the CDN URL (TeraBox embeds it in query params)
+              try {
+                const expiresMatch = data.finalUrl.match(/[?&]expires=(\d+)/);
+                const expiresAt = expiresMatch
+                  ? parseInt(expiresMatch[1]) * 1000          // Unix seconds → ms
+                  : Date.now() + 6 * 3600 * 1000;            // fallback: 6h
+                if (cacheKey !== 'ts_cdn_') {
+                  localStorage.setItem(cacheKey, JSON.stringify({ finalUrl: data.finalUrl, expiresAt }));
+                }
+              } catch {}
+
               setDirectCdnSrc(data.finalUrl);
             }
           })
@@ -325,6 +351,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       }
     }
   }, [src]);
+
 
   const handleRetryStream = async () => {
     setVideoError(null);
