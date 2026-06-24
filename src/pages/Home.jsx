@@ -1096,7 +1096,7 @@ const Home = () => {
 
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8 md:py-12 flex flex-col gap-6 md:gap-8 relative overflow-x-hidden md:overflow-x-visible">
+    <div className="max-w-3xl mx-auto px-2 sm:px-4 py-8 md:py-12 flex flex-col gap-6 md:gap-8 relative overflow-x-hidden md:overflow-x-visible">
       {/* Ambient glow orbs */}
       <div className="absolute -top-10 left-1/4 w-96 h-96 rounded-full pointer-events-none animate-float-drift blur-3xl z-0" style={{background: 'radial-gradient(circle, rgba(6,182,212,0.14) 0%, transparent 70%)'}} />
       <div className="absolute top-40 -right-20 w-80 h-80 rounded-full pointer-events-none animate-orb-delay blur-3xl z-0" style={{background: 'radial-gradient(circle, rgba(139,92,246,0.12) 0%, transparent 70%)'}} />
@@ -1352,7 +1352,7 @@ const Home = () => {
         <div ref={playerCardRef} className="scroll-mt-20 w-full flex flex-col gap-6">
           {/* Inline Video Player Details Card */}
           {(loadingVideo || (loading && activeAction === 'play')) && (
-            <GlassCard className="border border-white/5 glass-panel p-4 md:p-6 rounded-3xl flex flex-col gap-4 relative" hover={false}>
+            <GlassCard className="border border-white/5 glass-panel p-2.5 sm:p-4 md:p-6 rounded-2xl sm:rounded-3xl flex flex-col gap-4 relative" hover={false}>
               {/* Mock Video Player Box (Skeleton) */}
               <div className="relative rounded-2xl overflow-hidden border border-white/5 bg-black aspect-video flex flex-col items-center justify-center gap-4">
                 {/* Pulsing loading spinner in the center */}
@@ -1400,7 +1400,7 @@ const Home = () => {
           )}
 
           {!loadingVideo && !videoError && video && (
-            <GlassCard className="border border-white/5 bg-[#16181d] p-4 md:p-6 rounded-3xl flex flex-col gap-4 relative" hover={false}>
+            <GlassCard className="border border-white/5 bg-[#16181d] p-2.5 sm:p-4 md:p-6 rounded-2xl sm:rounded-3xl flex flex-col gap-4 relative" hover={false}>
               {/* Video Player wrapper with built-in mini player support */}
               <div className="relative aspect-video w-full rounded-2xl overflow-hidden border border-white/5 bg-black">
                 {isMiniPlayer && (

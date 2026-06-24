@@ -659,11 +659,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
   const handlePlayerClick = () => {
     if (isBlocked) return;
-    if (!showControls) {
-      setShowControls(true);
-    } else {
-      togglePlay();
-    }
+    setShowControls(prev => !prev);
   };
 
   const handleMouseMove = () => {
