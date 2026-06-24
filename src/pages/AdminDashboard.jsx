@@ -580,6 +580,21 @@ const AdminDashboard = () => {
     }
   };
 
+  const handleToggleTier = async (id, newTier) => {
+    setCookieMsg(null);
+    try {
+      const res = await api.put(`/admin/cookies/${id}`, {
+        tier: newTier
+      });
+      if (res.data.status === 'success') {
+        setCookieMsg({ type: 'success', text: `Cookie tier updated to ${newTier === 'premium' ? '⭐ Premium' : '🔵 Normal'}!` });
+        fetchCookies(true);
+      }
+    } catch (err) {
+      setCookieMsg({ type: 'error', text: 'Failed to update cookie tier.' });
+    }
+  };
+
   const handleToggleStatus = async (id, currentStatus) => {
     const newStatus = currentStatus === 'active' ? 'expired' : 'active';
     setCookieMsg(null);
@@ -1136,12 +1151,19 @@ const AdminDashboard = () => {
                             <div className="flex flex-col">
                               <div className="flex items-center gap-1.5">
                                 <span className="text-xs font-bold text-white">{cookie.name}</span>
-                                {/* ⭐ Tier Badge */}
-                                {(cookie.tier || cookie.cookieType || 'normal') === 'premium' ? (
-                                  <span className="text-[9px] bg-yellow-500/15 border border-yellow-500/30 text-yellow-400 px-1.5 py-0.5 rounded font-black">⭐ PREMIUM</span>
-                                ) : (
-                                  <span className="text-[9px] bg-blue-500/15 border border-blue-500/30 text-blue-400 px-1.5 py-0.5 rounded font-black">🔵 NORMAL</span>
-                                )}
+                                {/* ⭐ Tier Selector Dropdown */}
+                                <select
+                                  value={cookie.tier || cookie.cookieType || 'normal'}
+                                  onChange={(e) => handleToggleTier(cookie.id, e.target.value)}
+                                  className={`text-[9px] font-black px-1.5 py-0.5 rounded border focus:outline-none cursor-pointer transition-colors ${
+                                    (cookie.tier || cookie.cookieType || 'normal') === 'premium'
+                                      ? 'bg-yellow-500/15 border-yellow-500/30 text-yellow-400'
+                                      : 'bg-blue-500/15 border-blue-500/30 text-blue-400'
+                                  }`}
+                                >
+                                  <option value="normal" className="bg-brand-bg text-blue-400 font-bold">🔵 NORMAL</option>
+                                  <option value="premium" className="bg-brand-bg text-yellow-400 font-bold">⭐ PREMIUM</option>
+                                </select>
                               </div>
                               <span className="text-[10px] text-brand-muted font-mono mt-0.5">
                                 ndus: {cookie.value.substring(0, 8)}...{cookie.value.slice(-4)}
@@ -1235,12 +1257,19 @@ const AdminDashboard = () => {
                             <div className="flex flex-col">
                               <div className="flex items-center gap-1.5">
                                 <span className="text-xs font-bold text-white">{cookie.name}</span>
-                                {/* ⭐ Tier Badge */}
-                                {(cookie.tier || cookie.cookieType || 'normal') === 'premium' ? (
-                                  <span className="text-[9px] bg-yellow-500/15 border border-yellow-500/30 text-yellow-400 px-1.5 py-0.5 rounded font-black">⭐ PREMIUM</span>
-                                ) : (
-                                  <span className="text-[9px] bg-blue-500/15 border border-blue-500/30 text-blue-400 px-1.5 py-0.5 rounded font-black">🔵 NORMAL</span>
-                                )}
+                                {/* ⭐ Tier Selector Dropdown */}
+                                <select
+                                  value={cookie.tier || cookie.cookieType || 'normal'}
+                                  onChange={(e) => handleToggleTier(cookie.id, e.target.value)}
+                                  className={`text-[9px] font-black px-1.5 py-0.5 rounded border focus:outline-none cursor-pointer transition-colors ${
+                                    (cookie.tier || cookie.cookieType || 'normal') === 'premium'
+                                      ? 'bg-yellow-500/15 border-yellow-500/30 text-yellow-400'
+                                      : 'bg-blue-500/15 border-blue-500/30 text-blue-400'
+                                  }`}
+                                >
+                                  <option value="normal" className="bg-brand-bg text-blue-400 font-bold">🔵 NORMAL</option>
+                                  <option value="premium" className="bg-brand-bg text-yellow-400 font-bold">⭐ PREMIUM</option>
+                                </select>
                               </div>
                               <span className="text-[10px] text-brand-muted font-mono mt-0.5">
                                 Old ndus: {cookie.value.substring(0, 8)}...{cookie.value.slice(-4)}
