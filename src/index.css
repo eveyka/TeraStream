@@ -509,3 +509,114 @@ input:focus, select:focus, textarea:focus {
   background: linear-gradient(90deg, transparent 0%, rgba(6, 182, 212, 0.5) 30%, rgba(139, 92, 246, 0.5) 70%, transparent 100%);
   height: 1px;
 }
+
+/* ═══════════════════════════════════════════
+   FUTURISTIC CYBERPUNK THEME ADDITIONS
+   ═══════════════════════════════════════════ */
+.bg-cyber-grid {
+  background-image: 
+    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.scroll-mask-fade {
+  mask-image: linear-gradient(to right, transparent, white 20px, white calc(100% - 20px), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, white 20px, white calc(100% - 20px), transparent);
+}
+
+@keyframes gradient-x {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+.animate-gradient-x {
+  background-size: 200% auto;
+  animation: gradient-x 4s ease infinite;
+}
+
+@keyframes float-drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-3%, 4%) scale(1.05); }
+}
+.animate-float-drift {
+  animation: float-drift 20s ease-in-out infinite;
+}
+
+/* ═══════════════════════════════════════════
+   NEW SUPER ADVANCED FUTURISTIC UI CLASSES
+   ═══════════════════════════════════════════ */
+
+/* Glowing card outline */
+.cyber-card-glow {
+  position: relative;
+  background: rgba(10, 15, 30, 0.7);
+  border: 1px solid rgba(6, 182, 212, 0.15);
+  box-shadow: 0 0 15px rgba(6, 182, 212, 0.05);
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cyber-card-glow:hover {
+  border-color: rgba(6, 182, 212, 0.4);
+  box-shadow: 
+    0 0 25px rgba(6, 182, 212, 0.15), 
+    0 12px 40px rgba(0, 0, 0, 0.6), 
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* Blinking pulse indicator dot */
+.pulse-indicator-dot {
+  position: relative;
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: var(--brand-success);
+}
+.pulse-indicator-dot::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  background-color: var(--brand-success);
+  animation: pulse-ring 1.5s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+@keyframes pulse-ring {
+  0% { transform: scale(0.6); opacity: 1; }
+  70% { transform: scale(2.6); opacity: 0; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+
+/* Glowing cyber badges */
+.cyber-badge-neon {
+  font-family: monospace;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(6, 182, 212, 0.1);
+  border: 1px solid rgba(6, 182, 212, 0.3);
+  color: #22d3ee;
+  text-shadow: 0 0 5px rgba(34, 211, 238, 0.5);
+}
+
+/* Floating animation drift shapes */
+@keyframes float-shape {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(25px, -30px) scale(1.1) rotate(5deg); }
+}
+.animate-float-shape {
+  animation: float-shape 14s ease-in-out infinite;
+}
+
+/* Scrollable dynamic element container scaling */
+.scale-card-hover {
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+  transform: translateZ(0);
+}
+.scale-card-hover:hover {
+  transform: translateY(-4px) scale(1.02) translateZ(0);
+}

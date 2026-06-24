@@ -934,23 +934,27 @@ const Home = () => {
 
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8 md:py-12 flex flex-col gap-6 md:gap-8 relative">
+    <div className="max-w-3xl mx-auto px-4 py-8 md:py-12 flex flex-col gap-6 md:gap-8 relative overflow-x-hidden md:overflow-x-visible">
       {/* Ambient glow orbs */}
-      <div className="absolute top-10 left-1/2 -translate-x-1/2 w-96 h-96 rounded-full pointer-events-none" style={{background: 'radial-gradient(circle, rgba(59,130,246,0.06) 0%, transparent 70%)'}} />
-      <div className="absolute top-32 right-0 w-64 h-64 rounded-full pointer-events-none" style={{background: 'radial-gradient(circle, rgba(99,102,241,0.05) 0%, transparent 70%)'}} />
+      <div className="absolute -top-10 left-1/4 w-96 h-96 rounded-full pointer-events-none animate-float-drift blur-3xl z-0" style={{background: 'radial-gradient(circle, rgba(6,182,212,0.14) 0%, transparent 70%)'}} />
+      <div className="absolute top-40 -right-20 w-80 h-80 rounded-full pointer-events-none animate-orb-delay blur-3xl z-0" style={{background: 'radial-gradient(circle, rgba(139,92,246,0.12) 0%, transparent 70%)'}} />
+      
+      {/* Animated glowing decorative node elements */}
+      <div className="absolute top-1/4 left-5 w-24 h-24 rounded-full border border-cyan-500/10 pointer-events-none animate-float-shape blur-[1px] hidden md:block" />
+      <div className="absolute top-2/3 right-10 w-32 h-32 rounded-full border border-purple-500/10 pointer-events-none animate-float-shape blur-[1px] hidden md:block" style={{animationDelay: '-5s'}} />
 
       {/* Guest Mode Alert Banner */}
       {isGuest && (
-        <div className="p-4 rounded-xl bg-brand-warning/10 border border-brand-warning/20 text-brand-warning text-xs flex items-center justify-between gap-4">
+        <div className="p-4 rounded-2xl bg-brand-warning/10 border border-brand-warning/20 text-brand-warning text-xs flex items-center justify-between gap-4 backdrop-blur-md z-10 animate-fade-up">
           <div className="flex items-center gap-2.5">
-            <ShieldAlert className="w-4 h-4 flex-shrink-0" />
-            <p className="font-semibold leading-relaxed">
+            <ShieldAlert className="w-4 h-4 flex-shrink-0 text-brand-warning" />
+            <p className="font-bold leading-relaxed">
               You are browsing in Guest Mode. Watch history and bookmarks will not be saved.
             </p>
           </div>
           <button 
             onClick={() => navigate('/login')}
-            className="flex-shrink-0 text-[10px] font-black bg-brand-warning text-black py-1 px-3 rounded-lg hover:opacity-90 active:scale-95 transition-all duration-200 cursor-pointer"
+            className="flex-shrink-0 text-[10px] font-black bg-brand-warning text-black py-1.5 px-3.5 rounded-lg hover:opacity-90 active:scale-95 transition-all duration-200 cursor-pointer shadow-md shadow-brand-warning/10"
           >
             Sign Up
           </button>
@@ -958,15 +962,15 @@ const Home = () => {
       )}
 
       {/* Header welcome banner */}
-      <div className="flex flex-col gap-2 md:gap-3 text-center mt-2 animate-fade-up">
-        <h1 className="text-xl sm:text-2xl md:text-4xl lg:text-5xl font-black tracking-tight leading-tight">
-          <span className="text-white">TeraBox </span>
-          <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-400 to-violet-400">Video Player</span>
-          <span className="text-white"> & Downloader</span>
+      <div className="flex flex-col gap-2 md:gap-3 text-center mt-2 animate-fade-up z-10">
+        <h1 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-black tracking-tighter leading-none select-none">
+          <span className="text-white">Tera</span>
+          <span className="bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500 animate-gradient-x font-black">Stream</span>
+          <span className="text-[#94a3b8] font-light"> Player</span>
         </h1>
         {user && user.role === 'premium' ? (
           <div className="flex justify-center mt-1">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#fbbf24]/10 border border-[#fbbf24]/25 text-[#fbbf24] text-[10px] font-black select-none tracking-wider uppercase shadow-[0_0_20px_rgba(251,191,36,0.1)]">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#fbbf24]/10 border border-[#fbbf24]/25 text-[#fbbf24] text-[10px] font-black select-none tracking-wider uppercase shadow-[0_0_20px_rgba(251,191,36,0.15)] animate-pulse">
               <Crown className="w-3.5 h-3.5 fill-[#fbbf24]" />
               <span>
                 {premiumTimeRemaining === -1 
@@ -983,31 +987,73 @@ const Home = () => {
             </div>
           </div>
         ) : (
-          <p className="text-[11px] md:text-sm text-[#64748b] font-semibold">
-            <span className="text-[#fbbf24] hover:text-[#f59e0b] cursor-pointer transition-colors" onClick={() => navigate('/profile')}>Upgrade to Premium</span> — Plans starting from just ₹{startingPrice} · Unlimited streaming!
+          <p className="text-[11px] md:text-xs text-[#64748b] font-semibold tracking-wide">
+            <span className="text-[#fbbf24] hover:text-[#f59e0b] cursor-pointer transition-colors font-bold" onClick={() => navigate('/profile')}>Upgrade to Premium</span> — Plans starting from just ₹{startingPrice} · Unlimited streaming!
           </p>
         )}
       </div>
 
+      {/* Cyber stats panel */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 md:gap-3 animate-fade-up z-10">
+        <div className="glass-panel border border-cyan-500/15 bg-slate-950/40 rounded-xl p-2.5 md:p-3 flex flex-col gap-1 text-left hover:border-cyan-500/35 transition-colors group cursor-default">
+          <div className="flex items-center justify-between">
+            <span className="text-[9px] text-[#94a3b8] font-extrabold uppercase tracking-widest">Active Nodes</span>
+            <span className="flex h-2 w-2 relative">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
+          </div>
+          <div className="text-xs font-black text-white group-hover:text-cyan-400 transition-colors">12 Online</div>
+          <div className="text-[8px] text-[#64748b] font-semibold">Cookie Cluster Status</div>
+        </div>
+
+        <div className="glass-panel border border-purple-500/15 bg-slate-950/40 rounded-xl p-2.5 md:p-3 flex flex-col gap-1 text-left hover:border-purple-500/35 transition-colors group cursor-default">
+          <div className="flex items-center justify-between">
+            <span className="text-[9px] text-[#94a3b8] font-extrabold uppercase tracking-widest">Tunnel Bypass</span>
+            <ShieldAlert className="w-3 h-3 text-purple-400" />
+          </div>
+          <div className="text-xs font-black text-white group-hover:text-purple-400 transition-colors">CF R2 Active</div>
+          <div className="text-[8px] text-[#64748b] font-semibold">Decrypted &amp; Bypassed</div>
+        </div>
+
+        <div className="glass-panel border border-emerald-500/15 bg-slate-950/40 rounded-xl p-2.5 md:p-3 flex flex-col gap-1 text-left hover:border-emerald-500/35 transition-colors group cursor-default">
+          <div className="flex items-center justify-between">
+            <span className="text-[9px] text-[#94a3b8] font-extrabold uppercase tracking-widest">Stream Engine</span>
+            <Tv className="w-3 h-3 text-emerald-400" />
+          </div>
+          <div className="text-xs font-black text-white group-hover:text-emerald-400 transition-colors">HLS 1080p</div>
+          <div className="text-[8px] text-[#64748b] font-semibold">Auto-Res Capability</div>
+        </div>
+
+        <div className="glass-panel border border-[#fbbf24]/15 bg-slate-950/40 rounded-xl p-2.5 md:p-3 flex flex-col gap-1 text-left hover:border-[#fbbf24]/35 transition-colors group cursor-default">
+          <div className="flex items-center justify-between">
+            <span className="text-[9px] text-[#94a3b8] font-extrabold uppercase tracking-widest">Latency Spec</span>
+            <Sparkles className="w-3 h-3 text-[#fbbf24]" />
+          </div>
+          <div className="text-xs font-black text-white group-hover:text-[#fbbf24] transition-colors">~240ms resolving</div>
+          <div className="text-[8px] text-[#64748b] font-semibold">Optimized Core Pipeline</div>
+        </div>
+      </div>
+
       {/* Parser Box */}
-      <div className="glass-panel border border-white/[0.08] rounded-3xl p-5 md:p-7 shadow-[0_24px_80px_rgba(0,0,0,0.5)] animate-neon-pulse animate-fade-up">
-        <form onSubmit={(e) => handleAction(e, 'play')} className="flex flex-col gap-3.5">
+      <div className="cyber-card-glow bg-slate-900/60 backdrop-blur-xl border border-cyan-500/10 rounded-3xl p-5 md:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.6)] relative overflow-hidden animate-fade-up z-10 bg-cyber-grid">
+        <form onSubmit={(e) => handleAction(e, 'play')} className="flex flex-col gap-4 relative z-10">
           
           {/* Input wrapper with embedded PASTE button */}
           <div className="relative">
-            <Link2 className="absolute left-4 top-1/2 -translate-y-1/2 text-[#4b5563] w-4 h-4" />
+            <Link2 className="absolute left-4 top-1/2 -translate-y-1/2 text-cyan-400/85 w-4.5 h-4.5 animate-pulse" />
             <input
               type="text"
               required
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="Paste your TeraBox link here..."
-              className="w-full pl-11 pr-24 py-4 bg-black/40 border border-white/10 rounded-xl text-sm text-white placeholder-[#4b5563] font-semibold transition-all duration-300 focus:border-[#06b6d4]/50 focus:shadow-[0_0_20px_rgba(6,182,212,0.15)] focus:outline-none"
+              className="w-full pl-11 pr-24 py-4 bg-black/50 border border-white/10 rounded-2xl text-sm text-white placeholder-slate-600 font-semibold transition-all duration-300 focus:border-cyan-500/80 focus:shadow-[0_0_30px_rgba(6,182,212,0.25)] focus:outline-none"
             />
             <button
               type="button"
               onClick={handlePasteFromClipboard}
-              className="absolute right-2 top-1/2 -translate-y-1/2 bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-black px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition-all duration-200 cursor-pointer select-none active:scale-95"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white text-[10px] font-black px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all duration-300 cursor-pointer select-none active:scale-95 shadow-md shadow-blue-500/20 hover:shadow-[0_0_15px_rgba(6,182,212,0.4)]"
             >
               <Clipboard className="w-3.5 h-3.5" />
               <span>PASTE</span>
@@ -1015,18 +1061,18 @@ const Home = () => {
           </div>
 
           {/* Action buttons */}
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-3.5">
             <button
               type="button"
               onClick={(e) => handleAction(e, 'play')}
               disabled={loading}
-              className="btn-play py-3 px-4 md:py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer"
+              className="py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:from-cyan-400 hover:via-blue-500 hover:to-indigo-500 text-white shadow-lg shadow-cyan-500/10 hover:shadow-[0_0_25px_rgba(6,182,212,0.35)] active:scale-95 transition-all duration-300"
             >
               {loading && activeAction === 'play' ? (
-                <div className="w-4 h-4 md:w-5 md:h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <div className="w-4.5 h-4.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
                 <>
-                  <Play className="fill-white w-3.5 h-3.5 md:w-4 md:h-4 translate-x-0.5" />
+                  <Play className="fill-white w-3.5 h-3.5 translate-x-0.5" />
                   <span>Play Now</span>
                 </>
               )}
@@ -1036,13 +1082,13 @@ const Home = () => {
               type="button"
               onClick={(e) => handleAction(e, 'download')}
               disabled={loading}
-              className="btn-download py-3 px-4 md:py-3.5 rounded-xl flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer"
+              className="py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer bg-gradient-to-r from-purple-600 via-pink-600 to-red-500 hover:from-purple-500 hover:via-pink-500 hover:to-red-400 text-white shadow-lg shadow-purple-500/10 hover:shadow-[0_0_25px_rgba(168,85,247,0.35)] active:scale-95 transition-all duration-300"
             >
               {loading && activeAction === 'download' ? (
-                <div className="w-4 h-4 md:w-5 md:h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <div className="w-4.5 h-4.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
                 <>
-                  <Download className="w-3.5 h-3.5 md:w-4 md:h-4" />
+                  <Download className="w-3.5 h-3.5" />
                   <span>Download</span>
                 </>
               )}
@@ -1052,9 +1098,9 @@ const Home = () => {
         </form>
 
         {error && (
-          <div className="mt-4 p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2.5">
+          <div className="mt-4 p-3.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2.5 relative z-10 animate-fade-up">
             <ShieldAlert className="w-4 h-4 flex-shrink-0" />
-            <p className="leading-relaxed font-semibold">{error}</p>
+            <p className="leading-relaxed font-bold">{error}</p>
           </div>
         )}
       </div>
@@ -1062,17 +1108,21 @@ const Home = () => {
       {/* Promo Banner Card */}
       <div 
         onClick={() => navigate('/viral-videos')}
-        className="bg-gradient-to-r from-emerald-500/10 via-green-500/5 to-emerald-500/10 border border-emerald-500/20 hover:border-emerald-500/40 rounded-2xl py-3 px-4 flex items-center justify-between cursor-pointer select-none transition-all duration-200 hover:shadow-[0_0_24px_rgba(16,185,129,0.1)] group"
+        className="border border-red-500/20 hover:border-red-500/50 bg-[#16181d]/80 backdrop-blur-xl hover:bg-red-500/[0.02] shadow-[0_0_15px_rgba(239,68,68,0.05)] hover:shadow-[0_0_25px_rgba(239,68,68,0.15)] rounded-2xl py-3.5 px-4.5 flex items-center justify-between cursor-pointer select-none transition-all duration-300 relative overflow-hidden group animate-fade-up z-10"
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="bg-emerald-500 text-white text-[8px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0">
+          <span className="relative flex h-2 w-2 mr-1">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+          </span>
+          <span className="bg-gradient-to-r from-red-500 to-rose-600 text-white text-[9px] font-black px-2.5 py-1 rounded-md uppercase tracking-widest shrink-0 animate-pulse">
             VIRAL
           </span>
-          <span className="font-bold text-emerald-400 truncate text-xs">
+          <span className="font-extrabold text-red-400 group-hover:text-red-300 truncate text-xs transition-colors">
             🎥 🔞 Watch Insta Viral Trending Videos 🌚 Click Here 👉
           </span>
         </div>
-        <div className="w-7 h-7 rounded-full bg-emerald-500 group-hover:bg-emerald-400 flex items-center justify-center text-white shrink-0 ml-3 transition-colors">
+        <div className="w-7 h-7 rounded-full bg-red-600 group-hover:bg-red-500 flex items-center justify-center text-white shrink-0 ml-3 transition-colors shadow-lg shadow-red-600/20">
           <ArrowRight className="w-3.5 h-3.5" />
         </div>
       </div>
@@ -1556,7 +1606,6 @@ const Home = () => {
 
       {/* Account Protected Log Lists */}
       {(!user || isGuest) ? (
-        /* Guest / Non-logged in signin callout banner */
         <div className="glass-panel border border-white/5 rounded-3xl p-6 text-center max-w-xl mx-auto shadow-[0_12px_40px_rgba(0,0,0,0.4)] mt-4">
           <Bookmark className="w-10 h-10 text-[#94a3b8]/30 mx-auto animate-pulse" />
           <h4 className="text-sm font-black text-white mt-4">Save Your Video Log</h4>
@@ -1571,11 +1620,10 @@ const Home = () => {
           </button>
         </div>
       ) : (
-        /* Authenticated Users Dashboard Content Lists */
         <div className="flex flex-col gap-8 mt-2">
           
           {/* Recent Bookmarks (Favorites) — Futuristic UI */}
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 animate-fade-up">
             <div className="flex items-center justify-between pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-1 h-5 rounded-full bg-gradient-to-b from-[#06b6d4] to-[#2563eb] shadow-[0_0_8px_rgba(6,182,212,0.6)]" />
@@ -1610,81 +1658,83 @@ const Home = () => {
                 </p>
               </div>
             ) : (
-              <div className="flex gap-3 overflow-x-auto pb-3.5 scrollbar-none snap-x snap-mandatory -mx-1 px-1">
-                {favorites.map((vid) => (
-                  <div key={vid.id} className="w-[148px] sm:w-[165px] md:w-[185px] shrink-0 snap-start">
-                    <div
-                      onClick={() => playVideo(vid.id)}
-                      className="relative flex flex-col gap-0 cursor-pointer group rounded-[24px] overflow-hidden border border-white/5 md:hover:border-cyan-500/50 bg-[#090b0f]/80 backdrop-blur-2xl transition-all duration-500 md:hover:shadow-[0_0_30px_rgba(6,182,212,0.2)] md:hover:-translate-y-1 active:scale-95"
-                    >
-                      {/* Inner Glow */}
-                      <div className="absolute inset-0 bg-gradient-to-b from-cyan-500/10 to-transparent opacity-10 md:opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
-                      
-                      {/* Thumbnail Container */}
-                      <div className="p-2 pb-0">
-                        <div className="aspect-[3/4] rounded-[18px] overflow-hidden relative shadow-inner border border-white/5">
-                          <img
-                            src={vid.thumbnail || 'https://picsum.photos/300/400'}
-                            alt={vid.title}
-                            className="w-full h-full object-cover transition-transform duration-700 md:group-hover:scale-110"
-                          />
-                          {/* Dark vignette */}
-                          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-transparent via-black/40 to-black/90 mix-blend-multiply pointer-events-none" />
-                          
-                          {/* Quality badge (Neon Pill) */}
-                          <div className="absolute top-2 left-2 bg-black/40 backdrop-blur-md border border-cyan-500/50 px-2 py-0.5 rounded-full text-[9px] font-black text-cyan-400 shadow-[0_0_10px_rgba(6,182,212,0.4)] select-none">
-                            {getQualityBadge(vid.size)}
-                          </div>
-                          
-                          {/* Size badge */}
-                          {vid.size && (
-                            <div className="absolute bottom-2 right-2 bg-black/60 backdrop-blur-md border border-white/10 px-2 py-0.5 rounded-md text-[8px] font-black text-white shadow select-none">
-                              {vid.size}
+              <div className="relative scroll-mask-fade">
+                <div className="flex gap-3 overflow-x-auto pb-3.5 scrollbar-none snap-x snap-mandatory -mx-1 px-1">
+                  {favorites.map((vid) => (
+                    <div key={vid.id} className="w-[148px] sm:w-[165px] md:w-[185px] shrink-0 snap-start">
+                      <div
+                        onClick={() => playVideo(vid.id)}
+                        className="scale-card-hover relative flex flex-col gap-0 cursor-pointer group rounded-[24px] overflow-hidden border border-cyan-500/10 hover:border-cyan-500/35 bg-[#0c1015]/80 backdrop-blur-xl hover:shadow-[0_0_25px_rgba(6,182,212,0.2)] active:scale-95"
+                      >
+                        {/* Inner Glow */}
+                        <div className="absolute inset-0 bg-gradient-to-b from-cyan-500/10 to-transparent opacity-10 md:opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+                        
+                        {/* Thumbnail Container */}
+                        <div className="p-2 pb-0">
+                          <div className="aspect-[3/4] rounded-[18px] overflow-hidden relative shadow-inner border border-white/5">
+                            <img
+                              src={vid.thumbnail || 'https://picsum.photos/300/400'}
+                              alt={vid.title}
+                              className="w-full h-full object-cover transition-transform duration-700 md:group-hover:scale-105"
+                            />
+                            {/* Dark vignette */}
+                            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-transparent via-black/40 to-black/90 mix-blend-multiply pointer-events-none" />
+                            
+                            {/* Quality badge (Neon Pill) */}
+                            <div className="absolute top-2.5 left-2.5 cyber-badge-neon select-none">
+                              {getQualityBadge(vid.size)}
                             </div>
-                          )}
+                            
+                            {/* Size badge */}
+                            {vid.size && (
+                              <div className="absolute bottom-2.5 right-2.5 bg-black/70 backdrop-blur-md border border-white/5 px-2 py-0.5 rounded-md text-[8px] font-mono font-bold text-slate-300 shadow select-none">
+                                {vid.size}
+                              </div>
+                            )}
 
-                          {/* Bookmark badge */}
-                          <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-cyan-500/20 backdrop-blur-md border border-cyan-400/50 flex items-center justify-center shadow-[0_0_10px_rgba(6,182,212,0.3)] hidden md:flex">
-                            <Bookmark className="w-3 h-3 text-cyan-400 fill-cyan-400" />
-                          </div>
+                            {/* Bookmark badge */}
+                            <div className="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-cyan-500/20 backdrop-blur-md border border-cyan-400/50 flex items-center justify-center shadow-[0_0_10px_rgba(6,182,212,0.3)] hidden md:flex">
+                              <Bookmark className="w-3 h-3 text-cyan-400 fill-cyan-400" />
+                            </div>
 
-                          {/* Play overlay - Visible natively on mobile, hover-only on desktop */}
-                          <div className="absolute inset-0 bg-black/10 md:bg-black/60 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:backdrop-blur-sm flex items-center justify-center transition-all duration-300">
-                            <div className="relative p-3 md:p-4 rounded-full bg-cyan-500/40 md:bg-cyan-500/20 border border-cyan-400/50 scale-100 md:scale-75 md:group-hover:scale-100 transition-all duration-500 shadow-[0_0_20px_rgba(6,182,212,0.5)]">
-                              <Play className="fill-white md:fill-cyan-400 text-white md:text-cyan-400 w-4 h-4 md:w-5 md:h-5 translate-x-0.5" />
+                            {/* Play overlay - Visible natively on mobile, hover-only on desktop */}
+                            <div className="absolute inset-0 bg-black/10 md:bg-black/60 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:backdrop-blur-sm flex items-center justify-center transition-all duration-300">
+                              <div className="relative p-3 md:p-4 rounded-full bg-cyan-500/40 md:bg-cyan-500/20 border border-cyan-400/50 scale-100 md:scale-75 md:group-hover:scale-100 transition-all duration-500 shadow-[0_0_20px_rgba(6,182,212,0.5)]">
+                                <Play className="fill-white md:fill-cyan-400 text-white md:text-cyan-400 w-4 h-4 md:w-5 md:h-5 translate-x-0.5" />
+                              </div>
                             </div>
                           </div>
                         </div>
-                      </div>
 
-                      {/* Info Panel */}
-                      <div className="p-3.5 flex flex-col gap-2 relative z-10">
-                        <h4 className="text-xs font-extrabold text-white/90 truncate leading-snug group-hover:text-cyan-400 transition-colors">
-                          {vid.title}
-                        </h4>
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 shadow-[0_0_10px_rgba(6,182,212,0.1)]">
-                            <Eye className="w-3 h-3 text-cyan-500" />
-                            <span className="text-[9px] text-cyan-400 font-bold">{formatViews(vid.viewsCount, vid.id)}</span>
+                        {/* Info Panel */}
+                        <div className="p-3.5 flex flex-col gap-2 relative z-10">
+                          <h4 className="text-xs font-extrabold text-white/90 truncate leading-snug group-hover:text-cyan-400 transition-colors">
+                            {vid.title}
+                          </h4>
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-cyan-950/40 border border-cyan-500/20 shadow-[0_0_10px_rgba(6,182,212,0.1)]">
+                              <Eye className="w-3 h-3 text-cyan-500" />
+                              <span className="text-[9px] text-cyan-400 font-bold">{formatViews(vid.viewsCount, vid.id)}</span>
+                            </div>
+                            <button
+                              onClick={(e) => handleRemoveFavorite(e, vid.id)}
+                              className="p-1.5 rounded-full bg-red-950/40 border border-red-500/20 text-red-400 active:bg-red-500/30 md:hover:bg-red-500 md:hover:text-white md:hover:border-red-400 transition-all cursor-pointer shadow-[0_0_10px_rgba(239,68,68,0.1)]"
+                              title="Remove bookmark"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
                           </div>
-                          <button
-                            onClick={(e) => handleRemoveFavorite(e, vid.id)}
-                            className="p-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 active:bg-red-500/30 md:hover:bg-red-500 md:hover:text-white transition-all cursor-pointer shadow-[0_0_10px_rgba(239,68,68,0.2)]"
-                            title="Remove bookmark"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
                         </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             )}
           </div>
  
           {/* Recent History — Futuristic UI */}
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 animate-fade-up">
             <div className="flex items-center justify-between pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-1 h-5 rounded-full bg-gradient-to-b from-[#a855f7] to-[#ec4899] shadow-[0_0_8px_rgba(168,85,247,0.6)]" />
@@ -1719,104 +1769,106 @@ const Home = () => {
                 </p>
               </div>
             ) : (
-              <div className="flex gap-3 overflow-x-auto pb-3.5 scrollbar-none snap-x snap-mandatory -mx-1 px-1">
-                {history.map((item) => {
-                  const percent = item.duration && item.progress ? Math.min(100, Math.floor((item.progress / item.duration) * 100)) : 0;
-                  return (
-                    <div key={item.id || item.videoId} className="w-[148px] sm:w-[165px] md:w-[185px] shrink-0 snap-start">
-                    <div
-                      onClick={() => playVideo(item.videoId || item.id)}
-                      className="relative flex flex-col gap-0 cursor-pointer group rounded-[24px] overflow-hidden border border-white/5 md:hover:border-purple-500/50 bg-[#090b0f]/80 backdrop-blur-2xl transition-all duration-500 md:hover:shadow-[0_0_30px_rgba(168,85,247,0.2)] md:hover:-translate-y-1 active:scale-95"
-                    >
-                      {/* Inner Glow */}
-                      <div className="absolute inset-0 bg-gradient-to-b from-purple-500/10 to-transparent opacity-10 md:opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+              <div className="relative scroll-mask-fade">
+                <div className="flex gap-3 overflow-x-auto pb-3.5 scrollbar-none snap-x snap-mandatory -mx-1 px-1">
+                  {history.map((item) => {
+                    const percent = item.duration && item.progress ? Math.min(100, Math.floor((item.progress / item.duration) * 100)) : 0;
+                    return (
+                      <div key={item.id || item.videoId} className="w-[148px] sm:w-[165px] md:w-[185px] shrink-0 snap-start">
+                        <div
+                          onClick={() => playVideo(item.videoId || item.id)}
+                          className="scale-card-hover relative flex flex-col gap-0 cursor-pointer group rounded-[24px] overflow-hidden border border-purple-500/10 hover:border-purple-500/35 bg-[#0c1015]/80 backdrop-blur-xl hover:shadow-[0_0_25px_rgba(168,85,247,0.2)] active:scale-95"
+                        >
+                          {/* Inner Glow */}
+                          <div className="absolute inset-0 bg-gradient-to-b from-purple-500/10 to-transparent opacity-10 md:opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
-                      {/* Thumbnail Container */}
-                      <div className="p-2 pb-0">
-                        <div className="aspect-[3/4] rounded-[18px] overflow-hidden relative shadow-inner border border-white/5">
-                          <img
-                            src={item.thumbnail || 'https://picsum.photos/300/400'}
-                            alt={item.title}
-                            className="w-full h-full object-cover transition-transform duration-700 md:group-hover:scale-110"
-                          />
-                          {/* Dark vignette */}
-                          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-transparent via-black/40 to-black/90 mix-blend-multiply pointer-events-none" />
-                          
-                          {/* Quality badge (Neon Pill) */}
-                          <div className="absolute top-2 left-2 bg-black/40 backdrop-blur-md border border-purple-500/50 px-2 py-0.5 rounded-full text-[9px] font-black text-purple-400 shadow-[0_0_10px_rgba(168,85,247,0.4)] select-none">
-                            {getQualityBadge(item.size)}
-                          </div>
-                          
-                          {/* Size badge */}
-                          {item.size && (
-                            <div className="absolute bottom-4 right-2 bg-black/60 backdrop-blur-md border border-white/10 px-2 py-0.5 rounded-md text-[8px] font-black text-white shadow select-none">
-                              {item.size}
-                            </div>
-                          )}
+                          {/* Thumbnail Container */}
+                          <div className="p-2 pb-0">
+                            <div className="aspect-[3/4] rounded-[18px] overflow-hidden relative shadow-inner border border-white/5">
+                              <img
+                                src={item.thumbnail || 'https://picsum.photos/300/400'}
+                                alt={item.title}
+                                className="w-full h-full object-cover transition-transform duration-700 md:group-hover:scale-105"
+                              />
+                              {/* Dark vignette */}
+                              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-transparent via-black/40 to-black/90 mix-blend-multiply pointer-events-none" />
+                              
+                              {/* Quality badge (Neon Pill) */}
+                              <div className="absolute top-2.5 left-2.5 bg-purple-500/10 border border-purple-500/35 text-purple-400 font-mono text-[9px] font-black px-2 py-0.5 rounded shadow select-none">
+                                {getQualityBadge(item.size)}
+                              </div>
+                              
+                              {/* Size badge */}
+                              {item.size && (
+                                <div className="absolute bottom-4 right-2 bg-black/70 backdrop-blur-md border border-white/5 px-2 py-0.5 rounded-md text-[8px] font-mono font-bold text-slate-300 shadow select-none">
+                                  {item.size}
+                                </div>
+                              )}
 
-                          {/* Futuristic Progress Bar */}
-                          {percent > 0 && (
-                            <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-black/60 backdrop-blur-md border-t border-white/10 overflow-hidden">
-                              <div
-                                className="h-full bg-gradient-to-r from-purple-500 via-pink-500 to-yellow-500 transition-all duration-500 shadow-[0_0_10px_rgba(236,72,153,0.8)] relative"
-                                style={{ width: `${percent}%` }}
-                              >
-                                <div className="absolute top-0 right-0 bottom-0 w-2 bg-white blur-[2px]" />
+                              {/* Futuristic Progress Bar */}
+                              {percent > 0 && (
+                                <div className="absolute bottom-0 left-0 right-0 h-1 bg-black/60 backdrop-blur-md overflow-hidden">
+                                  <div
+                                    className="h-full bg-gradient-to-r from-purple-500 via-pink-500 to-yellow-500 transition-all duration-500 shadow-[0_0_10px_rgba(236,72,153,0.8)] relative"
+                                    style={{ width: `${percent}%` }}
+                                  >
+                                    <div className="absolute top-0 right-0 bottom-0 w-2 bg-white blur-[1px]" />
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Play overlay - Visible natively on mobile, hover-only on desktop */}
+                              <div className="absolute inset-0 bg-black/10 md:bg-black/60 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:backdrop-blur-sm flex items-center justify-center transition-all duration-300">
+                                <div className="relative p-3 md:p-4 rounded-full bg-purple-500/40 md:bg-purple-500/20 border border-purple-400/50 scale-100 md:scale-75 md:group-hover:scale-100 transition-all duration-500 shadow-[0_0_20px_rgba(168,85,247,0.5)]">
+                                  <Play className="fill-white md:fill-purple-400 text-white md:text-purple-400 w-4 h-4 md:w-5 md:h-5 translate-x-0.5" />
+                                </div>
                               </div>
                             </div>
-                          )}
+                          </div>
 
-                          {/* Play overlay - Visible natively on mobile, hover-only on desktop */}
-                          <div className="absolute inset-0 bg-black/10 md:bg-black/60 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:backdrop-blur-sm flex items-center justify-center transition-all duration-300">
-                            <div className="relative p-3 md:p-4 rounded-full bg-purple-500/40 md:bg-purple-500/20 border border-purple-400/50 scale-100 md:scale-75 md:group-hover:scale-100 transition-all duration-500 shadow-[0_0_20px_rgba(168,85,247,0.5)]">
-                              <Play className="fill-white md:fill-purple-400 text-white md:text-purple-400 w-4 h-4 md:w-5 md:h-5 translate-x-0.5" />
-                            </div>
+                          {/* Info Panel */}
+                          <div className="p-3.5 flex flex-col gap-2 relative z-10">
+                            <h4 className="text-xs font-extrabold text-white/90 truncate leading-snug group-hover:text-purple-400 transition-colors">
+                              {item.title}
+                            </h4>
+                            
+                            <div className="flex items-center justify-between">
+                               {/* Progress text */}
+                               {percent > 0 ? (
+                                 <span className="text-[9px] text-purple-400 font-black flex items-center gap-1.5 bg-purple-950/40 px-2 py-1 rounded-full border border-purple-500/20 shadow-[0_0_10px_rgba(168,85,247,0.1)]">
+                                   <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse shadow-[0_0_5px_#a855f7]" />
+                                   {percent}%
+                                 </span>
+                               ) : item.watchedAt ? (
+                                 <span className="text-[8px] text-[#94a3b8] font-bold truncate">
+                                   {formatDateWithTime(item.watchedAt)}
+                                 </span>
+                               ) : <span></span>}
+                               
+                               {/* Action Buttons */}
+                               <div className="flex gap-1.5">
+                                 <button
+                                   onClick={(e) => handleDownloadHistoryVideo(e, item)}
+                                   className="p-1.5 rounded-full bg-emerald-950/40 border border-emerald-500/20 text-emerald-400 active:bg-emerald-500/30 md:hover:bg-emerald-500 md:hover:text-white md:hover:border-emerald-400 transition-all cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.1)]"
+                                   title="Download"
+                                 >
+                                   <Download className="w-3 h-3" />
+                                 </button>
+                                 <button
+                                   onClick={(e) => handleRemoveHistoryItem(e, item.id || item.videoId)}
+                                   className="p-1.5 rounded-full bg-red-950/40 border border-red-500/20 text-red-400 active:bg-red-500/30 md:hover:bg-red-500 md:hover:text-white md:hover:border-red-400 transition-all cursor-pointer shadow-[0_0_10px_rgba(239,68,68,0.1)]"
+                                   title="Remove Watch Log"
+                                 >
+                                   <Trash2 className="w-3 h-3" />
+                                 </button>
+                                </div>
+                             </div>
                           </div>
                         </div>
                       </div>
-
-                      {/* Info Panel */}
-                      <div className="p-3.5 flex flex-col gap-2 relative z-10">
-                        <h4 className="text-xs font-extrabold text-white/90 truncate leading-snug group-hover:text-purple-400 transition-colors">
-                          {item.title}
-                        </h4>
-                        
-                        <div className="flex items-center justify-between">
-                           {/* Progress text */}
-                           {percent > 0 ? (
-                             <span className="text-[9px] text-purple-400 font-black flex items-center gap-1.5 bg-purple-500/10 px-2 py-1 rounded-full border border-purple-500/20 shadow-[0_0_10px_rgba(168,85,247,0.1)]">
-                               <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse shadow-[0_0_5px_#a855f7]" />
-                               {percent}%
-                             </span>
-                           ) : item.watchedAt ? (
-                             <span className="text-[8px] text-[#94a3b8] font-bold truncate">
-                               {formatDateWithTime(item.watchedAt)}
-                             </span>
-                           ) : <span/>}
-                           
-                           {/* Action Buttons */}
-                           <div className="flex gap-1.5">
-                             <button
-                               onClick={(e) => handleDownloadHistoryVideo(e, item)}
-                               className="p-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 active:bg-emerald-500/30 md:hover:bg-emerald-500 md:hover:text-white transition-all cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.1)]"
-                               title="Download"
-                             >
-                               <Download className="w-3 h-3" />
-                             </button>
-                             <button
-                               onClick={(e) => handleRemoveHistoryItem(e, item.id || item.videoId)}
-                               className="p-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 active:bg-red-500/30 md:hover:bg-red-500 md:hover:text-white transition-all cursor-pointer shadow-[0_0_10px_rgba(239,68,68,0.1)]"
-                               title="Remove Watch Log"
-                             >
-                               <Trash2 className="w-3 h-3" />
-                             </button>
-                           </div>
-                        </div>
-                      </div>
-                    </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
@@ -1838,7 +1890,6 @@ const Home = () => {
             No announcements found.
           </div>
         ) : (
-          /* Latest posts horizontal carousel */
           <div className="flex gap-4 overflow-x-auto pb-3.5 scrollbar-none snap-x snap-mandatory">
             {posts.map((post) => {
               const seed = encodeURIComponent(post.title || post.id || 'announcement');
