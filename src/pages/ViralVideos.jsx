@@ -623,7 +623,7 @@ const ViralVideos = () => {
 
       {/* Tabs Capsule Bar */}
       <div className="relative z-10 flex items-center gap-2 overflow-x-auto scrollbar-none py-1 border-b border-white/5 pb-4.5">
-        <div className="flex items-center gap-2.5 bg-[#16181d] border border-white/5 rounded-full p-1 shadow-inner">
+        <div className="flex items-center gap-2.5 bg-[#16181d] border border-white/5 rounded-full p-1 shadow-inner shrink-0 min-w-max">
           {tabsConfig.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -648,7 +648,7 @@ const ViralVideos = () => {
         <button 
           onClick={handleRefresh}
           disabled={loading}
-          className="p-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/5 text-[#94a3b8] hover:text-white cursor-pointer ml-auto"
+          className="p-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/5 text-[#94a3b8] hover:text-white cursor-pointer ml-auto shrink-0"
           title="Refresh List"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-brand-primary' : ''}`} />
