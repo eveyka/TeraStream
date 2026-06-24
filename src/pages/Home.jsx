@@ -995,43 +995,40 @@ const Home = () => {
 
       {/* Cyber stats panel */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 md:gap-3 animate-fade-up z-10">
-        <div className="glass-panel border border-cyan-500/15 bg-slate-950/40 rounded-xl p-2.5 md:p-3 flex flex-col gap-1 text-left hover:border-cyan-500/35 transition-colors group cursor-default">
+        <div className="glass-panel border border-cyan-500/15 bg-slate-950/40 rounded-xl p-2.5 md:p-3 flex flex-col gap-1 text-left hover:border-cyan-500/35 transition-all duration-300 group cursor-default hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(6,182,212,0.1)]">
           <div className="flex items-center justify-between">
-            <span className="text-[9px] text-[#94a3b8] font-extrabold uppercase tracking-widest">Active Nodes</span>
-            <span className="flex h-2 w-2 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
+            <span className="text-[9px] text-[#94a3b8] font-extrabold uppercase tracking-widest">Stream Player</span>
+            <Play className="w-3.5 h-3.5 text-cyan-400 fill-cyan-400/20" />
           </div>
-          <div className="text-xs font-black text-white group-hover:text-cyan-400 transition-colors">12 Online</div>
-          <div className="text-[8px] text-[#64748b] font-semibold">Cookie Cluster Status</div>
+          <div className="text-xs font-black text-white group-hover:text-cyan-400 transition-colors">Instant Playback</div>
+          <div className="text-[8px] text-[#64748b] font-semibold">Seamless buffer-free engine</div>
         </div>
 
-        <div className="glass-panel border border-purple-500/15 bg-slate-950/40 rounded-xl p-2.5 md:p-3 flex flex-col gap-1 text-left hover:border-purple-500/35 transition-colors group cursor-default">
+        <div className="glass-panel border border-purple-500/15 bg-slate-950/40 rounded-xl p-2.5 md:p-3 flex flex-col gap-1 text-left hover:border-purple-500/35 transition-all duration-300 group cursor-default hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(139,92,246,0.1)]">
           <div className="flex items-center justify-between">
-            <span className="text-[9px] text-[#94a3b8] font-extrabold uppercase tracking-widest">Tunnel Bypass</span>
-            <ShieldAlert className="w-3 h-3 text-purple-400" />
+            <span className="text-[9px] text-[#94a3b8] font-extrabold uppercase tracking-widest">Offline Saves</span>
+            <Download className="w-3.5 h-3.5 text-purple-400" />
           </div>
-          <div className="text-xs font-black text-white group-hover:text-purple-400 transition-colors">CF R2 Active</div>
-          <div className="text-[8px] text-[#64748b] font-semibold">Decrypted &amp; Bypassed</div>
+          <div className="text-xs font-black text-white group-hover:text-purple-400 transition-colors">High-Speed Download</div>
+          <div className="text-[8px] text-[#64748b] font-semibold">Fast direct links to storage</div>
         </div>
 
-        <div className="glass-panel border border-emerald-500/15 bg-slate-950/40 rounded-xl p-2.5 md:p-3 flex flex-col gap-1 text-left hover:border-emerald-500/35 transition-colors group cursor-default">
+        <div className="glass-panel border border-emerald-500/15 bg-slate-950/40 rounded-xl p-2.5 md:p-3 flex flex-col gap-1 text-left hover:border-emerald-500/35 transition-all duration-300 group cursor-default hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(16,185,129,0.1)]">
           <div className="flex items-center justify-between">
-            <span className="text-[9px] text-[#94a3b8] font-extrabold uppercase tracking-widest">Stream Engine</span>
-            <Tv className="w-3 h-3 text-emerald-400" />
+            <span className="text-[9px] text-[#94a3b8] font-extrabold uppercase tracking-widest">Multi-Resolution</span>
+            <Tv className="w-3.5 h-3.5 text-emerald-400" />
           </div>
-          <div className="text-xs font-black text-white group-hover:text-emerald-400 transition-colors">HLS 1080p</div>
-          <div className="text-[8px] text-[#64748b] font-semibold">Auto-Res Capability</div>
+          <div className="text-xs font-black text-white group-hover:text-emerald-400 transition-colors">Up to 1080p HD</div>
+          <div className="text-[8px] text-[#64748b] font-semibold">Crystal clear picture clarity</div>
         </div>
 
-        <div className="glass-panel border border-[#fbbf24]/15 bg-slate-950/40 rounded-xl p-2.5 md:p-3 flex flex-col gap-1 text-left hover:border-[#fbbf24]/35 transition-colors group cursor-default">
+        <div className="glass-panel border border-[#fbbf24]/15 bg-slate-950/40 rounded-xl p-2.5 md:p-3 flex flex-col gap-1 text-left hover:border-[#fbbf24]/35 transition-all duration-300 group cursor-default hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(251,191,36,0.1)]">
           <div className="flex items-center justify-between">
-            <span className="text-[9px] text-[#94a3b8] font-extrabold uppercase tracking-widest">Latency Spec</span>
-            <Sparkles className="w-3 h-3 text-[#fbbf24]" />
+            <span className="text-[9px] text-[#94a3b8] font-extrabold uppercase tracking-widest">Clean Portal</span>
+            <Crown className="w-3.5 h-3.5 text-[#fbbf24]" />
           </div>
-          <div className="text-xs font-black text-white group-hover:text-[#fbbf24] transition-colors">~240ms resolving</div>
-          <div className="text-[8px] text-[#64748b] font-semibold">Optimized Core Pipeline</div>
+          <div className="text-xs font-black text-white group-hover:text-[#fbbf24] transition-colors">Premium Mode</div>
+          <div className="text-[8px] text-[#64748b] font-semibold">Ad-free playback interface</div>
         </div>
       </div>
 
