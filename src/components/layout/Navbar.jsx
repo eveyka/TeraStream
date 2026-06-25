@@ -54,7 +54,7 @@ const Navbar = () => {
   ] : [
     { label: 'Home', path: isLoggedIn ? '/home' : '/landing', icon: Home },
     { label: 'Buy Premium', path: '/buy-premium', icon: Crown, isPremium: true },
-    { label: 'TeraBox Videos', path: 'https://teraviralhub.com/', icon: Tv, isExternal: true },
+    { label: 'TeraBox Videos', path: 'https://hub.terastream.xyz/', icon: Tv, isExternal: true },
     { label: 'Bookmarks', path: '/favorites', icon: Bookmark },
     { label: 'Support', path: '/support', icon: HelpCircle },
   ];
@@ -69,7 +69,7 @@ const Navbar = () => {
     { label: 'Profile', path: isLoggedIn ? '/profile' : '/login', icon: User },
   ] : [
     { label: 'Home', path: isLoggedIn ? '/home' : '/landing', icon: Home },
-    { label: 'Viral', path: 'https://teraviralhub.com/', icon: Tv, isExternal: true },
+    { label: 'Viral', path: 'https://hub.terastream.xyz/', icon: Tv, isExternal: true },
     isAdmin 
       ? { label: 'Admin', path: '/admin', icon: ShieldAlert, isAdminLink: true }
       : { label: 'Premium', path: '/buy-premium', icon: Crown, isPremium: true },

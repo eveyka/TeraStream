@@ -84,7 +84,7 @@ const Footer = () => {
                 { label: 'Download Queue', to: '/downloads' },
                 isViralDomain
                   ? { label: 'Viral Videos', to: '/home' }
-                  : { label: 'Viral Videos', to: 'https://teraviralhub.com/', isExternal: true },
+                  : { label: 'Viral Videos', to: 'https://hub.terastream.xyz/', isExternal: true },
               ].map(link => (
                 link.isExternal ? (
                   <a 
