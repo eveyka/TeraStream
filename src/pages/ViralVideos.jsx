@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
@@ -16,7 +16,7 @@ const ViralVideos = () => {
   const navigate = useNavigate();
   const { isLoggedIn, isAdmin } = useAuth();
 
-  const [activeTab, setActiveTab] = useState('For You'); // 'For You' | 'Trending' | 'Popular' | 'Recent'
+  const [activeTab, setActiveTab] = useState('Trending'); // 'Trending' | 'For You' | 'Popular' | 'Recent'
   const [forYouSeed, setForYouSeed] = useState(0);
 
   const handleShuffleForYou = () => {
@@ -42,7 +42,8 @@ const ViralVideos = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageCursors, setPageCursors] = useState({ 1: null });
   const [nextCursor, setNextCursor] = useState(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchParams] = useSearchParams();
+  const searchQuery = searchParams.get('q') || '';
   const [loading, setLoading] = useState(() => {
     try {
       const cached = sessionStorage.getItem('teraviral_videos_Trending');
@@ -274,7 +275,14 @@ const ViralVideos = () => {
   }, []);
 
   const playVideo = (video) => {
-    navigate(`/home?id=${video.id}&autoplay=true`, { state: { video } });
+    const mainSiteUrl = import.meta.env.VITE_MAIN_SITE_URL || 'https://terastream.xyz';
+    const isViralDomain = window.location.hostname.includes('teraviralhub') || window.location.hostname.includes('viral') || window.location.hostname.includes('hub.terastream.xyz') || window.location.search.includes('domain=viral');
+    
+    if (isViralDomain) {
+      window.open(`${mainSiteUrl}/home?id=${video.id}&autoplay=true`, '_blank');
+    } else {
+      window.open(`/home?id=${video.id}&autoplay=true`, '_blank');
+    }
   };
 
   // Toggle favorite / bookmark state
@@ -510,8 +518,8 @@ const ViralVideos = () => {
   };
 
   const tabsConfig = [
-    { id: 'For You', name: 'For You', icon: User },
     { id: 'Trending', name: 'Trending', icon: Flame },
+    { id: 'For You', name: 'For You', icon: User },
     { id: 'Popular', name: 'Popular', icon: TrendingUp },
     { id: 'Recent', name: 'Recent', icon: Clock }
   ];
@@ -584,46 +592,9 @@ const ViralVideos = () => {
       <div className="absolute top-20 left-1/4 w-96 h-96 rounded-full glow-overlay-cyan filter blur-3xl opacity-15 pointer-events-none"></div>
       <div className="absolute top-60 right-1/4 w-96 h-96 rounded-full glow-overlay-pink filter blur-3xl opacity-10 pointer-events-none"></div>
 
-      {/* Premium Header Panel */}
-      <div className="relative z-10 overflow-hidden rounded-3xl border border-white/[0.06] bg-slate-900/60 p-6 md:p-8 backdrop-blur-xl shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6">
-        {/* Decorative background glows */}
-        <div className="absolute -top-12 -left-12 w-44 h-44 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute -bottom-12 -right-12 w-44 h-44 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-        <div className="flex items-center gap-4 relative">
-          <button 
-            onClick={() => navigate('/home')}
-            className="p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white transition-all duration-300 cursor-pointer hover:scale-105 active:scale-95 shadow-md flex items-center justify-center btn-tactile"
-            aria-label="Go Back"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          
-          <div className="flex flex-col text-left">
-            <h1 className="text-xl md:text-2xl font-black text-white tracking-tight flex items-center gap-2">
-              <Tv className="w-6 h-6 text-[#06b6d4]" />
-              <span>TeraViral Hub</span>
-            </h1>
-            <p className="text-xs text-slate-400 font-bold mt-1">Discover, stream, and download trending videos</p>
-          </div>
-        </div>
-
-        {/* Search Input Box */}
-        <div className="relative w-full md:w-96">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search viral videos by title..."
-            className="w-full pl-11 pr-4 py-3.5 bg-black/40 border border-white/10 hover:border-[#06b6d4]/40 focus:border-[#06b6d4] rounded-2xl focus:outline-none focus:shadow-[0_0_20px_rgba(6,182,212,0.2)] text-xs text-white font-semibold placeholder-[#94a3b8]/50 transition-all duration-300 shadow-inner"
-          />
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#94a3b8] w-4.5 h-4.5" />
-        </div>
-      </div>
-
-      {/* Tabs Capsule Bar */}
-      <div className="relative z-10 flex items-center gap-2 overflow-x-auto scrollbar-none py-1 border-b border-white/5 pb-4.5">
-        <div className="flex items-center gap-2.5 bg-[#16181d] border border-white/5 rounded-full p-1 shadow-inner shrink-0 min-w-max">
+      {/* Centered Tabs Bar (No Welcome Panel) */}
+      <div className="relative z-10 flex items-center justify-center gap-4 py-1 border-b border-white/5 pb-4.5">
+        <div className="flex items-center justify-center gap-2.5 shrink-0 min-w-max">
           {tabsConfig.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -631,13 +602,13 @@ const ViralVideos = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black transition-all duration-200 shrink-0 cursor-pointer ${
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-extrabold transition-all duration-200 shrink-0 cursor-pointer ${
                   isActive
-                    ? 'bg-gradient-to-r from-[#06b6d4] to-[#3b82f6] text-white shadow-md shadow-[#06b6d4]/20'
-                    : 'text-[#94a3b8] hover:text-white hover:bg-white/5'
+                    ? 'bg-[#2563eb] text-white shadow-md shadow-blue-500/20'
+                    : 'text-slate-400 hover:text-white hover:bg-white/5'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-4 h-4" />
                 <span>{tab.name}</span>
               </button>
             );
@@ -648,16 +619,16 @@ const ViralVideos = () => {
         <button 
           onClick={handleRefresh}
           disabled={loading}
-          className="p-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/5 text-[#94a3b8] hover:text-white cursor-pointer ml-auto shrink-0"
+          className="p-2.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/5 text-[#94a3b8] hover:text-white cursor-pointer transition-all duration-200"
           title="Refresh List"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-brand-primary' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-brand-primary' : ''}`} />
         </button>
       </div>
 
       {/* Section Title & Actions */}
-      <div id="viral-video-grid-start" className="relative z-10 flex items-center justify-between mt-2 border-l-3 border-[#06b6d4] pl-2.5">
-        <h2 className="text-base font-black text-white uppercase tracking-wider">
+      <div id="viral-video-grid-start" className="relative z-10 flex items-center justify-between mt-2 border-l-4 border-orange-500 pl-3">
+        <h2 className="text-base font-extrabold text-white uppercase tracking-wider">
           {getSectionHeading()}
         </h2>
         {/* Shuffle/Reload option for For You Page */}

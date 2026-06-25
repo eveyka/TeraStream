@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useSearchParams, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 // Import Pages
@@ -117,6 +117,66 @@ const AdminRoute = ({ children }) => {
   return children;
 };
 
+// Home Dispatcher to decide between viral feed and player
+const HomeDispatcher = () => {
+  const isViralDomain = window.location.hostname.includes('teraviralhub') || window.location.hostname.includes('viral') || window.location.hostname.includes('hub.terastream.xyz') || window.location.search.includes('domain=viral');
+  const [searchParams] = useSearchParams();
+  const videoId = searchParams.get('id');
+
+  React.useEffect(() => {
+    if (isViralDomain && videoId) {
+      const mainSiteUrl = import.meta.env.VITE_MAIN_SITE_URL || 'https://terastream.xyz';
+      window.location.replace(`${mainSiteUrl}/home?id=${videoId}&autoplay=true`);
+    }
+  }, [videoId, isViralDomain]);
+
+  if (isViralDomain && videoId) {
+    return (
+      <div style={{
+        display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh',
+        background: '#080a10', color: '#fff', fontFamily: 'sans-serif', fontSize: '14px'
+      }}>
+        Redirecting to TeraStream Player...
+      </div>
+    );
+  }
+
+  if (isViralDomain) {
+    return <ViralVideos />;
+  }
+  return <Home />;
+};
+
+const ExternalPlayerRedirect = () => {
+  const isViralDomain = window.location.hostname.includes('teraviralhub') || window.location.hostname.includes('viral') || window.location.hostname.includes('hub.terastream.xyz') || window.location.search.includes('domain=viral');
+  const [searchParams] = useSearchParams();
+  const { id } = useParams();
+  const videoId = id || searchParams.get('id');
+
+  React.useEffect(() => {
+    if (isViralDomain) {
+      const mainSiteUrl = import.meta.env.VITE_MAIN_SITE_URL || 'https://terastream.xyz';
+      const targetUrl = videoId 
+        ? `${mainSiteUrl}/home?id=${videoId}&autoplay=true` 
+        : `${mainSiteUrl}/home`;
+      window.location.replace(targetUrl);
+    }
+  }, [videoId, isViralDomain]);
+
+  if (isViralDomain) {
+    return (
+      <div style={{
+        display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh',
+        background: '#080a10', color: '#fff', fontFamily: 'sans-serif', fontSize: '14px'
+      }}>
+        Redirecting to TeraStream Player...
+      </div>
+    );
+  }
+
+  return <Player />;
+};
+
 const AppRoutes = () => {
   return (
     <Routes>
@@ -125,16 +185,16 @@ const AppRoutes = () => {
       <Route path="/landing" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      <Route path="/player" element={<Player />} />
-      <Route path="/video/:id" element={<Player />} />
+      <Route path="/player" element={<ExternalPlayerRedirect />} />
+      <Route path="/video/:id" element={<ExternalPlayerRedirect />} />
       
       {/* Protected Dashboards (Guests can view Home/Search, others require Login) */}
-      <Route path="/home" element={<Home />} />
+      <Route path="/home" element={<HomeDispatcher />} />
       <Route path="/search" element={<Search />} />
       <Route path="/support" element={<Support />} />
       <Route path="/terms" element={<TermsOfService />} />
       <Route path="/privacy" element={<PrivacyPolicy />} />
-      <Route path="/viral-videos" element={<UserRoute><ViralVideos /></UserRoute>} />
+      <Route path="/viral-videos" element={<ViralVideos />} />
 
       {/* Fully Protected Registered User Routes */}
       <Route path="/downloads" element={<UserRoute><Downloads /></UserRoute>} />

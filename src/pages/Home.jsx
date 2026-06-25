@@ -1321,7 +1321,7 @@ const Home = () => {
 
       {/* Promo Banner Card */}
       <div 
-        onClick={() => navigate('/viral-videos')}
+        onClick={() => window.open('https://teraviralhub.com/', '_blank')}
         className="border border-red-500/20 hover:border-red-500/50 bg-[#16181d]/85 backdrop-blur-xl hover:bg-red-500/[0.03] shadow-[0_0_15px_rgba(239,68,68,0.05)] hover:shadow-[0_0_30px_rgba(239,68,68,0.2)] rounded-2xl py-3 px-4 flex items-center justify-between cursor-pointer select-none transition-all duration-300 relative overflow-hidden group animate-fade-up z-10"
       >
         <div className="absolute inset-0 bg-gradient-to-r from-red-500/5 via-transparent to-transparent pointer-events-none" />

@@ -257,7 +257,7 @@ const Landing = () => {
 
         {/* Promo Banner */}
         <div 
-          onClick={() => navigate('/viral-videos')}
+          onClick={() => window.open('https://teraviralhub.com/', '_blank')}
           className="bg-gradient-to-r from-emerald-500/10 via-green-500/5 to-emerald-500/10 border border-emerald-500/20 hover:border-emerald-500/40 rounded-2xl py-3 px-4 flex items-center justify-between cursor-pointer select-none transition-all duration-200 hover:shadow-[0_0_24px_rgba(16,185,129,0.1)] group"
         >
           <div className="flex items-center gap-2.5 min-w-0">

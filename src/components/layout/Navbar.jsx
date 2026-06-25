@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import CoinsRewardWidget from '../../features/coins/CoinsRewardWidget';
 import { 
   Play, Menu, X, Sun, Moon, LogOut, User, Settings, 
-  Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Coins, Flame, Terminal
+  Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Coins, Flame, Terminal, Search
 } from 'lucide-react';
 
 const Navbar = () => {
@@ -30,32 +30,46 @@ const Navbar = () => {
     setIsOpen(false);
   };
 
-  const isViralPage = location.pathname === '/viral-videos' || location.pathname === '/player' || location.pathname.startsWith('/video/');
+  const isViralDomain = window.location.hostname.includes('teraviralhub') || window.location.hostname.includes('viral') || window.location.hostname.includes('hub.terastream.xyz') || window.location.search.includes('domain=viral');
+  const isViralPage = isViralDomain || location.pathname === '/viral-videos' || location.pathname === '/player' || location.pathname.startsWith('/video/');
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchQuery = searchParams.get('q') || '';
+
+  const handleSearchChange = (e) => {
+    const value = e.target.value;
+    const homePath = isViralDomain ? '/home' : '/viral-videos';
+    if (location.pathname !== homePath) {
+      navigate(`${homePath}?q=${encodeURIComponent(value)}`);
+    } else {
+      setSearchParams({ q: value });
+    }
+  };
 
   const navLinks = isViralPage ? [
-    { label: 'Viral Home', path: '/viral-videos', icon: Flame },
+    { label: 'Viral Home', path: isViralDomain ? '/home' : '/viral-videos', icon: Flame },
     { label: 'Bookmarks', path: '/favorites', icon: Bookmark },
     { label: 'Support', path: '/support', icon: HelpCircle },
-    { label: 'Go to TeraStream', path: isLoggedIn ? '/home' : '/landing', icon: Play, isTeraStreamLink: true },
+    { label: 'Go to TeraStream', path: 'https://terastream.xyz/', icon: Play, isTeraStreamLink: true, isExternal: true },
   ] : [
     { label: 'Home', path: isLoggedIn ? '/home' : '/landing', icon: Home },
     { label: 'Buy Premium', path: '/buy-premium', icon: Crown, isPremium: true },
-    { label: 'TeraBox Videos', path: '/viral-videos', icon: Tv },
+    { label: 'TeraBox Videos', path: 'https://teraviralhub.com/', icon: Tv, isExternal: true },
     { label: 'Bookmarks', path: '/favorites', icon: Bookmark },
     { label: 'Support', path: '/support', icon: HelpCircle },
   ];
 
   const navLinksMobile = isViralPage ? [
-    { label: 'Viral', path: '/viral-videos', icon: Flame },
+    { label: 'Viral', path: isViralDomain ? '/home' : '/viral-videos', icon: Flame },
     { label: 'Saved', path: '/favorites', icon: Bookmark },
     isAdmin 
       ? { label: 'Admin', path: '/admin', icon: ShieldAlert, isAdminLink: true }
       : { label: 'Premium', path: '/buy-premium', icon: Crown, isPremium: true },
-    { label: 'Player', path: isLoggedIn ? '/home' : '/landing', icon: Play, isTeraStreamLink: true },
+    { label: 'Player', path: 'https://terastream.xyz/', icon: Play, isTeraStreamLink: true, isExternal: true },
     { label: 'Profile', path: isLoggedIn ? '/profile' : '/login', icon: User },
   ] : [
     { label: 'Home', path: isLoggedIn ? '/home' : '/landing', icon: Home },
-    { label: 'Viral', path: '/viral-videos', icon: Tv },
+    { label: 'Viral', path: 'https://teraviralhub.com/', icon: Tv, isExternal: true },
     isAdmin 
       ? { label: 'Admin', path: '/admin', icon: ShieldAlert, isAdminLink: true }
       : { label: 'Premium', path: '/buy-premium', icon: Crown, isPremium: true },
@@ -132,15 +146,33 @@ const Navbar = () => {
           </Link>
         </div>
 
-        {/* Center: Desktop Navigation Capsule */}
+        {/* Center: Search Capsule (shown on desktop/tablet) */}
+        {isViralPage && (
+          <div className="relative flex-1 max-w-md mx-6 hidden md:block">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={handleSearchChange}
+              placeholder="Search videos..."
+              className="w-full pl-11 pr-4 py-2.5 bg-[#16181d] border border-white/5 hover:border-white/10 focus:border-white/20 rounded-full focus:outline-none text-sm text-white placeholder-slate-500 transition-all duration-200"
+            />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
+          </div>
+        )}
+
         <div className="hidden lg:flex items-center bg-white/[0.04] border border-white/[0.07] rounded-full p-1 gap-0.5 backdrop-blur-sm">
           {navLinks.map((link) => {
             const Icon = link.icon;
             const isActive = location.pathname === link.path;
+            const Element = link.isExternal ? 'a' : Link;
+            const extraProps = link.isExternal 
+              ? { href: link.path, target: "_blank", rel: "noopener noreferrer" } 
+              : { to: link.path };
+
             return (
-              <Link
+              <Element
                 key={link.path}
-                to={link.path}
+                {...extraProps}
                 className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold transition-all duration-200 relative ${
                   isActive 
                     ? link.isTeraStreamLink
@@ -164,7 +196,7 @@ const Navbar = () => {
                 )}
                 <Icon className={`w-3.5 h-3.5 ${isActive ? '' : ''}`} />
                 <span>{link.label}</span>
-              </Link>
+              </Element>
             );
           })}
         </div>
@@ -327,10 +359,15 @@ const Navbar = () => {
                     ? 'bg-[#ff2e93]'
                     : 'bg-[#3b82f6]';
             
+            const Element = link.isExternal ? 'a' : Link;
+            const extraProps = link.isExternal 
+              ? { href: link.path, target: "_blank", rel: "noopener noreferrer" } 
+              : { to: link.path };
+
             return (
-              <Link
+              <Element
                 key={link.path}
-                to={link.path}
+                {...extraProps}
                 className={`flex flex-col items-center gap-1 py-2 px-3.5 rounded-2xl transition-all duration-300 relative cursor-pointer ${
                   isActive 
                     ? `${activeColor} ${activeBg}` 
@@ -348,7 +385,7 @@ const Navbar = () => {
                 <span className={`text-[9px] font-black tracking-wider uppercase ${isActive ? 'opacity-100' : 'opacity-60'}`}>
                   {link.label}
                 </span>
-              </Link>
+              </Element>
             );
           })}
         </div>

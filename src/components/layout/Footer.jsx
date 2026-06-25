@@ -5,7 +5,8 @@ import { Flame, ExternalLink } from 'lucide-react';
 const Footer = () => {
   const currentYear = new Date().getFullYear();
   const location = useLocation();
-  const isViralPage = location.pathname === '/viral-videos' || location.pathname === '/player' || location.pathname.startsWith('/video/');
+  const isViralDomain = window.location.hostname.includes('teraviralhub') || window.location.hostname.includes('viral') || window.location.hostname.includes('hub.terastream.xyz') || window.location.search.includes('domain=viral');
+  const isViralPage = isViralDomain || location.pathname === '/viral-videos' || location.pathname === '/player' || location.pathname.startsWith('/video/');
 
   return (
     <footer className="w-full mt-12 md:mt-20 relative overflow-hidden">
@@ -72,7 +73,7 @@ const Footer = () => {
               <span className="text-[10px] text-[#64748b] font-bold">All systems operational</span>
             </div>
           </div>
-
+ 
           {/* Explore */}
           <div className="col-span-1 flex flex-col gap-4">
             <h4 className="text-white font-black text-xs uppercase tracking-widest">Explore</h4>
@@ -81,16 +82,31 @@ const Footer = () => {
                 { label: 'Landing Page', to: '/' },
                 { label: 'Public Videos', to: '/search' },
                 { label: 'Download Queue', to: '/downloads' },
-                { label: 'Viral Videos', to: '/viral-videos' },
+                isViralDomain
+                  ? { label: 'Viral Videos', to: '/home' }
+                  : { label: 'Viral Videos', to: 'https://teraviralhub.com/', isExternal: true },
               ].map(link => (
-                <Link 
-                  key={link.to}
-                  to={link.to} 
-                  className="text-xs text-[#64748b] hover:text-blue-400 transition-all duration-200 hover:translate-x-1 inline-flex items-center gap-1.5 font-medium group"
-                >
-                  <span className="w-1 h-1 rounded-full bg-[#334155] group-hover:bg-blue-400 transition-colors" />
-                  {link.label}
-                </Link>
+                link.isExternal ? (
+                  <a 
+                    key={link.to}
+                    href={link.to}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-[#64748b] hover:text-blue-400 transition-all duration-200 hover:translate-x-1 inline-flex items-center gap-1.5 font-medium group"
+                  >
+                    <span className="w-1 h-1 rounded-full bg-[#334155] group-hover:bg-blue-400 transition-colors" />
+                    {link.label}
+                  </a>
+                ) : (
+                  <Link 
+                    key={link.to}
+                    to={link.to} 
+                    className="text-xs text-[#64748b] hover:text-blue-400 transition-all duration-200 hover:translate-x-1 inline-flex items-center gap-1.5 font-medium group"
+                  >
+                    <span className="w-1 h-1 rounded-full bg-[#334155] group-hover:bg-blue-400 transition-colors" />
+                    {link.label}
+                  </Link>
+                )
               ))}
             </div>
           </div>
