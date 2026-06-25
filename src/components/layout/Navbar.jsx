@@ -5,7 +5,7 @@ import { useTheme } from '../../context/ThemeContext';
 import CoinsRewardWidget from '../../features/coins/CoinsRewardWidget';
 import { 
   Play, Menu, X, Sun, Moon, LogOut, User, Settings, 
-  Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Coins, Flame, Terminal, Search
+  Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Coins, Flame, Terminal, Search, SlidersHorizontal
 } from 'lucide-react';
 
 const Navbar = () => {
@@ -154,52 +154,53 @@ const Navbar = () => {
               value={searchQuery}
               onChange={handleSearchChange}
               placeholder="Search videos..."
-              className="w-full pl-11 pr-4 py-2.5 bg-[#16181d] border border-white/5 hover:border-white/10 focus:border-white/20 rounded-full focus:outline-none text-sm text-white placeholder-slate-500 transition-all duration-200"
+              className="w-full pl-11 pr-11 py-2.5 bg-[#16181d] border border-white/5 hover:border-white/10 focus:border-white/20 rounded-full focus:outline-none text-sm text-white placeholder-slate-500 transition-all duration-200"
             />
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
+            <SlidersHorizontal className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
+            <Search className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
           </div>
         )}
 
-        <div className="hidden lg:flex items-center bg-white/[0.04] border border-white/[0.07] rounded-full p-1 gap-0.5 backdrop-blur-sm">
-          {navLinks.map((link) => {
-            const Icon = link.icon;
-            const isActive = location.pathname === link.path;
-            const Element = link.isExternal ? 'a' : Link;
-            const extraProps = link.isExternal 
-              ? { href: link.path, target: "_blank", rel: "noopener noreferrer" } 
-              : { to: link.path };
+        {!isViralPage && (
+          <div className="hidden lg:flex items-center bg-white/[0.04] border border-white/[0.07] rounded-full p-1 gap-0.5 backdrop-blur-sm">
+            {navLinks.map((link) => {
+              const Icon = link.icon;
+              const isActive = location.pathname === link.path;
+              const Element = link.isExternal ? 'a' : Link;
+              const extraProps = link.isExternal 
+                ? { href: link.path, target: "_blank", rel: "noopener noreferrer" } 
+                : { to: link.path };
 
-            return (
-              <Element
-                key={link.path}
-                {...extraProps}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold transition-all duration-200 relative ${
-                  isActive 
-                    ? link.isTeraStreamLink
-                      ? 'bg-blue-600/20 text-blue-400'
-                      : isViralPage
-                        ? 'bg-[#ff2e93]/15 text-[#ff6b9e]'
-                        : link.isPremium
-                          ? 'bg-[#fbbf24]/15 text-[#fbbf24]'
+              return (
+                <Element
+                  key={link.path}
+                  {...extraProps}
+                  className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold transition-all duration-200 relative ${
+                    isActive 
+                      ? link.isTeraStreamLink
+                        ? 'bg-blue-600/20 text-blue-400'
+                        : isViralPage
+                          ? 'bg-[#ff2e93]/15 text-[#ff6b9e]'
                           : 'bg-blue-600/15 text-blue-400'
-                    : link.isPremium 
-                      ? 'text-[#d97706] hover:text-[#fbbf24] hover:bg-[#fbbf24]/8' 
-                      : link.isTeraStreamLink
-                        ? 'text-blue-400/70 hover:text-blue-400 hover:bg-blue-500/8'
-                        : 'text-[#94a3b8] hover:text-white hover:bg-white/[0.06]'
-                }`}
-              >
-                {isActive && (
-                  <span className={`absolute -top-0.5 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full ${
-                    link.isPremium ? 'bg-[#fbbf24]' : isViralPage ? 'bg-[#ff2e93]' : 'bg-blue-500'
-                  } opacity-80`} />
-                )}
-                <Icon className={`w-3.5 h-3.5 ${isActive ? '' : ''}`} />
-                <span>{link.label}</span>
-              </Element>
-            );
-          })}
-        </div>
+                      : link.isPremium 
+                        ? 'text-[#d97706] hover:text-[#fbbf24] hover:bg-[#fbbf24]/8' 
+                        : link.isTeraStreamLink
+                          ? 'text-blue-400/70 hover:text-blue-400 hover:bg-blue-500/8'
+                          : 'text-[#94a3b8] hover:text-white hover:bg-white/[0.06]'
+                  }`}
+                >
+                  {isActive && (
+                    <span className={`absolute -top-0.5 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full ${
+                      link.isPremium ? 'bg-[#fbbf24]' : isViralPage ? 'bg-[#ff2e93]' : 'bg-blue-500'
+                    } opacity-80`} />
+                  )}
+                  <Icon className={`w-3.5 h-3.5 ${isActive ? '' : ''}`} />
+                  <span>{link.label}</span>
+                </Element>
+              );
+            })}
+          </div>
+        )}
 
         {/* Right Side */}
         <div className="flex items-center gap-3">
