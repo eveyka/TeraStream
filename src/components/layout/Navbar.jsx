@@ -30,7 +30,9 @@ const Navbar = () => {
     setIsOpen(false);
   };
 
-  const isViralDomain = window.location.hostname.includes('teraviralhub') || window.location.hostname.includes('viral') || window.location.hostname.includes('hub.terastream.xyz') || window.location.search.includes('domain=viral');
+  const isViralDomain = window.location.hostname.includes('hub.terastream.xyz') || 
+                        (window.location.hostname.includes('viral') && !window.location.hostname.includes('teraviralhub')) || 
+                        window.location.search.includes('domain=viral');
   const isViralPage = isViralDomain || location.pathname === '/viral-videos' || location.pathname === '/player' || location.pathname.startsWith('/video/');
 
   const [searchParams, setSearchParams] = useSearchParams();

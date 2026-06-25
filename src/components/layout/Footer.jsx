@@ -5,7 +5,9 @@ import { Flame, ExternalLink } from 'lucide-react';
 const Footer = () => {
   const currentYear = new Date().getFullYear();
   const location = useLocation();
-  const isViralDomain = window.location.hostname.includes('teraviralhub') || window.location.hostname.includes('viral') || window.location.hostname.includes('hub.terastream.xyz') || window.location.search.includes('domain=viral');
+  const isViralDomain = window.location.hostname.includes('hub.terastream.xyz') || 
+                        (window.location.hostname.includes('viral') && !window.location.hostname.includes('teraviralhub')) || 
+                        window.location.search.includes('domain=viral');
   const isViralPage = isViralDomain || location.pathname === '/viral-videos' || location.pathname === '/player' || location.pathname.startsWith('/video/');
 
   return (

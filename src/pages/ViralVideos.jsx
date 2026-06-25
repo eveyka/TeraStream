@@ -276,7 +276,9 @@ const ViralVideos = () => {
 
   const playVideo = (video) => {
     const mainSiteUrl = import.meta.env.VITE_MAIN_SITE_URL || 'https://teraviralhub.com';
-    const isViralDomain = window.location.hostname.includes('teraviralhub') || window.location.hostname.includes('viral') || window.location.hostname.includes('hub.terastream.xyz') || window.location.search.includes('domain=viral');
+    const isViralDomain = window.location.hostname.includes('hub.terastream.xyz') || 
+                          (window.location.hostname.includes('viral') && !window.location.hostname.includes('teraviralhub')) || 
+                          window.location.search.includes('domain=viral');
     
     if (isViralDomain) {
       window.open(`${mainSiteUrl}/home?id=${video.id}&autoplay=true`, '_blank');
