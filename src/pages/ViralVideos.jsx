@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import GlassCard from '@/components/ui/GlassCard';
@@ -78,7 +78,7 @@ const ViralVideos = () => {
   const [reportingVideoTitle, setReportingVideoTitle] = useState('');
   const [isAdultAccepted, setIsAdultAccepted] = useState(() => localStorage.getItem('is_adult_accepted') === 'true');
 
-  const fetchPage = async (pageNum) => {
+  const fetchPage = async (pageNum, isAppend = false) => {
     if (loading) return;
     setLoading(true);
     setError(null);
@@ -92,7 +92,14 @@ const ViralVideos = () => {
       const res = await api.get(`/video/search?order=${orderParam}&limit=${limit}&lastKey=${cursor || ''}${seedParam}`);
       if (res.data.status === 'success') {
         const newData = res.data.data || [];
-        setVideos(newData);
+        
+        let updatedVideos;
+        if (isAppend || pageNum > 1) {
+          updatedVideos = [...videos, ...newData];
+        } else {
+          updatedVideos = newData;
+        }
+        setVideos(updatedVideos);
         
         const nextCursorVal = res.data.lastKey;
         setNextCursor(nextCursorVal);
@@ -105,7 +112,7 @@ const ViralVideos = () => {
         setCurrentPage(pageNum);
         
         try {
-          sessionStorage.setItem(`teraviral_videos_${activeTab}`, JSON.stringify(newData));
+          sessionStorage.setItem(`teraviral_videos_${activeTab}`, JSON.stringify(updatedVideos));
           sessionStorage.setItem(`teraviral_page_${activeTab}`, String(pageNum));
           sessionStorage.setItem(`teraviral_cursors_${activeTab}`, JSON.stringify(updatedCursors));
         } catch (_) {}
@@ -120,7 +127,7 @@ const ViralVideos = () => {
 
   const handlePageChange = (pageNum) => {
     if (pageNum === currentPage || pageNum < 1) return;
-    fetchPage(pageNum);
+    fetchPage(pageNum, false);
     const element = document.getElementById('viral-video-grid-start');
     if (element) {
       element.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -265,6 +272,31 @@ const ViralVideos = () => {
     loadFirstPage();
     fetchFavorites();
   }, [isLoggedIn, activeTab, forYouSeed]);
+
+  const loaderRef = useRef(null);
+
+  useEffect(() => {
+    if (loading || !nextCursor) return;
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) {
+        fetchPage(currentPage + 1, true);
+      }
+    }, {
+      rootMargin: '300px',
+    });
+
+    const currentLoader = loaderRef.current;
+    if (currentLoader) {
+      observer.observe(currentLoader);
+    }
+
+    return () => {
+      if (currentLoader) {
+        observer.unobserve(currentLoader);
+      }
+    };
+  }, [nextCursor, currentPage, loading, activeTab]);
 
   useEffect(() => {
     const originalTitle = document.title;
@@ -649,7 +681,7 @@ const ViralVideos = () => {
 
       {/* Main Grid View */}
       <div className="relative z-10 mt-1">
-        {loading ? (
+        {loading && videos.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 gap-4">
             <div className="w-9 h-9 border-3 border-[#2563eb]/20 border-t-[#2563eb] rounded-full animate-spin"></div>
             <span className="text-brand-muted text-xs font-bold">Loading resolved streams...</span>
@@ -821,46 +853,27 @@ const ViralVideos = () => {
           </div>
         )}
 
-        {/* Pagination Controls */}
-        {!loading && currentProcessedVideos.length > 0 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-10 border-t border-white/5 pt-6 relative z-10">
-            {/* Page indicator info */}
-            <span className="text-xs text-[#94a3b8] font-bold">
-              Showing page <span className="text-white font-extrabold">{currentPage}</span>
-              {nextCursor ? ' (More content available)' : ' (End of list)'}
-            </span>
-
-            {/* Pagination buttons */}
-            <div className="flex items-center gap-2">
-              {/* Prev Button */}
-              <button
-                type="button"
-                onClick={() => handlePageChange(currentPage - 1)}
-                disabled={currentPage === 1 || loading}
-                className="px-4 py-2 bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none text-white border border-white/5 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all duration-200 cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Prev</span>
-              </button>
-
-              {/* Page Number indicator badge */}
-              <div className="px-4 py-2 bg-[#2563eb]/10 border border-[#2563eb]/20 text-[#2563eb] rounded-xl text-xs font-black">
-                Page {currentPage}
-              </div>
-
-              {/* Next Button */}
-              <button
-                type="button"
-                onClick={() => handlePageChange(currentPage + 1)}
-                disabled={!nextCursor || loading}
-                className="px-4 py-2 bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none text-white border border-white/5 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all duration-200 cursor-pointer"
-              >
-                <span>Next</span>
-                <ArrowLeft className="w-3.5 h-3.5 transform rotate-180" />
-              </button>
+        {/* Infinite Scroll Loader / End Indicator */}
+        <div className="mt-8 flex flex-col items-center justify-center py-4 relative z-10 w-full">
+          {loading && videos.length > 0 && (
+            <div className="flex flex-col items-center gap-2">
+              <div className="w-6 h-6 border-2 border-[#2563eb]/20 border-t-[#2563eb] rounded-full animate-spin" />
+              <span className="text-[10px] text-brand-muted font-bold tracking-wider uppercase">Loading more videos...</span>
             </div>
-          </div>
-        )}
+          )}
+          
+          {!loading && nextCursor && (
+            <div ref={loaderRef} className="h-8 w-full" />
+          )}
+
+          {!nextCursor && videos.length > 0 && (
+            <div className="px-4 py-2 border border-white/5 bg-[#10131a]/40 rounded-full text-center">
+              <span className="text-[10px] text-brand-muted font-black uppercase tracking-widest">
+                🎉 You've reached the end!
+              </span>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Edit Video details Modal */}

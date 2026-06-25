@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import { 
   Play, Pause, Volume2, VolumeX, Maximize, RotateCcw, 
-  Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink, Crown
+  Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink, Crown, ChevronsLeft, ChevronsRight
 } from 'lucide-react';
 
 const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "", rawUrl, shortUrl, fs_id, thumbnail, onPlayTracked, isMini = false }) => {
@@ -658,37 +658,60 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   };
 
   // Single/Double click detection
-  // Single click  → toggle controls (show/hide)
-  // Double click  → toggle play/pause + flash ripple
+  // Double-tap on Left  → Seek backward 10s
+  // Double-tap on Right → Seek forward 10s
+  // Double-tap in Center → Play/Pause toggle
   const clickTimerRef = useRef(null);
-  const [doubleTapFlash, setDoubleTapFlash] = useState(false);
+  const [tapFeedback, setTapFeedback] = useState(null);
+  const feedbackTimeoutRef = useRef(null);
 
-  const handlePlayerClick = () => {
+  const triggerTapFeedback = (type) => {
+    if (feedbackTimeoutRef.current) {
+      clearTimeout(feedbackTimeoutRef.current);
+    }
+    setTapFeedback(type);
+    feedbackTimeoutRef.current = setTimeout(() => {
+      setTapFeedback(null);
+    }, 600);
+  };
+
+  const handlePlayerClick = (e) => {
     if (isBlocked) return;
 
+    const rect = e.currentTarget.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const width = rect.width;
+
+    // Boundary check for Left (35%) and Right (35%) zones
+    const isLeft = clickX < width * 0.35;
+    const isRight = clickX > width * 0.65;
+
     if (clickTimerRef.current) {
-      // ── Double click detected ──────────────────────────────────────────
+      // Double tap detected
       clearTimeout(clickTimerRef.current);
       clickTimerRef.current = null;
 
-      // Toggle play/pause
       if (videoRef.current) {
-        if (isPlaying) {
-          videoRef.current.pause();
+        if (isLeft) {
+          videoRef.current.currentTime = Math.max(0, videoRef.current.currentTime - 10);
+          triggerTapFeedback('rewind');
+        } else if (isRight) {
+          videoRef.current.currentTime = Math.min(videoRef.current.duration || 0, videoRef.current.currentTime + 10);
+          triggerTapFeedback('forward');
         } else {
-          videoRef.current.play().catch(e => console.warn(e));
+          if (isPlaying) {
+            videoRef.current.pause();
+          } else {
+            videoRef.current.play().catch(e => console.warn(e));
+          }
+          setIsPlaying(prev => !prev);
+          triggerTapFeedback(isPlaying ? 'play' : 'pause');
         }
-        setIsPlaying(prev => !prev);
       }
-
-      // Flash ripple visual feedback
-      setDoubleTapFlash(true);
-      setTimeout(() => setDoubleTapFlash(false), 400);
     } else {
-      // ── Single click: wait 220ms to see if another click comes ─────────
+      // Single tap -> Wait to check if double tap follows
       clickTimerRef.current = setTimeout(() => {
         clickTimerRef.current = null;
-        // Single tap → toggle controls visibility
         setShowControls(prev => !prev);
       }, 220);
     }
@@ -1059,6 +1082,29 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
   return (
     <div className="w-full flex flex-col gap-5">
+      <style>{`
+        @keyframes bounce-horizontal {
+          0%, 100% { transform: translateX(0); }
+          50% { transform: translateX(-8px); }
+        }
+        @keyframes bounce-horizontal-reverse {
+          0%, 100% { transform: translateX(0); }
+          50% { transform: translateX(8px); }
+        }
+        @keyframes ping-once {
+          0% { transform: scale(1); opacity: 1; }
+          100% { transform: scale(1.4); opacity: 0; }
+        }
+        .animate-bounce-horizontal {
+          animation: bounce-horizontal 0.6s ease-in-out infinite;
+        }
+        .animate-bounce-horizontal-reverse {
+          animation: bounce-horizontal-reverse 0.6s ease-in-out infinite;
+        }
+        .animate-ping-once {
+          animation: ping-once 0.5s cubic-bezier(0, 0, 0.2, 1) forwards;
+        }
+      `}</style>
       {/* Premium custom player container */}
       <div 
         onMouseMove={handleMouseMove}
@@ -1169,14 +1215,35 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           playsInline
         />
 
-        {/* Double-tap flash ripple overlay — shows play/pause icon briefly on double tap */}
-        {doubleTapFlash && (
+        {/* Double-tap rewind indicator (Left 35%) */}
+        {tapFeedback === 'rewind' && (
+          <div className="absolute left-0 top-0 bottom-0 w-1/3 bg-gradient-to-r from-black/50 to-transparent flex flex-col items-center justify-center pointer-events-none z-20">
+            <div className="flex flex-col items-center gap-1 text-white">
+              <ChevronsLeft className="w-10 h-10 animate-bounce-horizontal" />
+              <span className="text-xs font-black tracking-widest">-10s</span>
+            </div>
+          </div>
+        )}
+
+        {/* Double-tap forward indicator (Right 35%) */}
+        {tapFeedback === 'forward' && (
+          <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-gradient-to-l from-black/50 to-transparent flex flex-col items-center justify-center pointer-events-none z-20">
+            <div className="flex flex-col items-center gap-1 text-white">
+              <ChevronsRight className="w-10 h-10 animate-bounce-horizontal-reverse" />
+              <span className="text-xs font-black tracking-widest">+10s</span>
+            </div>
+          </div>
+        )}
+
+        {/* Play/Pause central indicator */}
+        {(tapFeedback === 'play' || tapFeedback === 'pause') && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
-            <div className="flex items-center justify-center w-20 h-20 rounded-full bg-white/20 backdrop-blur-sm animate-ping-once">
-              {isPlaying
-                ? <Play className="w-10 h-10 text-white fill-white drop-shadow-lg" />
-                : <Pause className="w-10 h-10 text-white fill-white drop-shadow-lg" />
-              }
+            <div className="flex items-center justify-center w-20 h-20 rounded-full bg-black/40 backdrop-blur-sm border border-white/10 animate-ping-once">
+              {tapFeedback === 'play' ? (
+                <Play className="w-10 h-10 text-white fill-white drop-shadow-lg" />
+              ) : (
+                <Pause className="w-10 h-10 text-white fill-white drop-shadow-lg" />
+              )}
             </div>
           </div>
         )}
