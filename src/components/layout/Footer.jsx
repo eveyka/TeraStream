@@ -154,7 +154,12 @@ const Footer = () => {
               <Info className="w-4 h-4 text-amber-500/80 drop-shadow-[0_0_8px_rgba(245,158,11,0.25)]" />
             </div>
             <p className="text-[11px] text-[#64748b] leading-relaxed font-medium">
-              <span className="text-amber-500/90 font-bold">Disclaimer:</span> We do not host any content on our servers. This service serves solely as a tool to play and download publicly shared TeraBox links.
+              <span className="text-amber-500/90 font-bold">Disclaimer:</span>{' '}
+              {isViralPage ? (
+                "TeraViralHub is a tool to browse publicly shared TeraBox links. We do not host or store any video files on our servers, all content is indexed directly from third-party publicly shared sources. Please use the service responsibly."
+              ) : (
+                "We do not host any content on our servers. This service serves solely as a tool to play and download publicly shared TeraBox links."
+              )}
             </p>
           </div>
         </div>

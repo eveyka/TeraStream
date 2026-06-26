@@ -6,7 +6,8 @@ import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
 import { 
   Play, Search, ArrowLeft, Tv, RefreshCw, 
-  Flame, User, TrendingUp, Clock, Bookmark, Download, Share2, Flag, Eye, Check, MoreVertical, X, Loader2, Sparkles
+  Flame, User, TrendingUp, Clock, Bookmark, Download, Share2, Flag, Eye, Check, MoreVertical, X, Loader2, Sparkles,
+  Plus, ChevronDown
 } from 'lucide-react';
 import { generateAndShareVideo } from '../utils/shareUtils';
 import { formatViews } from '../utils/formatters';
@@ -275,30 +276,7 @@ const ViralVideos = () => {
     fetchFavorites();
   }, [isLoggedIn, activeTab, forYouSeed]);
 
-  const loaderRef = useRef(null);
 
-  useEffect(() => {
-    if (loading || !nextCursor) return;
-
-    const observer = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting) {
-        fetchPage(currentPage + 1, true);
-      }
-    }, {
-      rootMargin: '300px',
-    });
-
-    const currentLoader = loaderRef.current;
-    if (currentLoader) {
-      observer.observe(currentLoader);
-    }
-
-    return () => {
-      if (currentLoader) {
-        observer.unobserve(currentLoader);
-      }
-    };
-  }, [nextCursor, currentPage, loading, activeTab]);
 
   useEffect(() => {
     const originalTitle = document.title;
@@ -855,7 +833,7 @@ const ViralVideos = () => {
           </div>
         )}
 
-        {/* Infinite Scroll Loader / End Indicator */}
+        {/* Load More Button / End Indicator */}
         <div className="mt-8 flex flex-col items-center justify-center py-4 relative z-10 w-full">
           {loading && videos.length > 0 && (
             <div className="flex flex-col items-center gap-2">
@@ -865,7 +843,14 @@ const ViralVideos = () => {
           )}
           
           {!loading && nextCursor && (
-            <div ref={loaderRef} className="h-8 w-full" />
+            <button
+              onClick={() => fetchPage(currentPage + 1, true)}
+              className="flex items-center gap-2 px-6 py-2.5 rounded-full border border-white/10 bg-[#16181d] hover:bg-white/5 transition-colors cursor-pointer text-xs font-black text-white uppercase tracking-wider shadow-lg shadow-black/30 group"
+            >
+              <Plus className="w-3.5 h-3.5 text-brand-primary group-hover:scale-110 transition-transform" />
+              <span>Load More</span>
+              <ChevronDown className="w-3.5 h-3.5 text-brand-muted ml-1" />
+            </button>
           )}
 
           {!nextCursor && videos.length > 0 && (
