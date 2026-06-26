@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
-import { useToast } from '../hooks/useToast';
 import {
   Key, CheckCircle2, XCircle, ShieldCheck, ArrowLeft, Loader2,
   User, Clock, DollarSign, Activity, RefreshCw, Search, BarChart2
@@ -28,7 +27,6 @@ const defaultForm = {
 };
 
 const AdminDevelopers = () => {
-  const toast = useToast();
   const [developers, setDevelopers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(null); // uid of who is being saved
@@ -92,7 +90,7 @@ const AdminDevelopers = () => {
       await fetchDevelopers(true);
       setExpandedUid(null);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to update developer subscription.');
+      alert(err.response?.data?.message || 'Failed to update developer subscription.');
     } finally {
       setSaving(null);
     }
@@ -114,7 +112,7 @@ const AdminDevelopers = () => {
       });
       await fetchDevelopers(true);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Action failed.');
+      alert(err.response?.data?.message || 'Action failed.');
     } finally {
       setSaving(null);
     }

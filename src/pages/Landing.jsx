@@ -30,24 +30,15 @@ const Landing = () => {
   const { isLoggedIn, loginAsGuest } = useAuth();
   const navigate = useNavigate();
 
-  const isViralDomain = false;
-
   const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [activeAction, setActiveAction] = useState(null);
   const [error, setError] = useState(null);
   const [statsVisible, setStatsVisible] = useState(false);
-  const [activeFaq, setActiveFaq] = useState(null);
   const statsRef = useRef(null);
 
   const streamers = useCounter(10000, 2200, statsVisible);
   const links = useCounter(1200000, 2500, statsVisible);
-
-  useEffect(() => {
-    if (isViralDomain) {
-      navigate('/home', { replace: true });
-    }
-  }, [isViralDomain, navigate]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -57,10 +48,6 @@ const Landing = () => {
     if (statsRef.current) observer.observe(statsRef.current);
     return () => observer.disconnect();
   }, []);
-
-  if (isViralDomain) {
-    return null;
-  }
 
   const handleAction = async (e, actionType) => {
     e?.preventDefault();
@@ -150,6 +137,8 @@ const Landing = () => {
       a: "Absolutely. We only act as a streaming bridge between you and the TeraBox CDN. Your credentials are saved only in your browser and never logged in our databases."
     }
   ];
+
+  const [activeFaq, setActiveFaq] = useState(null);
 
   return (
     <div className="w-full relative min-h-screen overflow-x-hidden">

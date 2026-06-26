@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useToast } from '../hooks/useToast';
 import GlassCard from '@/components/ui/GlassCard';
 import CoinsRewardWidget from '@/features/coins/CoinsRewardWidget';
 import api from '../services/api';
@@ -84,7 +83,6 @@ const DEFAULT_PLANS = [
 
 const BuyPremium = () => {
   const { user, updateProfileState } = useAuth();
-  const toast = useToast();
   const navigate = useNavigate();
 
   // Dynamic Plans State
@@ -202,7 +200,7 @@ const BuyPremium = () => {
       try {
         const scriptLoaded = await loadRazorpayScript();
         if (!scriptLoaded) {
-          toast.error('Failed to load Razorpay SDK. Please check your network connection.');
+          alert('Failed to load Razorpay SDK. Please check your network connection.');
           setLoading(false);
           return;
         }
@@ -264,11 +262,11 @@ const BuyPremium = () => {
           const rzp = new window.Razorpay(options);
           rzp.open();
         } else {
-          toast.error(res.data.message || 'Failed to create payment order.');
+          alert(res.data.message || 'Failed to create payment order.');
         }
       } catch (err) {
         console.error('[Checkout Error]', err);
-        toast.error(err.response?.data?.message || 'Failed to initialize payment gateway.');
+        alert(err.response?.data?.message || 'Failed to initialize payment gateway.');
       } finally {
         setLoading(false);
       }
@@ -278,7 +276,7 @@ const BuyPremium = () => {
   const handleSimulatePayment = async (e) => {
     e.preventDefault();
     if (paymentMethod !== 'paypal' && (!phoneNumber || phoneNumber.length < 10)) {
-      toast.warning('Please enter a valid 10-digit mobile number.');
+      alert('Please enter a valid 10-digit mobile number.');
       return;
     }
 

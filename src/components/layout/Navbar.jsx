@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import CoinsRewardWidget from '../../features/coins/CoinsRewardWidget';
 import { 
   Play, Menu, X, Sun, Moon, LogOut, User, Settings, 
-  Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Coins, Flame, Terminal, Search, SlidersHorizontal
+  Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Coins, Flame, Terminal
 } from 'lucide-react';
 
 const Navbar = () => {
@@ -30,27 +30,13 @@ const Navbar = () => {
     setIsOpen(false);
   };
 
-  const isViralDomain = false;
   const isViralPage = location.pathname === '/viral-videos' || location.pathname === '/player' || location.pathname.startsWith('/video/');
 
-  const [searchParams, setSearchParams] = useSearchParams();
-  const searchQuery = searchParams.get('q') || '';
-
-  const handleSearchChange = (e) => {
-    const value = e.target.value;
-    const homePath = isViralDomain ? '/home' : '/viral-videos';
-    if (location.pathname !== homePath) {
-      navigate(`${homePath}?q=${encodeURIComponent(value)}`);
-    } else {
-      setSearchParams({ q: value });
-    }
-  };
-
   const navLinks = isViralPage ? [
-    { label: 'Viral Home', path: isViralDomain ? '/home' : '/viral-videos', icon: Flame },
+    { label: 'Viral Home', path: '/viral-videos', icon: Flame },
     { label: 'Bookmarks', path: '/favorites', icon: Bookmark },
     { label: 'Support', path: '/support', icon: HelpCircle },
-    { label: 'Go to TeraStream', path: '/home', icon: Play },
+    { label: 'Go to TeraStream', path: isLoggedIn ? '/home' : '/landing', icon: Play, isTeraStreamLink: true },
   ] : [
     { label: 'Home', path: isLoggedIn ? '/home' : '/landing', icon: Home },
     { label: 'Buy Premium', path: '/buy-premium', icon: Crown, isPremium: true },
@@ -60,12 +46,12 @@ const Navbar = () => {
   ];
 
   const navLinksMobile = isViralPage ? [
-    { label: 'Viral', path: isViralDomain ? '/home' : '/viral-videos', icon: Flame },
+    { label: 'Viral', path: '/viral-videos', icon: Flame },
     { label: 'Saved', path: '/favorites', icon: Bookmark },
     isAdmin 
       ? { label: 'Admin', path: '/admin', icon: ShieldAlert, isAdminLink: true }
       : { label: 'Premium', path: '/buy-premium', icon: Crown, isPremium: true },
-    { label: 'Player', path: '/home', icon: Play },
+    { label: 'Player', path: isLoggedIn ? '/home' : '/landing', icon: Play, isTeraStreamLink: true },
     { label: 'Profile', path: isLoggedIn ? '/profile' : '/login', icon: User },
   ] : [
     { label: 'Home', path: isLoggedIn ? '/home' : '/landing', icon: Home },
@@ -146,70 +132,42 @@ const Navbar = () => {
           </Link>
         </div>
 
-        {/* Center: Search Capsule (shown on desktop/tablet) */}
-        {isViralPage && (
-          <div className="relative flex-1 max-w-md mx-6 hidden md:block">
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={handleSearchChange}
-              placeholder="Search videos..."
-              className="w-full pl-11 pr-11 py-2.5 bg-[#16181d] border border-white/5 hover:border-white/10 focus:border-white/20 rounded-full focus:outline-none text-sm text-white placeholder-slate-500 transition-all duration-200"
-            />
-            <SlidersHorizontal className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
-            <Search className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
-          </div>
-        )}
-
-        {!isViralPage && (
-          <div className="hidden lg:flex items-center bg-white/[0.04] border border-white/[0.07] rounded-full p-1 gap-0.5 backdrop-blur-sm">
-            {navLinks.map((link) => {
-              const Icon = link.icon;
-              const isActive = location.pathname === link.path;
-              const Element = link.isExternal ? 'a' : Link;
-              const extraProps = link.isExternal 
-                ? { href: link.path, target: "_blank", rel: "noopener noreferrer" } 
-                : { to: link.path };
-
-              const handleNavClick = (e) => {
-                if ((link.label === 'TeraBox Videos' || link.label === 'Viral Home' || link.label === 'Viral') && !isLoggedIn) {
-                  e.preventDefault();
-                  alert('Viral videos dekhne ke liye pehle login karein.');
-                  navigate('/login');
-                }
-              };
-
-              return (
-                <Element
-                  key={link.path}
-                  {...extraProps}
-                  onClick={handleNavClick}
-                  className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold transition-all duration-200 relative ${
-                    isActive 
-                      ? link.isTeraStreamLink
-                        ? 'bg-blue-600/20 text-blue-400'
-                        : isViralPage
-                          ? 'bg-[#ff2e93]/15 text-[#ff6b9e]'
+        {/* Center: Desktop Navigation Capsule */}
+        <div className="hidden lg:flex items-center bg-white/[0.04] border border-white/[0.07] rounded-full p-1 gap-0.5 backdrop-blur-sm">
+          {navLinks.map((link) => {
+            const Icon = link.icon;
+            const isActive = location.pathname === link.path;
+            return (
+              <Link
+                key={link.path}
+                to={link.path}
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold transition-all duration-200 relative ${
+                  isActive 
+                    ? link.isTeraStreamLink
+                      ? 'bg-blue-600/20 text-blue-400'
+                      : isViralPage
+                        ? 'bg-[#ff2e93]/15 text-[#ff6b9e]'
+                        : link.isPremium
+                          ? 'bg-[#fbbf24]/15 text-[#fbbf24]'
                           : 'bg-blue-600/15 text-blue-400'
-                      : link.isPremium 
-                        ? 'text-[#d97706] hover:text-[#fbbf24] hover:bg-[#fbbf24]/8' 
-                        : link.isTeraStreamLink
-                          ? 'text-blue-400/70 hover:text-blue-400 hover:bg-blue-500/8'
-                          : 'text-[#94a3b8] hover:text-white hover:bg-white/[0.06]'
-                  }`}
-                >
-                  {isActive && (
-                    <span className={`absolute -top-0.5 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full ${
-                      link.isPremium ? 'bg-[#fbbf24]' : isViralPage ? 'bg-[#ff2e93]' : 'bg-blue-500'
-                    } opacity-80`} />
-                  )}
-                  <Icon className={`w-3.5 h-3.5 ${isActive ? '' : ''}`} />
-                  <span>{link.label}</span>
-                </Element>
-              );
-            })}
-          </div>
-        )}
+                    : link.isPremium 
+                      ? 'text-[#d97706] hover:text-[#fbbf24] hover:bg-[#fbbf24]/8' 
+                      : link.isTeraStreamLink
+                        ? 'text-blue-400/70 hover:text-blue-400 hover:bg-blue-500/8'
+                        : 'text-[#94a3b8] hover:text-white hover:bg-white/[0.06]'
+                }`}
+              >
+                {isActive && (
+                  <span className={`absolute -top-0.5 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full ${
+                    link.isPremium ? 'bg-[#fbbf24]' : isViralPage ? 'bg-[#ff2e93]' : 'bg-blue-500'
+                  } opacity-80`} />
+                )}
+                <Icon className={`w-3.5 h-3.5 ${isActive ? '' : ''}`} />
+                <span>{link.label}</span>
+              </Link>
+            );
+          })}
+        </div>
 
         {/* Right Side */}
         <div className="flex items-center gap-3">
@@ -369,24 +327,10 @@ const Navbar = () => {
                     ? 'bg-[#ff2e93]'
                     : 'bg-[#3b82f6]';
             
-            const Element = link.isExternal ? 'a' : Link;
-            const extraProps = link.isExternal 
-              ? { href: link.path, target: "_blank", rel: "noopener noreferrer" } 
-              : { to: link.path };
-
-            const handleNavClick = (e) => {
-              if ((link.label === 'TeraBox Videos' || link.label === 'Viral' || link.label === 'Viral Home') && !isLoggedIn) {
-                e.preventDefault();
-                alert('Viral videos dekhne ke liye pehle login karein.');
-                navigate('/login');
-              }
-            };
-
             return (
-              <Element
+              <Link
                 key={link.path}
-                {...extraProps}
-                onClick={handleNavClick}
+                to={link.path}
                 className={`flex flex-col items-center gap-1 py-2 px-3.5 rounded-2xl transition-all duration-300 relative cursor-pointer ${
                   isActive 
                     ? `${activeColor} ${activeBg}` 
@@ -404,7 +348,7 @@ const Navbar = () => {
                 <span className={`text-[9px] font-black tracking-wider uppercase ${isActive ? 'opacity-100' : 'opacity-60'}`}>
                   {link.label}
                 </span>
-              </Element>
+              </Link>
             );
           })}
         </div>

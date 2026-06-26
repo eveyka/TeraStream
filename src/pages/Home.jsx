@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useToast } from '../hooks/useToast';
 import GlassCard from '@/components/ui/GlassCard';
 import VideoPlayer from '../features/video/VideoPlayer';
 import AdsterraNativeBanner from '../features/video/AdsterraNativeBanner';
@@ -10,7 +9,7 @@ import { formatViews } from '../utils/formatters';
 import api from '../services/api';
 import { 
   Play, Link2, ShieldAlert, Sparkles, TrendingUp, 
-  History, Compass, Heart, Clipboard, X, ArrowRight, Crown, Download, Bookmark, Tv, ChevronDown, Trash2, Eye, Share2, Loader2, Flag, Edit, Coins, Move, CheckCircle2
+  History, Compass, Heart, Clipboard, X, ArrowRight, Crown, Download, Bookmark, Tv, ChevronDown, Trash2, Eye, Share2, Loader2, Flag, Edit, Coins, Move
 } from 'lucide-react';
 import { writePremiumLoader } from '../utils/downloadUtils';
 
@@ -34,7 +33,6 @@ const LazyThumbnail = ({ src, alt }) => {
 
 const Home = () => {
   const { user, isGuest, isAdmin, updateProfileState } = useAuth();
-  const toast = useToast();
 
   const [coinAlert, setCoinAlert] = useState(false);
 
@@ -156,7 +154,7 @@ const Home = () => {
         reason: finalReason
       });
       if (res.data.status === 'success') {
-        toast.success('Thank you! This video has been reported and instantly hidden from public view.');
+        alert('Thank you! This video has been reported and instantly hidden from public view.');
         setShowReportModal(false);
         setReportReason('spam');
         setCustomReason('');
@@ -165,7 +163,7 @@ const Home = () => {
         navigate('/home');
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to submit report.');
+      alert(err.response?.data?.message || err.message || 'Failed to submit report.');
     } finally {
       setReportSubmitting(false);
     }
@@ -177,12 +175,12 @@ const Home = () => {
     try {
       const res = await api.delete(`/admin/video/${video.id}`);
       if (res.data.status === 'success') {
-        toast.success('Video successfully deleted.');
+        alert('Video successfully deleted.');
         setVideo(null);
         navigate('/home');
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to delete video.');
+      alert(err.response?.data?.message || err.message || 'Failed to delete video.');
     }
   };
 
@@ -192,13 +190,13 @@ const Home = () => {
     try {
       const res = await api.delete(`/admin/notifications/${postId}`);
       if (res.data.status === 'success') {
-        toast.success('Announcement deleted successfully.');
+        alert('Announcement deleted successfully.');
         setPosts(prev => prev.filter(p => p.id !== postId));
         try { localStorage.removeItem('notifications_cache'); } catch (_) {}
         setSelectedPost(null);
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to delete announcement.');
+      alert(err.response?.data?.message || err.message || 'Failed to delete announcement.');
     }
   };
 
@@ -228,7 +226,7 @@ const Home = () => {
           title: updatedFields.title || prev.title,
           thumbnail: updatedFields.thumbnail || prev.thumbnail
         }));
-        toast.success('Video details updated successfully!');
+        alert('Video details updated successfully!');
         setShowEditModal(false);
       }
     } catch (err) {
@@ -593,8 +591,8 @@ const Home = () => {
           lastLoadedRef.current = { videoId, uid: currentUid };
           setVideo({
             ...data,
-            // streamUrl = actual worker proxy (global fallback)
-            // directCdnUrl = fast path (may be region-locked)
+            streamUrl: data.streamUrl || data.dlink,
+            proxyUrl: data.dlink || data.streamUrl
           });
           setUrl(data.rawUrl || data.shortUrl || '');
           
@@ -940,8 +938,8 @@ const Home = () => {
           setResumeProgress(0);
           setVideo({
             ...video,
-            // streamUrl = actual worker proxy (global fallback)
-            // directCdnUrl = fast path (may be region-locked)
+            streamUrl: video.streamUrl || video.dlink,
+            proxyUrl: video.dlink || video.streamUrl
           });
           setSearchParams({ id: video.id, autoplay: 'true' });
         } else {
@@ -1046,11 +1044,11 @@ const Home = () => {
         }
       } else {
         if (newTab) newTab.close();
-        toast.error('Download link not available. Please try again.');
+        alert('Download link not available. Please try again.');
       }
     } catch (err) {
       if (newTab) newTab.close();
-      toast.error(err.response?.data?.message || 'Failed to start download.');
+      alert(err.response?.data?.message || 'Failed to start download.');
     } finally {
       setDownloadingActive(false);
     }
@@ -1211,12 +1209,12 @@ const Home = () => {
               onChange={(e) => setUrl(e.target.value)}
               onFocus={() => { if (suggestions.length > 0) setShowSuggestions(true); }}
               placeholder="Paste your TeraBox link here..."
-              className="w-full pl-11 pr-24 py-4 bg-black/40 border border-white/10 rounded-xl text-sm text-white placeholder-[#4b5563] font-semibold transition-all duration-300 focus:border-[#06b6d4]/50 focus:shadow-[0_0_20px_rgba(6,182,212,0.15)] focus:outline-none"
+              className="w-full pl-11 pr-24 py-4 bg-black/50 border border-white/10 rounded-2xl text-sm text-white placeholder-slate-600 font-semibold transition-all duration-300 focus:border-cyan-500/80 focus:shadow-[0_0_30px_rgba(6,182,212,0.25)] focus:outline-none"
             />
             <button
               type="button"
               onClick={handlePasteFromClipboard}
-              className="absolute right-2 top-1/2 -translate-y-1/2 bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-black px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition-all duration-200 cursor-pointer select-none active:scale-95"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white text-[10px] font-black px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all duration-300 cursor-pointer select-none active:scale-95 shadow-md shadow-blue-500/20 hover:shadow-[0_0_15px_rgba(6,182,212,0.4)]"
             >
               <Clipboard className="w-3.5 h-3.5" />
               <span>PASTE</span>
@@ -1282,7 +1280,7 @@ const Home = () => {
               type="button"
               onClick={(e) => handleAction(e, 'play')}
               disabled={loading}
-              className="btn-play py-3.5 px-6 rounded-xl flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer transition-all duration-300"
+              className="py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:from-cyan-400 hover:via-blue-500 hover:to-indigo-500 text-white shadow-lg shadow-cyan-500/10 hover:shadow-[0_0_25px_rgba(6,182,212,0.35)] active:scale-95 transition-all duration-300"
             >
               {loading && activeAction === 'play' ? (
                 <div className="w-4.5 h-4.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -1298,7 +1296,7 @@ const Home = () => {
               type="button"
               onClick={(e) => handleAction(e, 'download')}
               disabled={loading}
-              className="btn-download py-3.5 px-6 rounded-xl flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer transition-all duration-300"
+              className="py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer bg-gradient-to-r from-purple-600 via-pink-600 to-red-500 hover:from-purple-500 hover:via-pink-500 hover:to-red-400 text-white shadow-lg shadow-purple-500/10 hover:shadow-[0_0_25px_rgba(168,85,247,0.35)] active:scale-95 transition-all duration-300"
             >
               {loading && activeAction === 'download' ? (
                 <div className="w-4.5 h-4.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -1309,13 +1307,6 @@ const Home = () => {
                 </>
               )}
             </button>
-          </div>
-
-          {/* Trust indicators */}
-          <div className="flex items-center justify-center gap-4 text-[10px] text-[#4b5563] font-semibold pt-1">
-            <span className="flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-emerald-500" /> No signup needed</span>
-            <span className="flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-emerald-500" /> 100% Free</span>
-            <span className="flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-emerald-500" /> HD Quality</span>
           </div>
 
         </form>
@@ -1331,18 +1322,23 @@ const Home = () => {
       {/* Promo Banner Card */}
       <div 
         onClick={() => navigate('/viral-videos')}
-        className="bg-gradient-to-r from-emerald-500/10 via-green-500/5 to-emerald-500/10 border border-emerald-500/20 hover:border-emerald-500/40 rounded-2xl py-3 px-4 flex items-center justify-between cursor-pointer select-none transition-all duration-200 hover:shadow-[0_0_24px_rgba(16,185,129,0.1)] group animate-fade-up z-10 w-full"
+        className="border border-red-500/20 hover:border-red-500/50 bg-[#16181d]/85 backdrop-blur-xl hover:bg-red-500/[0.03] shadow-[0_0_15px_rgba(239,68,68,0.05)] hover:shadow-[0_0_30px_rgba(239,68,68,0.2)] rounded-2xl py-3 px-4 flex items-center justify-between cursor-pointer select-none transition-all duration-300 relative overflow-hidden group animate-fade-up z-10"
       >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="bg-emerald-500 text-white text-[8px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0">
+        <div className="absolute inset-0 bg-gradient-to-r from-red-500/5 via-transparent to-transparent pointer-events-none" />
+        <div className="flex items-center gap-2.5 min-w-0 relative z-10">
+          <span className="relative flex h-2 w-2 mr-1">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+          </span>
+          <span className="bg-gradient-to-r from-red-500 to-rose-600 text-white text-[8px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0 animate-pulse border border-red-400/20">
             VIRAL
           </span>
-          <span className="font-bold text-emerald-400 truncate text-xs">
+          <span className="font-extrabold text-[#fca5a5] group-hover:text-white truncate text-xs transition-colors">
             🎥 🔞 Watch Insta Viral Trending Videos 🌚 Click Here 👉
           </span>
         </div>
-        <div className="w-7 h-7 rounded-full bg-emerald-500 group-hover:bg-emerald-400 flex items-center justify-center text-white shrink-0 ml-3 transition-colors">
-          <ArrowRight className="w-3.5 h-3.5" />
+        <div className="w-6.5 h-6.5 rounded-full bg-red-600 group-hover:bg-red-500 flex items-center justify-center text-white shrink-0 ml-3 transition-all duration-300 shadow-md group-hover:shadow-[0_0_15px_rgba(239,68,68,0.5)] group-hover:scale-105">
+          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
         </div>
       </div>
 
@@ -1570,15 +1566,10 @@ const Home = () => {
                     videoRef={videoRef}
                     videoId={video.id}
                     isMini={isMiniPlayer}
-                    src={video.directCdnUrl || null}
-                    proxyUrl={video.streamUrl}
+                    src={video.streamUrl}
+                    proxyUrl={video.proxyUrl}
                     title={video.title}
                     dlink={video.dlink}
-                    directCdnUrl={video.directCdnUrl}
-                    sign={video.sign}
-                    shareid={video.shareid}
-                    uk={video.uk}
-                    timestamp={video.timestamp}
                     initialProgress={resumeProgress}
                     hlsMasterUrl={video.hlsMasterUrl}
                     size={video.size}

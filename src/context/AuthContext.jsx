@@ -13,62 +13,9 @@ import api from '../services/api';
 
 const AuthContext = createContext();
 
-// Cookie helper functions to share login tokens across subdomains (e.g. www.terastream.xyz and hub.terastream.xyz)
-const setSharedCookie = (name, value, days) => {
-  let expires = "";
-  if (days) {
-    const date = new Date();
-    date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
-    expires = "; expires=" + date.toUTCString();
-  }
-  
-  const host = window.location.hostname;
-  let domain = "";
-  if (host.includes('.')) {
-    const parts = host.split('.');
-    if (parts.length >= 2) {
-      domain = "; domain=." + parts.slice(-2).join('.');
-    }
-  }
-  
-  document.cookie = name + "=" + encodeURIComponent(value || "") + expires + "; path=/" + domain + "; SameSite=Lax";
-};
-
-const getSharedCookie = (name) => {
-  const nameEQ = name + "=";
-  const ca = document.cookie.split(';');
-  for (let i = 0; i < ca.length; i++) {
-    let c = ca[i];
-    while (c.charAt(0) === ' ') c = c.substring(1, c.length);
-    if (c.indexOf(nameEQ) === 0) return decodeURIComponent(c.substring(nameEQ.length, c.length));
-  }
-  return null;
-};
-
-const deleteSharedCookie = (name) => {
-  const host = window.location.hostname;
-  document.cookie = name + '=; Max-Age=-99999999; path=/;';
-  
-  if (host.includes('.')) {
-    const parts = host.split('.');
-    if (parts.length >= 2) {
-      const parentDomain = parts.slice(-2).join('.');
-      document.cookie = name + '=; Max-Age=-99999999; path=/; domain=.' + parentDomain;
-    }
-  }
-};
-
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
     try {
-      // Sync from shared subdomain cookies if available
-      const cookieUser = getSharedCookie('user');
-      const cookieToken = getSharedCookie('token');
-      if (cookieUser && cookieToken) {
-        localStorage.setItem('user', cookieUser);
-        localStorage.setItem('token', cookieToken);
-        return JSON.parse(cookieUser);
-      }
       const savedUser = localStorage.getItem('user');
       return savedUser ? JSON.parse(savedUser) : null;
     } catch (_) {
@@ -116,7 +63,6 @@ export const AuthProvider = ({ children }) => {
             if (res.data.status === 'success') {
               setUser(res.data.data);
               localStorage.setItem('user', JSON.stringify(res.data.data));
-              setSharedCookie('user', JSON.stringify(res.data.data), 7);
             }
           } catch (err) {
             console.warn('[AuthContext] Token validation check encountered an error:', err.message);
@@ -135,13 +81,11 @@ export const AuthProvider = ({ children }) => {
           try {
             const token = await fbUser.getIdToken();
             localStorage.setItem('token', token);
-            setSharedCookie('token', token, 7);
             
             const res = await api.get('/users/profile');
             if (res.data.status === 'success') {
               setUser(res.data.data);
               localStorage.setItem('user', JSON.stringify(res.data.data));
-              setSharedCookie('user', JSON.stringify(res.data.data), 7);
             }
           } catch (err) {
             console.warn('[AuthContext] Token validation check encountered an error:', err.message);
@@ -163,8 +107,6 @@ export const AuthProvider = ({ children }) => {
             setUser(null);
             localStorage.removeItem('token');
             localStorage.removeItem('user');
-            deleteSharedCookie('token');
-            deleteSharedCookie('user');
           }
         }
         setLoading(false);
@@ -179,7 +121,6 @@ export const AuthProvider = ({ children }) => {
         try {
           const token = await firebaseAuth.currentUser.getIdToken(true);
           localStorage.setItem('token', token);
-          setSharedCookie('token', token, 7);
           console.log('[AuthContext] Token auto-refreshed successfully.');
         } catch (err) {
           console.warn('[AuthContext] Failed to auto-refresh token:', err.message);
@@ -218,8 +159,6 @@ export const AuthProvider = ({ children }) => {
         
         localStorage.setItem('token', token);
         localStorage.setItem('user', JSON.stringify(profile));
-        setSharedCookie('token', token, 7);
-        setSharedCookie('user', JSON.stringify(profile), 7);
         setUser(profile);
         
         setLoading(false);
@@ -236,8 +175,6 @@ export const AuthProvider = ({ children }) => {
 
       localStorage.setItem('token', backendToken);
       localStorage.setItem('user', JSON.stringify(profile));
-      setSharedCookie('token', backendToken, 7);
-      setSharedCookie('user', JSON.stringify(profile), 7);
       setUser(profile);
 
       setLoading(false);
@@ -293,8 +230,6 @@ export const AuthProvider = ({ children }) => {
 
       localStorage.setItem('token', token);
       localStorage.setItem('user', JSON.stringify(profile));
-      setSharedCookie('token', token, 7);
-      setSharedCookie('user', JSON.stringify(profile), 7);
       setUser(profile);
       
       setLoading(false);
@@ -326,8 +261,6 @@ export const AuthProvider = ({ children }) => {
     // Clear previous login credentials
     localStorage.removeItem('token');
     localStorage.setItem('user', JSON.stringify(guestUser));
-    deleteSharedCookie('token');
-    setSharedCookie('user', JSON.stringify(guestUser), 7);
     setUser(guestUser);
   };
 
@@ -344,8 +277,6 @@ export const AuthProvider = ({ children }) => {
 
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    deleteSharedCookie('token');
-    deleteSharedCookie('user');
     setUser(null);
     setLoading(false);
   };
@@ -361,7 +292,6 @@ export const AuthProvider = ({ children }) => {
 
   const updateProfileState = (updatedProfile) => {
     localStorage.setItem('user', JSON.stringify(updatedProfile));
-    setSharedCookie('user', JSON.stringify(updatedProfile), 7);
     setUser(updatedProfile);
   };
 

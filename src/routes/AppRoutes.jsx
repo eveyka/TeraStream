@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route, Navigate, useSearchParams, useParams } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 // Import Pages
@@ -25,7 +25,6 @@ import DeveloperDashboard from '../pages/DeveloperDashboard';
 import BuyPremium from '../pages/BuyPremium';
 import TermsOfService from '../pages/TermsOfService';
 import PrivacyPolicy from '../pages/PrivacyPolicy';
-import Bridge from '../pages/Bridge';
 
 // Full-screen branded loader shown while auth state is being verified
 // Replaces the black screen that appeared during loading
@@ -118,15 +117,6 @@ const AdminRoute = ({ children }) => {
   return children;
 };
 
-// Home Dispatcher to decide between viral feed and player
-const HomeDispatcher = () => {
-  return <Home />;
-};
-
-const ExternalPlayerRedirect = () => {
-  return <Player />;
-};
-
 const AppRoutes = () => {
   return (
     <Routes>
@@ -135,17 +125,16 @@ const AppRoutes = () => {
       <Route path="/landing" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      <Route path="/bridge" element={<Bridge />} />
-      <Route path="/player" element={<ExternalPlayerRedirect />} />
-      <Route path="/video/:id" element={<ExternalPlayerRedirect />} />
+      <Route path="/player" element={<Player />} />
+      <Route path="/video/:id" element={<Player />} />
       
       {/* Protected Dashboards (Guests can view Home/Search, others require Login) */}
-      <Route path="/home" element={<HomeDispatcher />} />
+      <Route path="/home" element={<Home />} />
       <Route path="/search" element={<Search />} />
       <Route path="/support" element={<Support />} />
       <Route path="/terms" element={<TermsOfService />} />
       <Route path="/privacy" element={<PrivacyPolicy />} />
-      <Route path="/viral-videos" element={<ViralVideos />} />
+      <Route path="/viral-videos" element={<UserRoute><ViralVideos /></UserRoute>} />
 
       {/* Fully Protected Registered User Routes */}
       <Route path="/downloads" element={<UserRoute><Downloads /></UserRoute>} />

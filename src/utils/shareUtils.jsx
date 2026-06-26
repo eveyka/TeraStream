@@ -72,22 +72,6 @@ const ShareModal = ({ blobUrl, shareText, onClose }) => {
 export const generateAndShareVideo = async (video, shareUrl) => {
   const shareText = `🎬 Watch: ${video.title}\n👁️ ${video.formattedViews || '10k'} Views | 📦 ${video.size || 'Unknown'}\n\nTap to watch now: ${shareUrl}`;
 
-  // 1. Try native Web Share API first (instant, optimized for mobile apps)
-  if (navigator.share) {
-    try {
-      await navigator.share({
-        title: video.title,
-        text: shareText
-      });
-      return true;
-    } catch (err) {
-      if (err.name === 'AbortError') {
-        return true; // User cancelled the share sheet
-      }
-      console.warn('Native share failed, falling back to custom modal:', err);
-    }
-  }
-
   try {
     let blob;
     let file = null;

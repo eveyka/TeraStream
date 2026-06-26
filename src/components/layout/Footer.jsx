@@ -1,11 +1,10 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Flame, ExternalLink, Info } from 'lucide-react';
+import { Flame, ExternalLink } from 'lucide-react';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
   const location = useLocation();
-  const isViralDomain = false;
   const isViralPage = location.pathname === '/viral-videos' || location.pathname === '/player' || location.pathname.startsWith('/video/');
 
   return (
@@ -73,7 +72,7 @@ const Footer = () => {
               <span className="text-[10px] text-[#64748b] font-bold">All systems operational</span>
             </div>
           </div>
- 
+
           {/* Explore */}
           <div className="col-span-1 flex flex-col gap-4">
             <h4 className="text-white font-black text-xs uppercase tracking-widest">Explore</h4>
@@ -82,31 +81,16 @@ const Footer = () => {
                 { label: 'Landing Page', to: '/' },
                 { label: 'Public Videos', to: '/search' },
                 { label: 'Download Queue', to: '/downloads' },
-                isViralDomain
-                  ? { label: 'Viral Videos', to: '/home' }
-                  : { label: 'Viral Videos', to: '/viral-videos' },
+                { label: 'Viral Videos', to: '/viral-videos' },
               ].map(link => (
-                link.isExternal ? (
-                  <a 
-                    key={link.to}
-                    href={link.to}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-[#64748b] hover:text-blue-400 transition-all duration-200 hover:translate-x-1 inline-flex items-center gap-1.5 font-medium group"
-                  >
-                    <span className="w-1 h-1 rounded-full bg-[#334155] group-hover:bg-blue-400 transition-colors" />
-                    {link.label}
-                  </a>
-                ) : (
-                  <Link 
-                    key={link.to}
-                    to={link.to} 
-                    className="text-xs text-[#64748b] hover:text-blue-400 transition-all duration-200 hover:translate-x-1 inline-flex items-center gap-1.5 font-medium group"
-                  >
-                    <span className="w-1 h-1 rounded-full bg-[#334155] group-hover:bg-blue-400 transition-colors" />
-                    {link.label}
-                  </Link>
-                )
+                <Link 
+                  key={link.to}
+                  to={link.to} 
+                  className="text-xs text-[#64748b] hover:text-blue-400 transition-all duration-200 hover:translate-x-1 inline-flex items-center gap-1.5 font-medium group"
+                >
+                  <span className="w-1 h-1 rounded-full bg-[#334155] group-hover:bg-blue-400 transition-colors" />
+                  {link.label}
+                </Link>
               ))}
             </div>
           </div>
@@ -143,23 +127,6 @@ const Footer = () => {
             </p>
           </div>
 
-        </div>
-
-        {/* Full-width Disclaimer Banner */}
-        <div className="max-w-7xl mx-auto px-6 md:px-12 pb-6">
-          <div className="flex items-start sm:items-center gap-3 p-4 rounded-xl border border-white/[0.04] bg-white/[0.01] text-left">
-            <div className="flex-shrink-0 mt-0.5 sm:mt-0">
-              <Info className="w-4 h-4 text-amber-500/80 drop-shadow-[0_0_8px_rgba(245,158,11,0.25)]" />
-            </div>
-            <p className="text-[11px] text-[#64748b] leading-relaxed font-medium">
-              <span className="text-amber-500/90 font-bold">Disclaimer:</span>{' '}
-              {isViralPage ? (
-                "TeraViralHub is a tool to browse publicly shared TeraBox links. We do not host or store any video files on our servers, all content is indexed directly from third-party publicly shared sources. Please use the service responsibly."
-              ) : (
-                "We do not host any content on our servers. This service serves solely as a tool to play and download publicly shared TeraBox links."
-              )}
-            </p>
-          </div>
         </div>
 
         {/* Bottom bar */}

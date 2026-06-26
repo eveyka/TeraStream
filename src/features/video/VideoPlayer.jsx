@@ -3,11 +3,11 @@ import Hls from 'hls.js';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import { 
-  Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw, 
-  Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink, Crown, ChevronsLeft, ChevronsRight
+  Play, Pause, Volume2, VolumeX, Maximize, RotateCcw, 
+  Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink, Crown
 } from 'lucide-react';
 
-const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign, shareid, uk, timestamp, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "", rawUrl, shortUrl, fs_id, thumbnail, onPlayTracked, isMini = false }) => {
+const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "", rawUrl, shortUrl, fs_id, thumbnail, onPlayTracked, isMini = false }) => {
   const { isLoggedIn, isGuest, user, settings } = useAuth();
   const defaultVideoRef = useRef(null);
   const videoRef = externalVideoRef || defaultVideoRef;
@@ -23,36 +23,8 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
     refreshRetryCount.current = 0;
   }, [videoId]);
 
-  // Fullscreen change listener to sync isFullscreen state
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      const isCurrentlyFullscreen = !!(
-        document.fullscreenElement ||
-        document.webkitFullscreenElement ||
-        document.mozFullScreenElement ||
-        document.msFullscreenElement
-      );
-      setIsFullscreen(isCurrentlyFullscreen);
-    };
-
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
-    document.addEventListener('mozfullscreenchange', handleFullscreenChange);
-    document.addEventListener('MSFullscreenChange', handleFullscreenChange);
-
-    return () => {
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
-      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
-      document.removeEventListener('mozfullscreenchange', handleFullscreenChange);
-      document.removeEventListener('MSFullscreenChange', handleFullscreenChange);
-    };
-  }, []);
-
   // Playback control states
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [bufferedPercent, setBufferedPercent] = useState(0);
-  const playerContainerRef = useRef(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.8);
@@ -67,7 +39,6 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
   const [showDlMenu, setShowDlMenu] = useState(false);
   const [showPlayerMenu, setShowPlayerMenu] = useState(false);
   const [showControls, setShowControls] = useState(true);
-  const [lastInteraction, setLastInteraction] = useState(Date.now());
   const [dlProgress, setDlProgress] = useState(0);
   const [isParallelActive, setIsParallelActive] = useState(false);
   const [dlError, setDlError] = useState(null);
@@ -76,11 +47,10 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
   // Video playback status
   const [videoError, setVideoError] = useState(null);
   const [videoLoading, setVideoLoading] = useState(true);
-  // Playback chain: directCdnSrc (fast RAW CDN, may be region-locked) → currentSrc (proxyUrl via Cloudflare worker, always works) → error
-  // src prop = directCdnUrl (fast-path); proxyUrl prop = worker proxy (safe global fallback)
-  const [currentSrc, setCurrentSrc] = useState(proxyUrl || dlink || src);
+  // Fallback chain: directCdnSrc (final TeraBox CDN) → currentSrc (Worker proxy) → error
+  const [currentSrc, setCurrentSrc] = useState(src);
   const [triedProxy, setTriedProxy] = useState(false);
-  const [directCdnSrc, setDirectCdnSrc] = useState(src || null);  // RAW CDN URL (try first — fast but region-locked)
+  const [directCdnSrc, setDirectCdnSrc] = useState(null);  // Final CDN URL for bypass mode
   const [triedDirectCdn, setTriedDirectCdn] = useState(false); // true after direct CDN fails
 
   const hlsRef = useRef(null);
@@ -323,27 +293,64 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
     }
   }, [initialProgress]);
 
-  // Sync video source when src or proxyUrl prop changes.
-  // - src = directCdnUrl (fast-path, region-locked to server's IP, may 403 from user's browser)
-  // - proxyUrl = Cloudflare Worker URL (always accessible, used as safe fallback)
+  // Sync currentSrc when src prop changes.
+  // 1. Check localStorage for cached final CDN URL → instant replay for returning users.
+  // 2. If not cached, fetch via ?mode=geturl → Worker resolves redirect chain.
+  // 3. Save resolved URL to localStorage with expiry for future instant playback.
   useEffect(() => {
-    const newDirectCdn = src || null;           // fast-path CDN URL
-    const newFallback = proxyUrl || dlink || null; // worker proxy (global fallback)
-    
-    // Reset state for new video
-    setDirectCdnSrc(newDirectCdn);
-    setCurrentSrc(newFallback);
-    setTriedDirectCdn(false);
-    setVideoError(null);
-    setVideoLoading(true);
-    setTriedProxy(false);
+    if (src && src !== currentSrc) {
+      setCurrentSrc(src);
+      setDirectCdnSrc(null);
+      setTriedDirectCdn(false);
+      setVideoError(null);
+      setVideoLoading(true);
+      setTriedProxy(false);
 
-    if (newDirectCdn) {
-      console.log('[VideoPlayer] ⚡ Will try RAW CDN first, proxy fallback ready.');
-    } else if (newFallback) {
-      console.log('[VideoPlayer] No directCdnUrl — playing via worker proxy.');
+      if (src.includes('workers.dev') || src.includes('cloudflare')) {
+        // ── Step 1: Check localStorage cache ──────────────────────────────────
+        // Key by videoId or fs_id (stable across sessions, unlike the signed token URL)
+        const cacheKey = `ts_cdn_${fs_id || videoId || ''}`;
+        try {
+          const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+          if (cached?.finalUrl && cached?.expiresAt > Date.now() + 120_000) { // 2-min safety buffer
+            console.log('[VideoPlayer] ⚡ Instant CDN URL from localStorage cache!');
+            setDirectCdnSrc(cached.finalUrl);
+            return; // No network call needed!
+          }
+        } catch {}
+
+        // ── Step 2: Fetch final CDN URL from Worker ────────────────────────────
+        const geturlEndpoint = src
+          .replace(/&file_name=[^&]*/g, '')
+          .replace(/\?token=/, '?mode=geturl&token=');
+        
+        fetch(geturlEndpoint, { cache: 'no-store' })
+          .then(r => r.json())
+          .then(data => {
+            if (!data.error && data.finalUrl) {
+              console.log('[VideoPlayer] Direct CDN URL resolved:', data.finalUrl.substring(0, 60) + '...', data.cached ? '(cached)' : '(fresh)');
+
+              // ── Step 3: Save to localStorage with expiry ─────────────────────
+              // Parse expires= timestamp from the CDN URL (TeraBox embeds it in query params)
+              try {
+                const expiresMatch = data.finalUrl.match(/[?&]expires=(\d+)/);
+                const expiresAt = expiresMatch
+                  ? parseInt(expiresMatch[1]) * 1000          // Unix seconds → ms
+                  : Date.now() + 6 * 3600 * 1000;            // fallback: 6h
+                if (cacheKey !== 'ts_cdn_') {
+                  localStorage.setItem(cacheKey, JSON.stringify({ finalUrl: data.finalUrl, expiresAt }));
+                }
+              } catch {}
+
+              setDirectCdnSrc(data.finalUrl);
+            }
+          })
+          .catch(() => {
+            // geturl failed — fall back to worker proxy (already set as currentSrc)
+          });
+      }
     }
-  }, [src, proxyUrl, dlink]);
+  }, [src]);
 
 
   const handleRetryStream = async () => {
@@ -357,13 +364,9 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
       const resDetail = await api.get(`/video/details?id=${videoId}&forceRefresh=true`);
       if (resDetail.data.status === 'success' && resDetail.data.data) {
         const freshData = resDetail.data.data;
-        // Fast-path CDN URL first; worker proxy as safe fallback
-        const newDirectCdn = freshData.directCdnUrl || null;
-        const newSrc = freshData.streamUrl || freshData.dlink; // streamUrl = worker proxy from backend
-        console.log('[VideoPlayer] Retry: Got fresh URLs. DirectCDN:', !!newDirectCdn, 'Proxy:', !!newSrc);
-        setDirectCdnSrc(newDirectCdn);
+        const newSrc = freshData.streamUrl || freshData.dlink;
+        console.log('[VideoPlayer] Retry: Successfully resolved fresh stream URL:', newSrc);
         setCurrentSrc(newSrc);
-        setTriedDirectCdn(false);
         
         // Reset tracking flags so next error (if any) can auto-refresh once
         hasRefreshedRef.current = false;
@@ -434,20 +437,16 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
     return () => video.removeEventListener('canplay', onCanPlay);
   }, [currentSrc, streamMode, autoPlay, isBlocked]);
 
-  // Auto-hide controls after 5s of playing inactivity (helps on mobile)
+  // Auto-hide controls after 3.5s of playing inactivity (helps on mobile)
   useEffect(() => {
     if (!showControls || !isPlaying) return;
-    
-    // Do not auto-hide if any settings, download, or player choice menus are open
-    const isMenuOpen = showSpeedMenu || showQualityMenu || showDlMenu || showPlayerMenu;
-    if (isMenuOpen) return;
-
     const handle = setTimeout(() => {
-      setShowControls(false);
-    }, 5000); // 5 seconds
-    
+      if (!showSpeedMenu) {
+        setShowControls(false);
+      }
+    }, 3500);
     return () => clearTimeout(handle);
-  }, [showControls, isPlaying, showSpeedMenu, showQualityMenu, showDlMenu, showPlayerMenu, lastInteraction]);
+  }, [showControls, isPlaying, showSpeedMenu]);
 
   // Sync volume with HTML5 video node
   useEffect(() => {
@@ -659,114 +658,50 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
   };
 
   // Single/Double click detection
-  // Double-tap on Left  → Seek backward 10s
-  // Double-tap on Right → Seek forward 10s
-  // Double-tap in Center → Play/Pause toggle
+  // Single click  → toggle controls (show/hide)
+  // Double click  → toggle play/pause + flash ripple
   const clickTimerRef = useRef(null);
-  const [tapFeedback, setTapFeedback] = useState(null);
-  const feedbackTimeoutRef = useRef(null);
+  const [doubleTapFlash, setDoubleTapFlash] = useState(false);
 
-  const triggerTapFeedback = (type) => {
-    if (feedbackTimeoutRef.current) {
-      clearTimeout(feedbackTimeoutRef.current);
-    }
-    setTapFeedback(type);
-    feedbackTimeoutRef.current = setTimeout(() => {
-      setTapFeedback(null);
-    }, 600);
-  };
-
-  const handlePlayerClick = (e) => {
+  const handlePlayerClick = () => {
     if (isBlocked) return;
 
-    const isInteractive = e.target.closest('button') || 
-                          e.target.closest('input') || 
-                          e.target.closest('a') || 
-                          e.target.closest('.controls-menu');
-
-    if (isInteractive) {
-      setShowControls(true);
-      setLastInteraction(Date.now());
-      return;
-    }
-
-    const rect = e.currentTarget.getBoundingClientRect();
-    const clickX = e.clientX - rect.left;
-    const width = rect.width;
-
-    // Boundary check for Left (35%) and Right (35%) zones
-    const isLeft = clickX < width * 0.35;
-    const isRight = clickX > width * 0.65;
-
     if (clickTimerRef.current) {
-      // Double tap detected
+      // ── Double click detected ──────────────────────────────────────────
       clearTimeout(clickTimerRef.current);
       clickTimerRef.current = null;
 
+      // Toggle play/pause
       if (videoRef.current) {
-        if (isLeft) {
-          videoRef.current.currentTime = Math.max(0, videoRef.current.currentTime - 10);
-          triggerTapFeedback('rewind');
-        } else if (isRight) {
-          videoRef.current.currentTime = Math.min(videoRef.current.duration || 0, videoRef.current.currentTime + 10);
-          triggerTapFeedback('forward');
+        if (isPlaying) {
+          videoRef.current.pause();
         } else {
-          if (isPlaying) {
-            videoRef.current.pause();
-          } else {
-            videoRef.current.play().catch(e => console.warn(e));
-          }
-          setIsPlaying(prev => !prev);
-          triggerTapFeedback(isPlaying ? 'play' : 'pause');
+          videoRef.current.play().catch(e => console.warn(e));
         }
+        setIsPlaying(prev => !prev);
       }
+
+      // Flash ripple visual feedback
+      setDoubleTapFlash(true);
+      setTimeout(() => setDoubleTapFlash(false), 400);
     } else {
-      // Single tap -> Wait to check if double tap follows
+      // ── Single click: wait 220ms to see if another click comes ─────────
       clickTimerRef.current = setTimeout(() => {
         clickTimerRef.current = null;
+        // Single tap → toggle controls visibility
         setShowControls(prev => !prev);
-        setLastInteraction(Date.now());
       }, 220);
     }
   };
 
   const handleMouseMove = () => {
     setShowControls(true);
-    setLastInteraction(Date.now());
-  };
-
-  const handleProgress = () => {
-    const video = videoRef.current;
-    if (!video || !video.buffered || video.buffered.length === 0) return;
-    
-    const durationVal = video.duration;
-    if (!durationVal) return;
-
-    let currentBufferEnd = 0;
-    const time = video.currentTime;
-    
-    for (let i = 0; i < video.buffered.length; i++) {
-      const start = video.buffered.start(i);
-      const end = video.buffered.end(i);
-      if (time >= start && time <= end) {
-        currentBufferEnd = end;
-        break;
-      }
-    }
-    
-    if (currentBufferEnd === 0 && video.buffered.length > 0) {
-      currentBufferEnd = video.buffered.end(video.buffered.length - 1);
-    }
-    
-    const pct = (currentBufferEnd / durationVal) * 100;
-    setBufferedPercent(Math.min(100, Math.max(0, pct)));
   };
 
   const handleTimeUpdate = () => {
     if (videoRef.current) {
       const time = videoRef.current.currentTime;
       setCurrentTime(time);
-      handleProgress();
 
       if (time >= 2 && !hasTrackedPlay.current) {
         hasTrackedPlay.current = true;
@@ -777,13 +712,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
           rawUrl,
           shortUrl,
           fs_id,
-          thumbnail,
-          dlink: dlink || src,
-          directCdnUrl: directCdnSrc || directCdnUrl,
-          sign,
-          shareid,
-          uk,
-          timestamp
+          thumbnail
         }).then((res) => {
           if (res.data.status === 'success' && onPlayTracked) {
             onPlayTracked(res.data.earnedCoin, res.data.coins, res.data.limitUsage);
@@ -799,7 +728,6 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
     if (videoRef.current) {
       const dur = videoRef.current.duration;
       setDuration(dur);
-      handleProgress();
       
       // If HLS duration is <= 35s preview on a large file, show preview warning
       const isLargeFile = size && (size.includes('MB') || size.includes('GB'));
@@ -863,31 +791,13 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
   };
 
   const toggleFullscreen = () => {
-    const container = playerContainerRef.current;
-    if (!container) return;
-
-    if (!document.fullscreenElement && 
-        !document.webkitFullscreenElement && 
-        !document.mozFullScreenElement && 
-        !document.msFullscreenElement) {
-      if (container.requestFullscreen) {
-        container.requestFullscreen();
-      } else if (container.webkitRequestFullscreen) {
-        container.webkitRequestFullscreen();
-      } else if (container.mozRequestFullScreen) {
-        container.mozRequestFullScreen();
-      } else if (container.msRequestFullscreen) {
-        container.msRequestFullscreen();
-      }
-    } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen();
-      } else if (document.webkitExitFullscreen) {
-        document.webkitExitFullscreen();
-      } else if (document.mozCancelFullScreen) {
-        document.mozCancelFullScreen();
-      } else if (document.msExitFullscreen) {
-        document.msExitFullscreen();
+    if (videoRef.current) {
+      if (videoRef.current.requestFullscreen) {
+        videoRef.current.requestFullscreen();
+      } else if (videoRef.current.webkitRequestFullscreen) { /* Safari */
+        videoRef.current.webkitRequestFullscreen();
+      } else if (videoRef.current.msRequestFullscreen) { /* IE11 */
+        videoRef.current.msRequestFullscreen();
       }
     }
   };
@@ -1101,21 +1011,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
     setShowDlMenu(false);
     setDownloading(true);
     try {
-      await api.post('/video/download', {
-        videoId,
-        title,
-        size,
-        rawUrl,
-        shortUrl,
-        fs_id,
-        thumbnail,
-        dlink: dlink || src,
-        directCdnUrl: directCdnSrc || directCdnUrl,
-        sign,
-        shareid,
-        uk,
-        timestamp
-      });
+      await api.post('/video/download', { videoId });
       const linkNode = document.createElement('a');
       // Append download=true query parameter to trigger Content-Disposition attachment headers on backend proxy
       linkNode.href = `${src}&download=true`;
@@ -1163,48 +1059,19 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
 
   return (
     <div className="w-full flex flex-col gap-5">
-      <style>{`
-        @keyframes bounce-horizontal {
-          0%, 100% { transform: translateX(0); }
-          50% { transform: translateX(-8px); }
-        }
-        @keyframes bounce-horizontal-reverse {
-          0%, 100% { transform: translateX(0); }
-          50% { transform: translateX(8px); }
-        }
-        @keyframes ping-once {
-          0% { transform: scale(1); opacity: 1; }
-          100% { transform: scale(1.4); opacity: 0; }
-        }
-        .animate-bounce-horizontal {
-          animation: bounce-horizontal 0.6s ease-in-out infinite;
-        }
-        .animate-bounce-horizontal-reverse {
-          animation: bounce-horizontal-reverse 0.6s ease-in-out infinite;
-        }
-        .animate-ping-once {
-          animation: ping-once 0.5s cubic-bezier(0, 0, 0.2, 1) forwards;
-        }
-      `}</style>
       {/* Premium custom player container */}
       <div 
-        ref={playerContainerRef}
         onMouseMove={handleMouseMove}
-        onClick={handlePlayerClick}
-        className={`relative group overflow-hidden glass-panel bg-black flex items-center justify-center transition-all duration-300 ${
-          isFullscreen 
-            ? 'w-full h-full rounded-none border-0' 
-            : 'rounded-2xl border border-white/10 aspect-video w-full'
-        }`}
+        onTouchStart={handleMouseMove}
+        className="relative group rounded-2xl overflow-hidden glass-panel border border-white/10 bg-black aspect-video flex items-center justify-center"
       >
         <video
           ref={videoRef}
           src={isBlocked || isHlsActive ? undefined : (directCdnSrc && !triedDirectCdn ? directCdnSrc : currentSrc)}
-          referrerPolicy="no-referrer"
           className="w-full h-full object-contain cursor-pointer"
           onTimeUpdate={handleTimeUpdate}
-          onProgress={handleProgress}
           onLoadedMetadata={handleLoadedMetadata}
+          onClick={handlePlayerClick}
           onCanPlay={() => {
             setVideoLoading(false);
             setVideoError(null);
@@ -1244,18 +1111,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
               console.warn('[VideoPlayer] Direct CDN failed — falling back to Worker proxy.');
               setTriedDirectCdn(true);
               setDirectCdnSrc(null);
-              
-              // Clear error and force reload of the new src (Worker proxy) after render cycle
-              setTimeout(() => {
-                if (videoRef.current) {
-                  console.log('[VideoPlayer] Force-loading Worker proxy URL as fallback...');
-                  videoRef.current.load();
-                  if (autoPlay) {
-                    videoRef.current.play().catch(pErr => console.warn('[VideoPlayer] Fallback autoplay prevented:', pErr.message));
-                  }
-                }
-              }, 150);
-              return;
+              return; // Video element will re-render with currentSrc (worker proxy)
             }
 
             // Max 2 automatic refresh retries to prevent infinite loops
@@ -1274,16 +1130,12 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
                 const resDetail = await api.get(`/video/details?id=${videoId}&forceRefresh=true`);
                 if (resDetail.data.status === 'success' && resDetail.data.data) {
                   const freshData = resDetail.data.data;
-                  // Fast-path CDN URL first; worker proxy (streamUrl) as safe global fallback
-                  const newDirectCdn = freshData.directCdnUrl || null;
-                  const newSrc = freshData.streamUrl || freshData.dlink; // streamUrl = worker proxy
-                  console.log(`[VideoPlayer] Fresh URLs on auto-retry (attempt ${attempt}). DirectCDN: ${!!newDirectCdn}, Proxy: ${!!newSrc}`);
+                  const newSrc = freshData.streamUrl || freshData.dlink;
+                  console.log(`[VideoPlayer] Successfully resolved fresh stream URL (attempt ${attempt}):`, newSrc);
 
-                  // Reset fallback state for clean retry
+                  // Reset proxy fallback state each retry
                   setTriedProxy(false);
-                  setTriedDirectCdn(false);
                   setVideoError(null);
-                  setDirectCdnSrc(newDirectCdn);
 
                   // Set new source — canplay event will handle autoplay
                   setCurrentSrc(newSrc);
@@ -1317,35 +1169,14 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
           playsInline
         />
 
-        {/* Double-tap rewind indicator (Left 35%) */}
-        {tapFeedback === 'rewind' && (
-          <div className="absolute left-0 top-0 bottom-0 w-1/3 bg-gradient-to-r from-black/50 to-transparent flex flex-col items-center justify-center pointer-events-none z-20">
-            <div className="flex flex-col items-center gap-1 text-white">
-              <ChevronsLeft className="w-10 h-10 animate-bounce-horizontal" />
-              <span className="text-xs font-black tracking-widest">-10s</span>
-            </div>
-          </div>
-        )}
-
-        {/* Double-tap forward indicator (Right 35%) */}
-        {tapFeedback === 'forward' && (
-          <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-gradient-to-l from-black/50 to-transparent flex flex-col items-center justify-center pointer-events-none z-20">
-            <div className="flex flex-col items-center gap-1 text-white">
-              <ChevronsRight className="w-10 h-10 animate-bounce-horizontal-reverse" />
-              <span className="text-xs font-black tracking-widest">+10s</span>
-            </div>
-          </div>
-        )}
-
-        {/* Play/Pause central indicator */}
-        {(tapFeedback === 'play' || tapFeedback === 'pause') && (
+        {/* Double-tap flash ripple overlay — shows play/pause icon briefly on double tap */}
+        {doubleTapFlash && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
-            <div className="flex items-center justify-center w-20 h-20 rounded-full bg-black/40 backdrop-blur-sm border border-white/10 animate-ping-once">
-              {tapFeedback === 'play' ? (
-                <Play className="w-10 h-10 text-white fill-white drop-shadow-lg" />
-              ) : (
-                <Pause className="w-10 h-10 text-white fill-white drop-shadow-lg" />
-              )}
+            <div className="flex items-center justify-center w-20 h-20 rounded-full bg-white/20 backdrop-blur-sm animate-ping-once">
+              {isPlaying
+                ? <Play className="w-10 h-10 text-white fill-white drop-shadow-lg" />
+                : <Pause className="w-10 h-10 text-white fill-white drop-shadow-lg" />
+              }
             </div>
           </div>
         )}
@@ -1375,12 +1206,12 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
                 e.stopPropagation();
                 togglePlay();
               }}
-              className="pointer-events-auto w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-black/40 hover:bg-black/60 active:bg-brand-primary/20 backdrop-blur-md border border-white/10 hover:border-white/20 text-white flex items-center justify-center shadow-2xl active:scale-90 hover:scale-105 transition-all duration-200 cursor-pointer"
+              className="pointer-events-auto w-16 h-16 rounded-full bg-black/40 hover:bg-black/60 active:bg-brand-primary/20 backdrop-blur-md border border-white/10 hover:border-white/20 text-white flex items-center justify-center shadow-2xl active:scale-90 hover:scale-105 transition-all duration-200 cursor-pointer"
             >
               {isPlaying ? (
-                <Pause className="w-5 h-5 sm:w-7 sm:h-7 fill-white text-white" />
+                <Pause className="w-7 h-7 fill-white text-white" />
               ) : (
-                <Play className="w-5 h-5 sm:w-7 sm:h-7 fill-white text-white ml-0.5 sm:ml-1" />
+                <Play className="w-7 h-7 fill-white text-white ml-1" />
               )}
             </button>
           </div>
@@ -1588,44 +1419,17 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
           
           {/* Progress bar */}
           <div className="flex items-center gap-3 w-full">
-            <span className="text-xs font-semibold text-white/80 select-none min-w-[40px] text-right">{formatTime(currentTime)}</span>
+            <span className="text-xs font-semibold text-white/80">{formatTime(currentTime)}</span>
 
-            {/* Custom Layered Progress Bar Container */}
-            <div className="flex-1 relative group/slider h-3 flex items-center cursor-pointer">
-              {/* 1. Background Track */}
-              <div className="absolute left-0 right-0 h-1 rounded-full bg-white/10 group-hover/slider:h-1.5 transition-all duration-200" />
-              
-              {/* 2. Buffered Ranges Track */}
-              <div 
-                className="absolute left-0 h-1 rounded-full bg-white/20 group-hover/slider:h-1.5 transition-all duration-200 pointer-events-none"
-                style={{ width: `${bufferedPercent}%` }}
-              />
-              
-              {/* 3. Active Playback Track */}
-              <div 
-                className="absolute left-0 h-1 rounded-full bg-brand-primary group-hover/slider:h-1.5 transition-all duration-200 pointer-events-none shadow-[0_0_8px_rgba(6,182,212,0.5)]"
-                style={{ width: `${duration ? (currentTime / duration) * 100 : 0}%` }}
-              />
-
-              {/* 4. Glowing Thumb */}
-              <div 
-                className="absolute w-3.5 h-3.5 rounded-full bg-white border-2 border-brand-primary opacity-0 group-hover/slider:opacity-100 transition-opacity duration-200 pointer-events-none shadow-[0_0_10px_#06b6d4,0_0_4px_#06b6d4] -translate-x-1/2"
-                style={{ left: `${duration ? (currentTime / duration) * 100 : 0}%` }}
-              />
-
-              {/* 5. Invisible Input Range for standard accessibility/behavior */}
-              <input
-                type="range"
-                min={0}
-                max={duration || 0}
-                step="any"
-                value={currentTime}
-                onChange={handleSeek}
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-              />
-            </div>
-            
-            <span className="text-xs font-semibold text-white/80 select-none min-w-[40px] text-left">{formatTime(duration)}</span>
+            <input
+              type="range"
+              min={0}
+              max={duration || 0}
+              value={currentTime}
+              onChange={handleSeek}
+              className="flex-1 h-1.5 rounded-lg appearance-none cursor-pointer bg-white/20 accent-brand-primary focus:outline-none"
+            />
+            <span className="text-xs font-semibold text-white/80">{formatTime(duration)}</span>
           </div>
 
           {/* Lower controls bar */}
@@ -1683,7 +1487,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
 
                   {/* Quality Menu */}
                   {showQualityMenu && (
-                    <div className="absolute bottom-10 right-0 bg-slate-900/95 border border-white/10 rounded-xl p-2 flex flex-col gap-1 w-28 backdrop-blur-md z-30 shadow-2xl controls-menu">
+                    <div className="absolute bottom-10 right-0 bg-slate-900/95 border border-white/10 rounded-xl p-2 flex flex-col gap-1 w-28 backdrop-blur-md z-30 shadow-2xl">
                       <button
                         onClick={() => handleQualityChange('auto')}
                         className={`text-xs text-left px-2 py-1 rounded-md hover:bg-brand-primary hover:text-white transition-colors ${
@@ -1722,7 +1526,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
 
               {/* Speed Menu */}
               {showSpeedMenu && (
-                <div className="absolute bottom-10 right-10 bg-slate-900/90 border border-white/10 rounded-xl p-2 flex flex-col gap-1 w-24 backdrop-blur-md controls-menu">
+                <div className="absolute bottom-10 right-10 bg-slate-900/90 border border-white/10 rounded-xl p-2 flex flex-col gap-1 w-24 backdrop-blur-md">
                   {[0.5, 1, 1.25, 1.5, 2].map(speed => (
                     <button
                       key={speed}
@@ -1739,7 +1543,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
 
               {/* Fullscreen */}
               <button onClick={toggleFullscreen} className="text-white hover:text-brand-primary transition-colors">
-                {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+                <Maximize className="w-5 h-5" />
               </button>
             </div>
 

@@ -9,7 +9,8 @@ export const getDeterministicMultiplier = (id) => {
 };
 
 export const formatViews = (views, videoId) => {
-  const count = (views || 0) * 3;
+  const multiplier = getDeterministicMultiplier(videoId);
+  const count = (views || 0) * multiplier;
   
   if (count === 0 && views === 0) return '0'; // Handle actual 0 views
   

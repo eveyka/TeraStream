@@ -41,10 +41,6 @@ self.addEventListener('fetch', (e) => {
     url.pathname.startsWith('/api/') || 
     url.pathname.includes('/hls/') || 
     url.pathname.includes('/video/') || 
-    url.hostname.includes('workers.dev') ||
-    url.hostname.includes('cloudflare') ||
-    e.request.destination === 'video' ||
-    e.request.destination === 'audio' ||
     url.hostname.includes('razorpay.com') ||
     url.hostname.includes('effectivecpmnetwork.com')
   ) {

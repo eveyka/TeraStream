@@ -7,12 +7,10 @@ const Splash = () => {
   const { isLoggedIn, loading } = useAuth();
   const navigate = useNavigate();
 
-  const isViralDomain = false;
-
   useEffect(() => {
     if (!loading) {
       const timer = setTimeout(() => {
-        if (isLoggedIn || isViralDomain) {
+        if (isLoggedIn) {
           navigate('/home');
         } else {
           navigate('/landing');
@@ -21,7 +19,7 @@ const Splash = () => {
 
       return () => clearTimeout(timer);
     }
-  }, [isLoggedIn, loading, navigate, isViralDomain]);
+  }, [isLoggedIn, loading, navigate]);
 
   return (
     <div className="fixed inset-0 z-50 bg-brand-bg flex flex-col items-center justify-center gap-6">
