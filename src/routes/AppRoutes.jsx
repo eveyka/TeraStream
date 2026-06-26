@@ -127,22 +127,8 @@ const HomeDispatcher = () => {
   const [searchParams] = useSearchParams();
   const videoId = searchParams.get('id');
 
-  React.useEffect(() => {
-    if (isViralDomain && videoId) {
-      const mainSiteUrl = import.meta.env.VITE_MAIN_SITE_URL || 'https://www.terastream.xyz';
-      window.location.replace(`${mainSiteUrl}/home?id=${videoId}&autoplay=true`);
-    }
-  }, [videoId, isViralDomain]);
-
-  if (isViralDomain && videoId) {
-    return (
-      <div style={{
-        display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh',
-        background: '#080a10', color: '#fff', fontFamily: 'sans-serif', fontSize: '14px'
-      }}>
-        Redirecting to TeraStream Player...
-      </div>
-    );
+  if (videoId) {
+    return <Home />;
   }
 
   if (isViralDomain) {
@@ -152,35 +138,6 @@ const HomeDispatcher = () => {
 };
 
 const ExternalPlayerRedirect = () => {
-  const isViralDomain = window.location.hostname.includes('hub.terastream.xyz') || 
-                        window.location.hostname.includes('teraviralhub') || 
-                        (window.location.hostname.includes('viral') && !window.location.hostname.includes('teraviralhub')) || 
-                        window.location.search.includes('domain=viral');
-  const [searchParams] = useSearchParams();
-  const { id } = useParams();
-  const videoId = id || searchParams.get('id');
-
-  React.useEffect(() => {
-    if (isViralDomain) {
-      const mainSiteUrl = import.meta.env.VITE_MAIN_SITE_URL || 'https://www.terastream.xyz';
-      const targetUrl = videoId 
-        ? `${mainSiteUrl}/home?id=${videoId}&autoplay=true` 
-        : `${mainSiteUrl}/home`;
-      window.location.replace(targetUrl);
-    }
-  }, [videoId, isViralDomain]);
-
-  if (isViralDomain) {
-    return (
-      <div style={{
-        display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh',
-        background: '#080a10', color: '#fff', fontFamily: 'sans-serif', fontSize: '14px'
-      }}>
-        Redirecting to TeraStream Player...
-      </div>
-    );
-  }
-
   return <Player />;
 };
 

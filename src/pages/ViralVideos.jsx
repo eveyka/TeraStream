@@ -367,18 +367,7 @@ const ViralVideos = () => {
 
   const playVideo = (video) => {
     if (!video) return;
-    
-    const mainSiteUrl = import.meta.env.VITE_MAIN_SITE_URL || 'https://www.terastream.xyz';
-    const isViralDomain = window.location.hostname.includes('hub.terastream.xyz') || 
-                          window.location.hostname.includes('teraviralhub') || 
-                          (window.location.hostname.includes('viral') && !window.location.hostname.includes('teraviralhub')) || 
-                          window.location.search.includes('domain=viral');
-    
-    if (isViralDomain) {
-      window.location.href = `${mainSiteUrl}/home?id=${video.id}&autoplay=true`;
-    } else {
-      navigate(`/home?id=${video.id}&autoplay=true`);
-    }
+    navigate(`/home?id=${video.id}&autoplay=true`);
   };
 
   // Toggle favorite / bookmark state
