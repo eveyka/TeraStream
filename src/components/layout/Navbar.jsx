@@ -144,12 +144,12 @@ const Navbar = () => {
                 className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold transition-all duration-200 relative ${
                   isActive 
                     ? link.isTeraStreamLink
-                      ? 'bg-blue-600/20 text-blue-400'
+                      ? 'bg-blue-600/20 text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.15)]'
                       : isViralPage
-                        ? 'bg-[#ff2e93]/15 text-[#ff6b9e]'
+                        ? 'bg-[#ff2e93]/15 text-[#ff6b9e] shadow-[0_0_15px_rgba(255,46,147,0.15)]'
                         : link.isPremium
-                          ? 'bg-[#fbbf24]/15 text-[#fbbf24]'
-                          : 'bg-blue-600/15 text-blue-400'
+                          ? 'bg-[#fbbf24]/15 text-[#fbbf24] shadow-[0_0_15px_rgba(251,191,36,0.15)]'
+                          : 'bg-blue-600/15 text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.12)]'
                     : link.isPremium 
                       ? 'text-[#d97706] hover:text-[#fbbf24] hover:bg-[#fbbf24]/8' 
                       : link.isTeraStreamLink
@@ -159,8 +159,12 @@ const Navbar = () => {
               >
                 {isActive && (
                   <span className={`absolute -top-0.5 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full ${
-                    link.isPremium ? 'bg-[#fbbf24]' : isViralPage ? 'bg-[#ff2e93]' : 'bg-blue-500'
-                  } opacity-80`} />
+                    link.isPremium 
+                      ? 'bg-[#fbbf24] shadow-[0_0_8px_#fbbf24]' 
+                      : isViralPage 
+                        ? 'bg-[#ff2e93] shadow-[0_0_8px_#ff2e93]' 
+                        : 'bg-blue-500 shadow-[0_0_8px_#3b82f6]'
+                  } opacity-90`} />
                 )}
                 <Icon className={`w-3.5 h-3.5 ${isActive ? '' : ''}`} />
                 <span>{link.label}</span>
@@ -224,7 +228,13 @@ const Navbar = () => {
               {showProfileMenu && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setShowProfileMenu(false)} />
-                  <div className="absolute right-0 top-full mt-2 w-52 bg-[#0d1018] border border-white/[0.08] rounded-2xl py-1.5 shadow-[0_20px_60px_rgba(0,0,0,0.6)] z-50 animate-slide-down backdrop-blur-xl">
+                  <div className={`absolute right-0 top-full mt-2 w-52 bg-[#0d1018]/95 backdrop-blur-xl rounded-2xl py-1.5 z-50 animate-slide-down border transition-all duration-300 ${
+                    isAdmin 
+                      ? 'border-red-500/20 shadow-[0_20px_60px_rgba(0,0,0,0.7),_0_0_20px_rgba(239,68,68,0.12)]' 
+                      : user.role === 'premium' 
+                        ? 'border-[#fbbf24]/25 shadow-[0_20px_60px_rgba(0,0,0,0.7),_0_0_20px_rgba(251,191,36,0.15)]' 
+                        : 'border-blue-500/15 shadow-[0_20px_60px_rgba(0,0,0,0.7),_0_0_20px_rgba(59,130,246,0.1)]'
+                  }`}>
                     {/* User info header */}
                     <div className="px-4 py-3 border-b border-white/[0.06] mb-1">
                       <div className="text-xs font-extrabold text-white truncate">{user.username || 'Guest'}</div>

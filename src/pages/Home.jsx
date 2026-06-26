@@ -1200,7 +1200,7 @@ const Home = () => {
           {/* Input wrapper with embedded PASTE button */}
           <div 
             ref={searchContainerRef} 
-            className="relative flex items-center gap-2 p-1.5 bg-black/50 border border-white/10 rounded-2xl transition-all duration-300 focus-within:border-cyan-500/80 focus-within:shadow-[0_0_30px_rgba(6,182,212,0.25)]"
+            className="relative flex items-center gap-2 p-1.5 bg-black/50 border border-white/10 rounded-2xl transition-all duration-300 focus-within:border-cyan-500/30 focus-within:animate-neon-pulse"
           >
             {suggestionsLoading ? (
               <Loader2 className="text-cyan-400 w-4.5 h-4.5 animate-spin shrink-0 ml-3.5" />
@@ -1219,9 +1219,9 @@ const Home = () => {
             <button
               type="button"
               onClick={handlePasteFromClipboard}
-              className="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white text-[10px] font-black px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all duration-300 cursor-pointer select-none active:scale-95 shadow-md shadow-blue-500/20 hover:shadow-[0_0_15px_rgba(6,182,212,0.4)] shrink-0 mr-1"
+              className="group bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white text-[10px] font-black px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all duration-300 cursor-pointer select-none active:scale-95 shadow-md shadow-blue-500/20 hover:shadow-[0_0_15px_rgba(6,182,212,0.4)] shrink-0 mr-1"
             >
-              <Clipboard className="w-3.5 h-3.5" />
+              <Clipboard className="w-3.5 h-3.5 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6" />
               <span>PASTE</span>
             </button>
 

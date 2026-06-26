@@ -1270,16 +1270,35 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           </div>
         )}
 
-        {/* Buffering / Loading Spinner Overlay - show during initial load OR while buffering mid-play */}
+        {/* Buffering / Loading Spinner & Skeleton Overlay */}
         {videoLoading && !videoError && !isBlocked && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60 pointer-events-none z-10 p-2">
-            <div className="relative flex items-center justify-center">
-              <div className={`${isMini ? 'w-8 h-8 border-2' : 'w-16 h-16 border-4'} border-white/10 border-t-brand-primary rounded-full animate-spin`} />
-              {!isMini && <div className="absolute w-10 h-10 rounded-full bg-brand-primary/10 animate-ping" />}
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/80 pointer-events-none z-10 p-4">
+            {/* Pulsating Glassmorphic Grid lines (skeleton design) */}
+            {!isMini && (
+              <div className="absolute inset-0 flex flex-col justify-between p-6 opacity-35 animate-pulse">
+                <div className="flex justify-between items-center w-full">
+                  <div className="h-6 w-32 bg-white/15 rounded-md" />
+                  <div className="h-6 w-16 bg-white/15 rounded-md" />
+                </div>
+                <div className="w-full flex flex-col gap-3">
+                  <div className="h-2 w-full bg-white/10 rounded-full overflow-hidden">
+                    <div className="h-full bg-gradient-to-r from-transparent via-white/20 to-transparent w-1/3 animate-shimmer" style={{ animationDuration: '1.5s' }} />
+                  </div>
+                  <div className="flex justify-between w-full">
+                    <div className="h-3 w-16 bg-white/10 rounded-md" />
+                    <div className="h-3 w-16 bg-white/10 rounded-md" />
+                  </div>
+                </div>
+              </div>
+            )}
+            
+            <div className="relative flex items-center justify-center z-10">
+              <div className={`${isMini ? 'w-8 h-8 border-2' : 'w-14 h-14 border-4'} border-white/10 border-t-brand-primary rounded-full animate-spin`} />
+              {!isMini && <div className="absolute w-10 h-10 rounded-full bg-brand-primary/20 animate-ping" />}
             </div>
             {!isMini && (
-              <span className="text-[10px] font-bold text-white tracking-wide bg-black/50 px-4 py-1.5 rounded-full uppercase">
-                {triedProxy ? '🔄 Trying direct CDN...' : '⚡ Buffering stream...'}
+              <span className="text-[9px] font-extrabold text-brand-primary tracking-widest bg-brand-primary/10 border border-brand-primary/20 px-4 py-1.5 rounded-full uppercase z-10 shadow-lg shadow-brand-primary/5 animate-pulse">
+                {triedProxy ? '🔄 Restoring Stream...' : '⚡ Buffering stream...'}
               </span>
             )}
           </div>
@@ -1568,7 +1587,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
                   step={0.05}
                   value={isMuted ? 0 : volume}
                   onChange={handleVolumeChange}
-                  className="w-16 h-1 rounded bg-white/20 accent-white transition-all duration-300"
+                  className="w-0 opacity-0 group-hover/volume:w-16 group-hover/volume:opacity-100 group-focus-within/volume:w-16 group-focus-within/volume:opacity-100 h-1 rounded bg-white/20 accent-brand-primary transition-all duration-300 focus:outline-none cursor-pointer"
                 />
               </div>
             </div>
