@@ -30,11 +30,8 @@ const Navbar = () => {
     setIsOpen(false);
   };
 
-  const isViralDomain = window.location.hostname.includes('hub.terastream.xyz') || 
-                        window.location.hostname.includes('teraviralhub') || 
-                        (window.location.hostname.includes('viral') && !window.location.hostname.includes('teraviralhub')) || 
-                        window.location.search.includes('domain=viral');
-  const isViralPage = isViralDomain || location.pathname === '/viral-videos' || location.pathname === '/player' || location.pathname.startsWith('/video/');
+  const isViralDomain = false;
+  const isViralPage = location.pathname === '/viral-videos' || location.pathname === '/player' || location.pathname.startsWith('/video/');
 
   const [searchParams, setSearchParams] = useSearchParams();
   const searchQuery = searchParams.get('q') || '';
@@ -53,11 +50,11 @@ const Navbar = () => {
     { label: 'Viral Home', path: isViralDomain ? '/home' : '/viral-videos', icon: Flame },
     { label: 'Bookmarks', path: '/favorites', icon: Bookmark },
     { label: 'Support', path: '/support', icon: HelpCircle },
-    { label: 'Go to TeraStream', path: 'https://www.terastream.xyz/', icon: Play, isTeraStreamLink: true, isExternal: true },
+    { label: 'Go to TeraStream', path: '/home', icon: Play },
   ] : [
     { label: 'Home', path: isLoggedIn ? '/home' : '/landing', icon: Home },
     { label: 'Buy Premium', path: '/buy-premium', icon: Crown, isPremium: true },
-    { label: 'TeraBox Videos', path: 'https://hub.terastream.xyz/', icon: Tv, isExternal: true },
+    { label: 'TeraBox Videos', path: '/viral-videos', icon: Tv },
     { label: 'Bookmarks', path: '/favorites', icon: Bookmark },
     { label: 'Support', path: '/support', icon: HelpCircle },
   ];
@@ -68,11 +65,11 @@ const Navbar = () => {
     isAdmin 
       ? { label: 'Admin', path: '/admin', icon: ShieldAlert, isAdminLink: true }
       : { label: 'Premium', path: '/buy-premium', icon: Crown, isPremium: true },
-    { label: 'Player', path: 'https://www.terastream.xyz/', icon: Play, isTeraStreamLink: true, isExternal: true },
+    { label: 'Player', path: '/home', icon: Play },
     { label: 'Profile', path: isLoggedIn ? '/profile' : '/login', icon: User },
   ] : [
     { label: 'Home', path: isLoggedIn ? '/home' : '/landing', icon: Home },
-    { label: 'Viral', path: 'https://hub.terastream.xyz/', icon: Tv, isExternal: true },
+    { label: 'Viral', path: '/viral-videos', icon: Tv },
     isAdmin 
       ? { label: 'Admin', path: '/admin', icon: ShieldAlert, isAdminLink: true }
       : { label: 'Premium', path: '/buy-premium', icon: Crown, isPremium: true },

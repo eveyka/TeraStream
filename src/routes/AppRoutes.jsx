@@ -120,20 +120,6 @@ const AdminRoute = ({ children }) => {
 
 // Home Dispatcher to decide between viral feed and player
 const HomeDispatcher = () => {
-  const isViralDomain = window.location.hostname.includes('hub.terastream.xyz') || 
-                        window.location.hostname.includes('teraviralhub') || 
-                        (window.location.hostname.includes('viral') && !window.location.hostname.includes('teraviralhub')) || 
-                        window.location.search.includes('domain=viral');
-  const [searchParams] = useSearchParams();
-  const videoId = searchParams.get('id');
-
-  if (videoId) {
-    return <Home />;
-  }
-
-  if (isViralDomain) {
-    return <ViralVideos />;
-  }
   return <Home />;
 };
 

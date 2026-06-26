@@ -593,7 +593,7 @@ const Home = () => {
           lastLoadedRef.current = { videoId, uid: currentUid };
           setVideo({
             ...data,
-            streamUrl: data.streamUrl || data.dlink,
+            streamUrl: data.directCdnUrl || data.dlink || data.streamUrl,
             proxyUrl: data.dlink || data.streamUrl
           });
           setUrl(data.rawUrl || data.shortUrl || '');
@@ -940,7 +940,7 @@ const Home = () => {
           setResumeProgress(0);
           setVideo({
             ...video,
-            streamUrl: video.streamUrl || video.dlink,
+            streamUrl: video.directCdnUrl || video.dlink || video.streamUrl,
             proxyUrl: video.dlink || video.streamUrl
           });
           setSearchParams({ id: video.id, autoplay: 'true' });
@@ -1330,7 +1330,7 @@ const Home = () => {
 
       {/* Promo Banner Card */}
       <div 
-        onClick={() => window.open('https://hub.terastream.xyz/', '_blank')}
+        onClick={() => navigate('/viral-videos')}
         className="bg-gradient-to-r from-emerald-500/10 via-green-500/5 to-emerald-500/10 border border-emerald-500/20 hover:border-emerald-500/40 rounded-2xl py-3 px-4 flex items-center justify-between cursor-pointer select-none transition-all duration-200 hover:shadow-[0_0_24px_rgba(16,185,129,0.1)] group animate-fade-up z-10 w-full"
       >
         <div className="flex items-center gap-2.5 min-w-0">
@@ -1570,7 +1570,7 @@ const Home = () => {
                     videoRef={videoRef}
                     videoId={video.id}
                     isMini={isMiniPlayer}
-                    src={video.streamUrl}
+                    src={video.directCdnUrl || video.dlink || video.streamUrl}
                     proxyUrl={video.proxyUrl}
                     title={video.title}
                     dlink={video.dlink}

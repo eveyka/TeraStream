@@ -5,11 +5,8 @@ import { Flame, ExternalLink, Info } from 'lucide-react';
 const Footer = () => {
   const currentYear = new Date().getFullYear();
   const location = useLocation();
-  const isViralDomain = window.location.hostname.includes('hub.terastream.xyz') || 
-                        window.location.hostname.includes('teraviralhub') || 
-                        (window.location.hostname.includes('viral') && !window.location.hostname.includes('teraviralhub')) || 
-                        window.location.search.includes('domain=viral');
-  const isViralPage = isViralDomain || location.pathname === '/viral-videos' || location.pathname === '/player' || location.pathname.startsWith('/video/');
+  const isViralDomain = false;
+  const isViralPage = location.pathname === '/viral-videos' || location.pathname === '/player' || location.pathname.startsWith('/video/');
 
   return (
     <footer className="w-full mt-12 md:mt-20 relative overflow-hidden">
@@ -87,7 +84,7 @@ const Footer = () => {
                 { label: 'Download Queue', to: '/downloads' },
                 isViralDomain
                   ? { label: 'Viral Videos', to: '/home' }
-                  : { label: 'Viral Videos', to: 'https://hub.terastream.xyz/', isExternal: true },
+                  : { label: 'Viral Videos', to: '/viral-videos' },
               ].map(link => (
                 link.isExternal ? (
                   <a 

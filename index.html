@@ -15,20 +15,6 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="TeraStream" />
     <link id="apple-icon" rel="apple-touch-icon" href="/icon-192.png" />
-
-    <script>
-      (function() {
-        const isViralDomain = window.location.hostname.includes('hub.terastream.xyz') || 
-                              (window.location.hostname.includes('viral') && !window.location.hostname.includes('teraviralhub')) || 
-                              window.location.search.includes('domain=viral');
-        if (isViralDomain) {
-          document.getElementById('favicon-png').setAttribute('href', '/favicon-viral.svg');
-          document.getElementById('favicon-svg').setAttribute('href', '/favicon-viral.svg');
-          document.getElementById('favicon-ico').setAttribute('href', '/favicon-viral.svg');
-          document.getElementById('apple-icon').setAttribute('href', '/favicon-viral.svg');
-        }
-      })();
-    </script>
     
     <!-- Primary SEO Meta Tags -->
     <title>TeraBox Video Player & Downloader Online - TeraStream</title>

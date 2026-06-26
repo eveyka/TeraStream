@@ -365,46 +365,6 @@ export const AuthProvider = ({ children }) => {
     setUser(updatedProfile);
   };
 
-  // Check if we are on a viral domain and need to cross-check login state with main domain via bridge
-  useEffect(() => {
-    if (loading) return;
-
-    const isViralDomain = window.location.hostname.includes('hub.terastream.xyz') || 
-                          window.location.hostname.includes('teraviralhub') || 
-                          (window.location.hostname.includes('viral') && !window.location.hostname.includes('teraviralhub'));
-
-    const token = localStorage.getItem('token');
-    
-    if (isViralDomain && !token) {
-      // Determine if source and target domains share the same parent domain (e.g. www.terastream.xyz and hub.terastream.xyz)
-      const host = window.location.hostname;
-      const mainSiteUrl = import.meta.env.VITE_MAIN_SITE_URL || 'https://www.terastream.xyz';
-      let mainHost = 'www.terastream.xyz';
-      try {
-        mainHost = new URL(mainSiteUrl).hostname;
-      } catch (_) {}
-
-      const getParentDomain = (h) => {
-        const parts = h.split('.');
-        return parts.length >= 2 ? parts.slice(-2).join('.') : h;
-      };
-
-      const isSameParent = getParentDomain(host) === getParentDomain(mainHost);
-
-      // If they share the same parent domain, browser cookies are already synced natively, 
-      // so no redirection to the bridge loader page is necessary.
-      if (isSameParent) {
-        return;
-      }
-
-      const checkedBridge = sessionStorage.getItem('checked_bridge');
-      if (!checkedBridge) {
-        sessionStorage.setItem('checked_bridge', 'true');
-        window.location.replace(`${mainSiteUrl}/bridge?target=${window.location.origin}`);
-      }
-    }
-  }, [user, loading]);
-
   const isAdmin = user && user.role === 'admin';
   const isGuest = user && user.role === 'guest';
   const isLoggedIn = !!user;

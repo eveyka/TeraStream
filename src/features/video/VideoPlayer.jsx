@@ -76,10 +76,10 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
   // Video playback status
   const [videoError, setVideoError] = useState(null);
   const [videoLoading, setVideoLoading] = useState(true);
-  // Fallback chain: directCdnSrc (final TeraBox CDN) → currentSrc (Worker proxy) → error
-  const [currentSrc, setCurrentSrc] = useState(src);
+  // Simplified playback: directCdnSrc = primary (RAW CDN) → currentSrc (dlink fallback) → error
+  const [currentSrc, setCurrentSrc] = useState(directCdnUrl || src);
   const [triedProxy, setTriedProxy] = useState(false);
-  const [directCdnSrc, setDirectCdnSrc] = useState(null);  // Final CDN URL for bypass mode
+  const [directCdnSrc, setDirectCdnSrc] = useState(directCdnUrl || null);  // RAW CDN URL (from backend prop)
   const [triedDirectCdn, setTriedDirectCdn] = useState(false); // true after direct CDN fails
 
   const hlsRef = useRef(null);
@@ -322,68 +322,25 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
     }
   }, [initialProgress]);
 
-  // Sync currentSrc when src prop changes.
-  // 1. Check localStorage for cached final CDN URL → instant replay for returning users.
-  // 2. If not cached, fetch via ?mode=geturl → Worker resolves redirect chain.
-  // 3. Save resolved URL to localStorage with expiry for future instant playback.
+  // Sync video source when directCdnUrl or src prop changes.
+  // Priority: directCdnUrl (RAW CDN, fastest) → src (dlink direct fallback)
+  // The backend always resolves and returns directCdnUrl before responding.
   useEffect(() => {
-    if (src && src !== currentSrc) {
-      setCurrentSrc(src);
-      setDirectCdnSrc(null);
-      setTriedDirectCdn(false);
-      setVideoError(null);
-      setVideoLoading(true);
-      setTriedProxy(false);
+    const newDirectCdn = directCdnUrl || null;
+    const newFallback = src || null;
+    
+    // Reset state for new video
+    setDirectCdnSrc(newDirectCdn);
+    setCurrentSrc(newFallback);
+    setTriedDirectCdn(false);
+    setVideoError(null);
+    setVideoLoading(true);
+    setTriedProxy(false);
 
-      if (directCdnUrl) {
-        console.log('[VideoPlayer] ⚡ Direct CDN URL passed directly from backend prop!');
-        setDirectCdnSrc(directCdnUrl);
-        return;
-      }
-
-      if (src.includes('workers.dev') || src.includes('cloudflare')) {
-        // ── Step 1: Check localStorage cache ──────────────────────────────────
-        // Key by videoId or fs_id (stable across sessions, unlike the signed token URL)
-        const cacheKey = `ts_cdn_${fs_id || videoId || ''}`;
-        try {
-          const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
-          if (cached?.finalUrl && cached?.expiresAt > Date.now() + 120_000) { // 2-min safety buffer
-            console.log('[VideoPlayer] ⚡ Instant CDN URL from localStorage cache!');
-            setDirectCdnSrc(cached.finalUrl);
-            return; // No network call needed!
-          }
-        } catch {}
-
-        // ── Step 2: Fetch final CDN URL from Worker ────────────────────────────
-        const geturlEndpoint = src
-          .replace(/&file_name=[^&]*/g, '')
-          .replace(/\?token=/, '?mode=geturl&token=');
-        
-        fetch(geturlEndpoint, { cache: 'no-store' })
-          .then(r => r.json())
-          .then(data => {
-            if (!data.error && data.finalUrl) {
-              console.log('[VideoPlayer] Direct CDN URL resolved:', data.finalUrl.substring(0, 60) + '...', data.cached ? '(cached)' : '(fresh)');
-
-              // ── Step 3: Save to localStorage with expiry ─────────────────────
-              // Parse expires= timestamp from the CDN URL (TeraBox embeds it in query params)
-              try {
-                const expiresMatch = data.finalUrl.match(/[?&]expires=(\d+)/);
-                const expiresAt = expiresMatch
-                  ? parseInt(expiresMatch[1]) * 1000          // Unix seconds → ms
-                  : Date.now() + 6 * 3600 * 1000;            // fallback: 6h
-                if (cacheKey !== 'ts_cdn_') {
-                  localStorage.setItem(cacheKey, JSON.stringify({ finalUrl: data.finalUrl, expiresAt }));
-                }
-              } catch {}
-
-              setDirectCdnSrc(data.finalUrl);
-            }
-          })
-          .catch(() => {
-            // geturl failed — fall back to worker proxy (already set as currentSrc)
-          });
-      }
+    if (newDirectCdn) {
+      console.log('[VideoPlayer] ⚡ Playing directly from RAW CDN URL (no proxy hop).');
+    } else if (newFallback) {
+      console.log('[VideoPlayer] No directCdnUrl — falling back to dlink.');
     }
   }, [src, directCdnUrl]);
 
@@ -399,9 +356,13 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
       const resDetail = await api.get(`/video/details?id=${videoId}&forceRefresh=true`);
       if (resDetail.data.status === 'success' && resDetail.data.data) {
         const freshData = resDetail.data.data;
-        const newSrc = freshData.streamUrl || freshData.dlink;
-        console.log('[VideoPlayer] Retry: Successfully resolved fresh stream URL:', newSrc);
+        // Prefer RAW CDN URL for fastest start; fall back to dlink
+        const newDirectCdn = freshData.directCdnUrl || null;
+        const newSrc = freshData.dlink || freshData.streamUrl;
+        console.log('[VideoPlayer] Retry: Resolved fresh URL. DirectCDN:', !!newDirectCdn);
+        setDirectCdnSrc(newDirectCdn);
         setCurrentSrc(newSrc);
+        setTriedDirectCdn(false);
         
         // Reset tracking flags so next error (if any) can auto-refresh once
         hasRefreshedRef.current = false;
@@ -1312,12 +1273,16 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
                 const resDetail = await api.get(`/video/details?id=${videoId}&forceRefresh=true`);
                 if (resDetail.data.status === 'success' && resDetail.data.data) {
                   const freshData = resDetail.data.data;
-                  const newSrc = freshData.streamUrl || freshData.dlink;
-                  console.log(`[VideoPlayer] Successfully resolved fresh stream URL (attempt ${attempt}):`, newSrc);
+                  // Prefer RAW CDN URL for fastest recovery
+                  const newDirectCdn = freshData.directCdnUrl || null;
+                  const newSrc = freshData.dlink || freshData.streamUrl;
+                  console.log(`[VideoPlayer] Resolved fresh URL on auto-retry (attempt ${attempt}). DirectCDN: ${!!newDirectCdn}`);
 
-                  // Reset proxy fallback state each retry
+                  // Reset fallback state for clean retry
                   setTriedProxy(false);
+                  setTriedDirectCdn(false);
                   setVideoError(null);
+                  setDirectCdnSrc(newDirectCdn);
 
                   // Set new source — canplay event will handle autoplay
                   setCurrentSrc(newSrc);
