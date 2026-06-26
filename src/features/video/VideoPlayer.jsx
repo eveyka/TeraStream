@@ -1337,13 +1337,13 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           <div onClick={e => e.stopPropagation()} className="absolute top-4 left-4 right-4 bg-amber-500/95 hover:bg-amber-500 text-black font-semibold text-xs py-2.5 px-4 rounded-xl flex items-center justify-between shadow-2xl backdrop-blur-md z-20 transition-all border border-amber-400/30">
             <div className="flex items-center gap-2">
               <span className="text-sm">⚠️</span>
-              <span>TeraBox guest preview (30s). Switch to Direct Mode to play full video.</span>
+              <span>TeraBox guest preview (30s). Switch to Normal Mode to play full video.</span>
             </div>
             <button 
               onClick={() => handleStreamModeChange('progressive')}
               className="bg-black text-white font-bold px-3.5 py-1.5 rounded-lg hover:bg-slate-800 transition-colors text-[10px]"
             >
-              Switch to Direct Mode
+              Switch to Normal Mode
             </button>
           </div>
         )}
@@ -1575,14 +1575,14 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
             <div className="flex items-center gap-4 relative">
 
-              {/* Stream Mode Switcher (Fast HLS / Direct MP4) */}
+              {/* Stream Mode Switcher (Fast HLS / Normal MP4) */}
               {hlsMasterUrl && (
                 <button 
                   onClick={() => handleStreamModeChange(streamMode === 'fast' ? 'progressive' : 'fast')} 
                   className="text-white hover:text-brand-primary transition-colors flex items-center gap-1 text-xs font-bold bg-white/10 px-2.5 py-1 rounded-md"
-                  title="Toggle Stream Mode: Fast (HLS) vs Direct (MP4)"
+                  title="Toggle Stream Mode: Fast (HLS) vs Normal (MP4)"
                 >
-                  <span>{streamMode === 'fast' ? '⚡ Fast' : '🔗 Direct'}</span>
+                  <span>{streamMode === 'fast' ? '⚡ Fast' : '🔗 Normal'}</span>
                 </button>
               )}
 

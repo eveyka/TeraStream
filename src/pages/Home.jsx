@@ -1280,18 +1280,18 @@ const Home = () => {
           </div>
 
           {/* Action buttons */}
-          <div className="flex flex-col sm:flex-row gap-3.5">
+          <div className="flex flex-col sm:flex-row gap-3">
             <button
               type="button"
               onClick={(e) => handleAction(e, 'play')}
               disabled={loading}
-              className="py-4 px-6 rounded-2xl flex-1 flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:from-cyan-400 hover:via-blue-500 hover:to-indigo-500 text-white shadow-lg shadow-cyan-500/10 hover:shadow-[0_0_25px_rgba(6,182,212,0.35)] active:scale-95 transition-all duration-300"
+              className="btn-play flex-1 py-4 px-6 rounded-2xl flex items-center justify-center gap-2.5 text-sm font-black select-none disabled:opacity-50 transition-all duration-300 active:scale-[0.98] cursor-pointer"
             >
               {loading && activeAction === 'play' ? (
-                <div className="w-4.5 h-4.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
                 <>
-                  <Play className="fill-white w-3.5 h-3.5 translate-x-0.5" />
+                  <Play className="fill-white w-4 h-4 translate-x-0.5" />
                   <span>Play Now</span>
                 </>
               )}
@@ -1301,13 +1301,13 @@ const Home = () => {
               type="button"
               onClick={(e) => handleAction(e, 'download')}
               disabled={loading}
-              className="py-4 px-6 rounded-2xl flex-1 flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer bg-gradient-to-r from-purple-600 via-pink-600 to-red-500 hover:from-purple-500 hover:via-pink-500 hover:to-red-400 text-white shadow-lg shadow-purple-500/10 hover:shadow-[0_0_25px_rgba(168,85,247,0.35)] active:scale-95 transition-all duration-300"
+              className="btn-download flex-1 py-4 px-6 rounded-2xl flex items-center justify-center gap-2.5 text-sm font-black select-none disabled:opacity-50 transition-all duration-300 active:scale-[0.98] cursor-pointer"
             >
               {loading && activeAction === 'download' ? (
-                <div className="w-4.5 h-4.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
                 <>
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-4 h-4" />
                   <span>Download</span>
                 </>
               )}
