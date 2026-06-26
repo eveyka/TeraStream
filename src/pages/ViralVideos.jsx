@@ -113,6 +113,7 @@ const ViralVideos = () => {
   const [modalLoadingState, setModalLoadingState] = useState('loading'); // 'loading' | 'ready' | 'error'
   const [modalError, setModalError] = useState(null);
   const activeModalReqId = useRef(0);
+  const loadMoreRef = useRef(null);
   const [favoriteIds, setFavoriteIds] = useState(() => {
     try {
       const cached = sessionStorage.getItem('teraviral_favorite_ids');
@@ -345,6 +346,29 @@ const ViralVideos = () => {
       document.title = originalTitle;
     };
   }, []);
+
+  useEffect(() => {
+    if (loading || !nextCursor) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          fetchPage(currentPage + 1, true);
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    if (loadMoreRef.current) {
+      observer.observe(loadMoreRef.current);
+    }
+
+    return () => {
+      if (loadMoreRef.current) {
+        observer.unobserve(loadMoreRef.current);
+      }
+    };
+  }, [currentPage, nextCursor, loading, activeTab, forYouSeed]);
 
   const playVideo = async (video) => {
     activeModalReqId.current += 1;
@@ -961,8 +985,8 @@ const ViralVideos = () => {
           </div>
         )}
 
-        {/* Load More Button / End Indicator */}
-        <div className="mt-8 flex flex-col items-center justify-center py-4 relative z-10 w-full">
+        {/* Load More Sentinel / End Indicator */}
+        <div ref={loadMoreRef} className="mt-8 flex flex-col items-center justify-center py-4 relative z-10 w-full">
           {loading && videos.length > 0 && (
             <div className="flex flex-col items-center gap-2">
               <div className="w-6 h-6 border-2 border-[#2563eb]/20 border-t-[#2563eb] rounded-full animate-spin" />
@@ -971,14 +995,9 @@ const ViralVideos = () => {
           )}
           
           {!loading && nextCursor && (
-            <button
-              onClick={() => fetchPage(currentPage + 1, true)}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-full border border-white/10 bg-[#16181d] hover:bg-white/5 transition-colors cursor-pointer text-xs font-black text-white uppercase tracking-wider shadow-lg shadow-black/30 group"
-            >
-              <Plus className="w-3.5 h-3.5 text-brand-primary group-hover:scale-110 transition-transform" />
-              <span>Load More</span>
-              <ChevronDown className="w-3.5 h-3.5 text-brand-muted ml-1" />
-            </button>
+            <div className="h-10 w-full flex items-center justify-center">
+              <div className="w-6 h-6 border-2 border-slate-700/30 border-t-blue-500 rounded-full animate-spin" />
+            </div>
           )}
 
           {!nextCursor && videos.length > 0 && (
