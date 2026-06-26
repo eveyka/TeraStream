@@ -4,9 +4,11 @@ import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
 import { ShieldAlert, Users, Search, Ban, Trash2, ArrowLeft, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../hooks/useToast';
 
 const AdminUsers = () => {
   const navigate = useNavigate();
+  const toast = useToast();
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState('');
@@ -81,7 +83,7 @@ const AdminUsers = () => {
           }));
         }
       } catch (err) {
-        alert(err.response?.data?.message || 'Failed to update user role.');
+        toast.error(err.response?.data?.message || 'Failed to update user role.');
       }
     }
   };

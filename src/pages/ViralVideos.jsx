@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../hooks/useToast';
 import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
 import { 
@@ -15,6 +16,7 @@ import ReportModal from '../components/ui/ReportModal';
 const ViralVideos = () => {
   const navigate = useNavigate();
   const { isLoggedIn, isAdmin } = useAuth();
+  const toast = useToast();
 
   const [activeTab, setActiveTab] = useState('Trending'); // 'Trending' | 'For You' | 'Popular' | 'Recent'
   const [forYouSeed, setForYouSeed] = useState(0);
@@ -374,7 +376,7 @@ const ViralVideos = () => {
     } catch (err) {
       console.error('Download registration failed:', err.message);
       if (newTab) newTab.close();
-      alert('Could not resolve direct download link. Try streaming instead.');
+      toast.error('Could not resolve direct download link. Try streaming instead.');
     }
   };
 
@@ -438,14 +440,14 @@ const ViralVideos = () => {
     try {
       const res = await api.delete(`/admin/video/${videoId}`);
       if (res.data.status === 'success') {
-        alert('Video successfully deleted.');
+        toast.success('Video successfully deleted.');
         // Update local state and cache
         const updated = videos.filter(v => v.id !== videoId);
         setVideos(updated);
         sessionStorage.setItem('teraviral_videos', JSON.stringify(updated));
       }
     } catch (err) {
-      alert(err.response?.data?.message || err.message || 'Failed to delete video.');
+      toast.error(err.response?.data?.message || err.message || 'Failed to delete video.');
     }
   };
 
@@ -482,7 +484,7 @@ const ViralVideos = () => {
         });
         setVideos(updated);
         sessionStorage.setItem('teraviral_videos', JSON.stringify(updated));
-        alert('Video updated successfully!');
+        toast.success('Video updated successfully!');
         setShowEditModal(false);
       }
     } catch (err) {

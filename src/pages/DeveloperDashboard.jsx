@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
+import { useToast } from '../hooks/useToast';
 import { 
   Key, ShieldCheck, HelpCircle, Code, Copy, Eye, EyeOff, 
   Activity, Calendar, DollarSign, Loader2, Sparkles, Terminal, Play, CheckCircle2
@@ -21,6 +22,7 @@ const loadRazorpayScript = () => {
 };
 
 const DeveloperDashboard = () => {
+  const toast = useToast();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [requesting, setRequesting] = useState(false);
@@ -77,7 +79,7 @@ const DeveloperDashboard = () => {
         fetchDevProfile();
       }
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to submit API key request.');
+      toast.error(err.response?.data?.message || 'Failed to submit API key request.');
     } finally {
       setRequesting(false);
     }
@@ -88,7 +90,7 @@ const DeveloperDashboard = () => {
     try {
       const scriptLoaded = await loadRazorpayScript();
       if (!scriptLoaded) {
-        alert('Failed to load Razorpay SDK. Please check your network connection.');
+        toast.error('Failed to load Razorpay SDK. Please check your network connection.');
         setPurchasing(false);
         return;
       }
@@ -117,13 +119,13 @@ const DeveloperDashboard = () => {
               });
               
               if (verifyRes.data.status === 'success') {
-                alert('API Key purchased successfully!');
+                toast.success('API Key purchased successfully!');
                 fetchDevProfile();
               } else {
-                alert(verifyRes.data.message || 'Payment verification failed.');
+                toast.error(verifyRes.data.message || 'Payment verification failed.');
               }
             } catch (err) {
-              alert(err.response?.data?.message || 'Server error during payment verification.');
+              toast.error(err.response?.data?.message || 'Server error during payment verification.');
             } finally {
               setLoading(false);
             }
@@ -139,11 +141,11 @@ const DeveloperDashboard = () => {
         const rzp = new window.Razorpay(options);
         rzp.open();
       } else {
-        alert(res.data.message || 'Failed to create payment order.');
+        toast.error(res.data.message || 'Failed to create payment order.');
       }
     } catch (err) {
       console.error('[Checkout Error]', err);
-      alert(err.response?.data?.message || 'Failed to initialize payment gateway.');
+      toast.error(err.response?.data?.message || 'Failed to initialize payment gateway.');
     } finally {
       setPurchasing(false);
     }

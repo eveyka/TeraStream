@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../hooks/useToast';
 import { generateAndShareVideo } from '../utils/shareUtils';
 import { formatViews } from '../utils/formatters';
 import GlassCard from '@/components/ui/GlassCard';
@@ -14,6 +15,7 @@ import ReportModal from '../components/ui/ReportModal';
 
 const Player = () => {
   const { isLoggedIn, isGuest } = useAuth();
+  const toast = useToast();
   const [searchParams] = useSearchParams();
   const { id: pathId } = useParams();
   const navigate = useNavigate();
@@ -135,7 +137,7 @@ const Player = () => {
     } catch (err) {
       console.error('Download registration failed:', err.message);
       if (newTab) newTab.close();
-      alert('Could not resolve direct download link.');
+      toast.error('Could not resolve direct download link.');
     }
   };
 

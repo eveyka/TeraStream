@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../hooks/useToast';
 import GlassCard from '@/components/ui/GlassCard';
 import VideoPlayer from '../features/video/VideoPlayer';
 import AdsterraNativeBanner from '../features/video/AdsterraNativeBanner';
@@ -33,6 +34,7 @@ const LazyThumbnail = ({ src, alt }) => {
 
 const Home = () => {
   const { user, isGuest, isAdmin, updateProfileState } = useAuth();
+  const toast = useToast();
 
   const [coinAlert, setCoinAlert] = useState(false);
 
@@ -154,7 +156,7 @@ const Home = () => {
         reason: finalReason
       });
       if (res.data.status === 'success') {
-        alert('Thank you! This video has been reported and instantly hidden from public view.');
+        toast.success('Thank you! This video has been reported and instantly hidden from public view.');
         setShowReportModal(false);
         setReportReason('spam');
         setCustomReason('');
@@ -163,7 +165,7 @@ const Home = () => {
         navigate('/home');
       }
     } catch (err) {
-      alert(err.response?.data?.message || err.message || 'Failed to submit report.');
+      toast.error(err.response?.data?.message || err.message || 'Failed to submit report.');
     } finally {
       setReportSubmitting(false);
     }
@@ -175,12 +177,12 @@ const Home = () => {
     try {
       const res = await api.delete(`/admin/video/${video.id}`);
       if (res.data.status === 'success') {
-        alert('Video successfully deleted.');
+        toast.success('Video successfully deleted.');
         setVideo(null);
         navigate('/home');
       }
     } catch (err) {
-      alert(err.response?.data?.message || err.message || 'Failed to delete video.');
+      toast.error(err.response?.data?.message || err.message || 'Failed to delete video.');
     }
   };
 
@@ -190,13 +192,13 @@ const Home = () => {
     try {
       const res = await api.delete(`/admin/notifications/${postId}`);
       if (res.data.status === 'success') {
-        alert('Announcement deleted successfully.');
+        toast.success('Announcement deleted successfully.');
         setPosts(prev => prev.filter(p => p.id !== postId));
         try { localStorage.removeItem('notifications_cache'); } catch (_) {}
         setSelectedPost(null);
       }
     } catch (err) {
-      alert(err.response?.data?.message || err.message || 'Failed to delete announcement.');
+      toast.error(err.response?.data?.message || err.message || 'Failed to delete announcement.');
     }
   };
 
@@ -226,7 +228,7 @@ const Home = () => {
           title: updatedFields.title || prev.title,
           thumbnail: updatedFields.thumbnail || prev.thumbnail
         }));
-        alert('Video details updated successfully!');
+        toast.success('Video details updated successfully!');
         setShowEditModal(false);
       }
     } catch (err) {
@@ -1044,11 +1046,11 @@ const Home = () => {
         }
       } else {
         if (newTab) newTab.close();
-        alert('Download link not available. Please try again.');
+        toast.error('Download link not available. Please try again.');
       }
     } catch (err) {
       if (newTab) newTab.close();
-      alert(err.response?.data?.message || 'Failed to start download.');
+      toast.error(err.response?.data?.message || 'Failed to start download.');
     } finally {
       setDownloadingActive(false);
     }
