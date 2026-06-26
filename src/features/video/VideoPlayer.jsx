@@ -40,6 +40,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const [showPlayerMenu, setShowPlayerMenu] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [dlProgress, setDlProgress] = useState(0);
+  const [bufferedProgress, setBufferedProgress] = useState(0);
   const [isParallelActive, setIsParallelActive] = useState(false);
   const [dlError, setDlError] = useState(null);
   const [downloadSpeedText, setDownloadSpeedText] = useState('0 MB/s');
@@ -52,6 +53,9 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const [triedProxy, setTriedProxy] = useState(false);
   const [directCdnSrc, setDirectCdnSrc] = useState(null);  // Final CDN URL for bypass mode
   const [triedDirectCdn, setTriedDirectCdn] = useState(false); // true after direct CDN fails
+  const containerRef = useRef(null);
+  const controlsTimeoutRef = useRef(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const hlsRef = useRef(null);
   const [hlsQualities, setHlsQualities] = useState([]);
@@ -286,7 +290,52 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   };
 
 
-  // Set initial seek if resume progress exists
+  const startControlsTimer = () => {
+    if (controlsTimeoutRef.current) {
+      clearTimeout(controlsTimeoutRef.current);
+    }
+    controlsTimeoutRef.current = setTimeout(() => {
+      if (!showSpeedMenu && !showQualityMenu && !showDlMenu && !showPlayerMenu) {
+        setShowControls(false);
+      }
+    }, 5000); // 5 seconds minimum
+  };
+
+  const showControlsTemporarily = () => {
+    setShowControls(true);
+    if (isPlaying) {
+      startControlsTimer();
+    } else {
+      if (controlsTimeoutRef.current) {
+        clearTimeout(controlsTimeoutRef.current);
+        controlsTimeoutRef.current = null;
+      }
+    }
+  };
+
+  // Fullscreen change listeners to sync state
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!(
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.mozFullScreenElement ||
+        document.msFullscreenElement
+      ));
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    document.addEventListener('mozfullscreenchange', handleFullscreenChange);
+    document.addEventListener('MSFullscreenChange', handleFullscreenChange);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('mozfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('MSFullscreenChange', handleFullscreenChange);
+    };
+  }, []);
   useEffect(() => {
     if (videoRef.current && initialProgress > 0) {
       videoRef.current.currentTime = initialProgress;
@@ -437,16 +486,17 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     return () => video.removeEventListener('canplay', onCanPlay);
   }, [currentSrc, streamMode, autoPlay, isBlocked]);
 
-  // Auto-hide controls after 3.5s of playing inactivity (helps on mobile)
+  // Auto-hide controls after 5s of playing inactivity (helps on mobile)
   useEffect(() => {
-    if (!showControls || !isPlaying) return;
-    const handle = setTimeout(() => {
-      if (!showSpeedMenu) {
-        setShowControls(false);
+    if (isPlaying && showControls) {
+      startControlsTimer();
+    }
+    return () => {
+      if (controlsTimeoutRef.current) {
+        clearTimeout(controlsTimeoutRef.current);
       }
-    }, 3500);
-    return () => clearTimeout(handle);
-  }, [showControls, isPlaying, showSpeedMenu]);
+    };
+  }, [isPlaying, showControls, showSpeedMenu, showQualityMenu, showDlMenu, showPlayerMenu]);
 
   // Sync volume with HTML5 video node
   useEffect(() => {
@@ -672,14 +722,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       clickTimerRef.current = null;
 
       // Toggle play/pause
-      if (videoRef.current) {
-        if (isPlaying) {
-          videoRef.current.pause();
-        } else {
-          videoRef.current.play().catch(e => console.warn(e));
-        }
-        setIsPlaying(prev => !prev);
-      }
+      togglePlay();
 
       // Flash ripple visual feedback
       setDoubleTapFlash(true);
@@ -689,19 +732,49 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       clickTimerRef.current = setTimeout(() => {
         clickTimerRef.current = null;
         // Single tap → toggle controls visibility
-        setShowControls(prev => !prev);
+        if (showControls) {
+          setShowControls(false);
+          if (controlsTimeoutRef.current) {
+            clearTimeout(controlsTimeoutRef.current);
+            controlsTimeoutRef.current = null;
+          }
+        } else {
+          showControlsTemporarily();
+        }
       }, 220);
     }
   };
 
   const handleMouseMove = () => {
-    setShowControls(true);
+    showControlsTemporarily();
+  };
+
+  const handleProgress = () => {
+    const video = videoRef.current;
+    if (video && video.duration > 0) {
+      const buffered = video.buffered;
+      if (buffered.length > 0) {
+        const time = video.currentTime;
+        let activeBufferedEnd = 0;
+        for (let i = 0; i < buffered.length; i++) {
+          if (buffered.start(i) <= time && time <= buffered.end(i)) {
+            activeBufferedEnd = buffered.end(i);
+            break;
+          }
+        }
+        if (activeBufferedEnd === 0) {
+          activeBufferedEnd = buffered.end(buffered.length - 1);
+        }
+        setBufferedProgress((activeBufferedEnd / video.duration) * 100);
+      }
+    }
   };
 
   const handleTimeUpdate = () => {
     if (videoRef.current) {
       const time = videoRef.current.currentTime;
       setCurrentTime(time);
+      handleProgress();
 
       if (time >= 2 && !hasTrackedPlay.current) {
         hasTrackedPlay.current = true;
@@ -791,13 +864,24 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   };
 
   const toggleFullscreen = () => {
-    if (videoRef.current) {
-      if (videoRef.current.requestFullscreen) {
-        videoRef.current.requestFullscreen();
-      } else if (videoRef.current.webkitRequestFullscreen) { /* Safari */
-        videoRef.current.webkitRequestFullscreen();
-      } else if (videoRef.current.msRequestFullscreen) { /* IE11 */
-        videoRef.current.msRequestFullscreen();
+    const container = containerRef.current;
+    if (!container) return;
+
+    if (!document.fullscreenElement && !document.webkitFullscreenElement && !document.mozFullScreenElement && !document.msFullscreenElement) {
+      if (container.requestFullscreen) {
+        container.requestFullscreen();
+      } else if (container.webkitRequestFullscreen) { /* Safari */
+        container.webkitRequestFullscreen();
+      } else if (container.msRequestFullscreen) { /* IE11 */
+        container.msRequestFullscreen();
+      }
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen();
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      } else if (document.msExitFullscreen) {
+        document.msExitFullscreen();
       }
     }
   };
@@ -1061,17 +1145,22 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     <div className="w-full flex flex-col gap-5">
       {/* Premium custom player container */}
       <div 
+        ref={containerRef}
         onMouseMove={handleMouseMove}
-        onTouchStart={handleMouseMove}
-        className="relative group rounded-2xl overflow-hidden glass-panel border border-white/10 bg-black aspect-video flex items-center justify-center"
+        onClick={handlePlayerClick}
+        className={`relative group overflow-hidden bg-black flex items-center justify-center transition-all duration-300 ${
+          isFullscreen 
+            ? 'w-screen h-screen rounded-none border-none z-50' 
+            : 'rounded-2xl border border-white/10 aspect-[16/10] md:aspect-video w-full glass-panel'
+        }`}
       >
         <video
           ref={videoRef}
           src={isBlocked || isHlsActive ? undefined : (directCdnSrc && !triedDirectCdn ? directCdnSrc : currentSrc)}
           className="w-full h-full object-contain cursor-pointer"
           onTimeUpdate={handleTimeUpdate}
+          onProgress={handleProgress}
           onLoadedMetadata={handleLoadedMetadata}
-          onClick={handlePlayerClick}
           onCanPlay={() => {
             setVideoLoading(false);
             setVideoError(null);
@@ -1198,7 +1287,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
         {/* Centered Play/Pause Button Overlay (Toggles with control visibility) */}
         {!videoLoading && !videoError && !isBlocked && !isMini && (
-          <div className={`absolute inset-0 flex items-center justify-center pointer-events-none z-10 transition-all duration-300 ${
+          <div className={`absolute inset-0 flex items-center justify-center -translate-y-3.5 md:translate-y-0 pointer-events-none z-10 transition-all duration-300 ${
             showControls ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
           }`}>
             <button 
@@ -1219,7 +1308,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
         {/* Error Overlay */}
         {videoError && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/85 z-20 p-3 md:p-6 animate-in fade-in duration-300">
+          <div onClick={e => e.stopPropagation()} className="absolute inset-0 flex items-center justify-center bg-black/85 z-20 p-3 md:p-6 animate-in fade-in duration-300">
             <div className={`bg-[#18181b]/95 backdrop-blur-md border border-white/10 ${isMini ? 'p-2.5 rounded-xl gap-2' : 'p-4 md:p-6 rounded-2xl gap-3 md:gap-4'} w-full max-w-[90%] md:max-w-md flex flex-col items-center text-center shadow-2xl`}>
               {!isMini && (
                 <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-brand-error/15 border border-brand-error/30 flex items-center justify-center text-brand-error shrink-0 animate-bounce">
@@ -1245,7 +1334,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
         {/* Guest Preview Warning Banner */}
         {showPreviewWarning && (
-          <div className="absolute top-4 left-4 right-4 bg-amber-500/95 hover:bg-amber-500 text-black font-semibold text-xs py-2.5 px-4 rounded-xl flex items-center justify-between shadow-2xl backdrop-blur-md z-20 transition-all border border-amber-400/30">
+          <div onClick={e => e.stopPropagation()} className="absolute top-4 left-4 right-4 bg-amber-500/95 hover:bg-amber-500 text-black font-semibold text-xs py-2.5 px-4 rounded-xl flex items-center justify-between shadow-2xl backdrop-blur-md z-20 transition-all border border-amber-400/30">
             <div className="flex items-center gap-2">
               <span className="text-sm">⚠️</span>
               <span>TeraBox guest preview (30s). Switch to Direct Mode to play full video.</span>
@@ -1261,7 +1350,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
         {/* Trial Limit Overlay */}
         {!freeAccessActive && trialExceeded && (
-          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-3 md:gap-5 z-40 text-center px-4 md:px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
+          <div onClick={e => e.stopPropagation()} className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-3 md:gap-5 z-40 text-center px-4 md:px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
             {!isMini && (
               <div className="w-10 h-10 md:w-14 md:h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-lg shadow-amber-500/10 animate-bounce">
                 <Crown className="w-5 h-5 md:w-7 md:h-7 fill-amber-500" />
@@ -1288,7 +1377,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
         {/* Trial Not Claimed Overlay */}
         {!freeAccessActive && isFreeUser && !trialClaimed && !trialExceeded && (
-          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-3 md:gap-5 z-40 text-center px-4 md:px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
+          <div onClick={e => e.stopPropagation()} className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-3 md:gap-5 z-40 text-center px-4 md:px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
             {!isMini && (
               <div className="w-10 h-10 md:w-14 md:h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-lg shadow-amber-500/10">
                 <Crown className="w-5 h-5 md:w-7 md:h-7 fill-amber-500 text-amber-500" />
@@ -1313,7 +1402,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
         {/* Guest Limit Exceeded Overlay (Old Mode) */}
         {!freeAccessActive && isGuestUser && guestLimitExceeded && (
-          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-3 md:gap-5 z-40 text-center px-4 md:px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
+          <div onClick={e => e.stopPropagation()} className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-3 md:gap-5 z-40 text-center px-4 md:px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
             {!isMini && (
               <div className="w-10 h-10 md:w-14 md:h-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500 shadow-lg shadow-red-500/10 animate-pulse">
                 <Crown className="w-5 h-5 md:w-7 md:h-7 fill-red-500 text-red-500" />
@@ -1350,7 +1439,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
         {/* Count Limit Exceeded Overlay for Free Users (New Mode) */}
         {freeAccessActive && isFreeUser && userLimitExceeded && (
-          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-3 md:gap-5 z-40 text-center px-4 md:px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
+          <div onClick={e => e.stopPropagation()} className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-3 md:gap-5 z-40 text-center px-4 md:px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
             {!isMini && (
               <div className="w-10 h-10 md:w-14 md:h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shadow-lg shadow-amber-500/10 animate-bounce">
                 <Crown className="w-5 h-5 md:w-7 md:h-7 fill-amber-500" />
@@ -1377,7 +1466,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
         {/* Count Limit Exceeded Overlay for Guest Users (New Mode) */}
         {freeAccessActive && isGuestUser && guestLimitExceededVal && (
-          <div className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-3 md:gap-5 z-40 text-center px-4 md:px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
+          <div onClick={e => e.stopPropagation()} className="absolute inset-0 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center gap-3 md:gap-5 z-40 text-center px-4 md:px-6 animate-in fade-in zoom-in-95 duration-300 select-none">
             {!isMini && (
               <div className="w-10 h-10 md:w-14 md:h-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500 shadow-lg shadow-red-500/10 animate-pulse">
                 <Crown className="w-5 h-5 md:w-7 md:h-7 fill-red-500 text-red-500" />
@@ -1413,7 +1502,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         )}
 
         {/* Video Overlay controls */}
-        <div className={`absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/90 via-black/50 to-transparent p-4 flex flex-col gap-3 transition-opacity duration-300 ${
+        <div onClick={e => e.stopPropagation()} className={`absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/90 via-black/50 to-transparent p-3 md:p-4 flex flex-col gap-2 md:gap-3 transition-opacity duration-300 ${
           showControls && !isBlocked && !isMini ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}>
           
@@ -1421,14 +1510,40 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           <div className="flex items-center gap-3 w-full">
             <span className="text-xs font-semibold text-white/80">{formatTime(currentTime)}</span>
 
-            <input
-              type="range"
-              min={0}
-              max={duration || 0}
-              value={currentTime}
-              onChange={handleSeek}
-              className="flex-1 h-1.5 rounded-lg appearance-none cursor-pointer bg-white/20 accent-brand-primary focus:outline-none"
-            />
+            <div className="relative flex-1 group/progress h-5 flex items-center">
+              {/* Visual Bars Container */}
+              <div className="absolute left-0 right-0 h-1 rounded-full bg-white/20 overflow-hidden">
+                {/* Buffered Progress Bar */}
+                <div 
+                  className="absolute top-0 left-0 h-full bg-white/30 transition-all duration-300"
+                  style={{ width: `${bufferedProgress}%` }}
+                />
+                {/* Played Progress Bar */}
+                <div 
+                  className="absolute top-0 left-0 h-full bg-gradient-to-r from-cyan-500 to-blue-500"
+                  style={{ width: `${(currentTime / (duration || 1)) * 100}%` }}
+                />
+              </div>
+
+              {/* Slider Knob */}
+              <div 
+                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white shadow-lg shadow-cyan-500/50 scale-0 group-hover/progress:scale-100 active:scale-125 transition-transform duration-150 pointer-events-none"
+                style={{ 
+                  left: `${(currentTime / (duration || 1)) * 100}%` 
+                }}
+              />
+
+              {/* Invisible native range input to capture input clicks/drags */}
+              <input
+                type="range"
+                min={0}
+                max={duration || 0}
+                value={currentTime}
+                onChange={handleSeek}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              />
+            </div>
+
             <span className="text-xs font-semibold text-white/80">{formatTime(duration)}</span>
           </div>
 

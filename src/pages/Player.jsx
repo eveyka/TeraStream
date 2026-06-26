@@ -363,48 +363,48 @@ const Player = () => {
                 )}
 
                 {/* 2x2 Grid of details boxes */}
-                <div className="grid grid-cols-2 gap-3 mt-1.5">
-                  <div className="flex flex-col items-center justify-center p-3.5 bg-slate-950/40 border border-white/5 hover:border-cyan-500/25 hover:bg-cyan-500/[0.02] rounded-2xl text-center min-h-[76px] transition-all duration-300 group cursor-default">
-                    <Download className="w-3.5 h-3.5 text-cyan-400 mb-1 group-hover:scale-110 transition-transform" />
-                    <span className="text-[8px] font-black text-[#94a3b8] uppercase tracking-wider">File Size</span>
+                <div className="grid grid-cols-2 gap-2 mt-1.5">
+                  <div className="flex flex-col items-center justify-center p-2.5 sm:p-3.5 bg-slate-950/40 border border-white/5 hover:border-cyan-500/25 hover:bg-cyan-500/[0.02] rounded-2xl text-center min-h-[64px] sm:min-h-[76px] transition-all duration-300 group cursor-default">
+                    <Download className="w-3.5 h-3.5 text-cyan-400 mb-0.5 sm:mb-1 group-hover:scale-110 transition-transform" />
+                    <span className="text-[7.5px] sm:text-[8px] font-black text-[#94a3b8] uppercase tracking-wider">File Size</span>
                     {loading ? (
-                      <div className="h-4 bg-white/10 rounded w-12 mt-1 animate-pulse"></div>
+                      <div className="h-3.5 bg-white/10 rounded w-10 mt-1 animate-pulse"></div>
                     ) : (
-                      <span className="text-white font-extrabold text-xs mt-0.5">{video?.size || '1.16 MB'}</span>
+                      <span className="text-white font-extrabold text-[11px] sm:text-xs mt-0.5">{video?.size || '1.16 MB'}</span>
                     )}
                   </div>
-                  <div className="flex flex-col items-center justify-center p-3.5 bg-slate-950/40 border border-white/5 hover:border-purple-500/25 hover:bg-purple-500/[0.02] rounded-2xl text-center min-h-[76px] transition-all duration-300 group cursor-default">
-                    <Tv className="w-3.5 h-3.5 text-purple-400 mb-1 group-hover:scale-110 transition-transform" />
-                    <span className="text-[8px] font-black text-[#94a3b8] uppercase tracking-wider">Duration</span>
+                  <div className="flex flex-col items-center justify-center p-2.5 sm:p-3.5 bg-slate-950/40 border border-white/5 hover:border-purple-500/25 hover:bg-purple-500/[0.02] rounded-2xl text-center min-h-[64px] sm:min-h-[76px] transition-all duration-300 group cursor-default">
+                    <Tv className="w-3.5 h-3.5 text-purple-400 mb-0.5 sm:mb-1 group-hover:scale-110 transition-transform" />
+                    <span className="text-[7.5px] sm:text-[8px] font-black text-[#94a3b8] uppercase tracking-wider">Duration</span>
                     {loading ? (
-                      <div className="h-4 bg-white/10 rounded w-12 mt-1 animate-pulse"></div>
+                      <div className="h-3.5 bg-white/10 rounded w-10 mt-1 animate-pulse"></div>
                     ) : (
-                      <span className="text-white font-extrabold text-xs mt-0.5">{getDurationBadge(video)}</span>
+                      <span className="text-white font-extrabold text-[11px] sm:text-xs mt-0.5">{getDurationBadge(video)}</span>
                     )}
                   </div>
-                  <div className="flex flex-col items-center justify-center p-3.5 bg-slate-950/40 border border-white/5 hover:border-emerald-500/25 hover:bg-emerald-500/[0.02] rounded-2xl text-center min-h-[76px] transition-all duration-300 group cursor-default">
-                    <Eye className="w-3.5 h-3.5 text-emerald-400 mb-1 group-hover:scale-110 transition-transform" />
-                    <span className="text-[8px] font-black text-[#94a3b8] uppercase tracking-wider">Views</span>
+                  <div className="flex flex-col items-center justify-center p-2.5 sm:p-3.5 bg-slate-950/40 border border-white/5 hover:border-emerald-500/25 hover:bg-emerald-500/[0.02] rounded-2xl text-center min-h-[64px] sm:min-h-[76px] transition-all duration-300 group cursor-default">
+                    <Eye className="w-3.5 h-3.5 text-emerald-400 mb-0.5 sm:mb-1 group-hover:scale-110 transition-transform" />
+                    <span className="text-[7.5px] sm:text-[8px] font-black text-[#94a3b8] uppercase tracking-wider">Views</span>
                     {loading ? (
-                      <div className="h-4 bg-white/10 rounded w-12 mt-1 animate-pulse"></div>
+                      <div className="h-3.5 bg-white/10 rounded w-10 mt-1 animate-pulse"></div>
                     ) : (
-                      <span className="text-white font-extrabold text-xs mt-0.5">{formatViews(video?.viewsCount, video?.id)}</span>
+                      <span className="text-white font-extrabold text-[11px] sm:text-xs mt-0.5">{formatViews(video?.viewsCount, video?.id)}</span>
                     )}
                   </div>
-                  <div className="flex flex-col items-center justify-center p-3.5 bg-slate-950/40 border border-white/5 hover:border-[#fbbf24]/25 hover:bg-[#fbbf24]/[0.02] rounded-2xl text-center min-h-[76px] transition-all duration-300 group cursor-default">
-                    <Sparkles className="w-3.5 h-3.5 text-[#fbbf24] mb-1 group-hover:scale-110 transition-transform" />
-                    <span className="text-[8px] font-black text-[#94a3b8] uppercase tracking-wider">Parsed On</span>
+                  <div className="flex flex-col items-center justify-center p-2.5 sm:p-3.5 bg-slate-950/40 border border-white/5 hover:border-[#fbbf24]/25 hover:bg-[#fbbf24]/[0.02] rounded-2xl text-center min-h-[64px] sm:min-h-[76px] transition-all duration-300 group cursor-default">
+                    <Sparkles className="w-3.5 h-3.5 text-[#fbbf24] mb-0.5 sm:mb-1 group-hover:scale-110 transition-transform" />
+                    <span className="text-[7.5px] sm:text-[8px] font-black text-[#94a3b8] uppercase tracking-wider">Parsed On</span>
                     {loading ? (
-                      <div className="h-4 bg-white/10 rounded w-18 mt-1 animate-pulse"></div>
+                      <div className="h-3.5 bg-white/10 rounded w-14 mt-1 animate-pulse"></div>
                     ) : (
-                      <span className="text-white font-extrabold text-xs mt-0.5">{formatDate(video?.parsedAt)}</span>
+                      <span className="text-white font-extrabold text-[11px] sm:text-xs mt-0.5">{formatDate(video?.parsedAt)}</span>
                     )}
                   </div>
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-col gap-3 mt-2">
+              <div className="flex flex-col gap-2.5 mt-2">
                 {/* PLAY FULL VIDEO button */}
                 <button
                   onClick={handlePlayFullVideo}
@@ -415,54 +415,58 @@ const Player = () => {
                   <span>Play Full Video</span>
                 </button>
 
-                {/* Bookmark & Download row */}
-                <div className="grid grid-cols-2 gap-3">
+                {/* Compact Premium Action Bar */}
+                <div className="flex items-center justify-between gap-1 sm:gap-2 bg-slate-950/40 border border-white/5 rounded-2xl p-2.5 mt-1 relative z-10 shadow-inner">
+                  {/* Bookmark */}
                   <button
                     onClick={handleToggleFavorite}
                     disabled={loading}
-                    className={`py-3 px-4 rounded-xl border text-xs font-black flex items-center justify-center gap-2 transition-all duration-300 cursor-pointer active:scale-95 disabled:opacity-50 ${
-                      isFavorited
-                        ? 'bg-cyan-950/40 border-cyan-500/30 text-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.1)]'
-                        : 'bg-black/40 border-white/5 text-[#94a3b8] hover:text-white hover:border-white/20'
-                    }`}
+                    className="flex flex-col items-center justify-center gap-1.5 flex-1 py-1 px-0.5 rounded-xl hover:bg-white/5 transition-all duration-200 cursor-pointer select-none active:scale-90 text-center min-w-0"
                   >
-                    <Bookmark className={`w-3.5 h-3.5 ${isFavorited ? 'fill-cyan-400 text-cyan-400' : ''}`} />
-                    <span>Bookmark</span>
+                    <Bookmark className={`w-4.5 h-4.5 transition-transform duration-300 active:scale-110 ${isFavorited ? 'fill-cyan-400 text-cyan-400 drop-shadow-[0_0_8px_rgba(6,182,212,0.5)]' : 'text-[#94a3b8]'}`} />
+                    <span className={`text-[10px] font-bold tracking-wide ${isFavorited ? 'text-cyan-400' : 'text-zinc-400'}`}>Bookmark</span>
                   </button>
 
+                  <div className="w-[1px] h-6 bg-white/5 shrink-0" />
+
+                  {/* Download */}
                   <button
                     onClick={handleDownload}
                     disabled={loading}
-                    className="py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-450 text-white border border-emerald-500/10 text-xs font-black flex items-center justify-center gap-2 transition-all duration-300 cursor-pointer active:scale-95 shadow-md shadow-emerald-500/10 hover:shadow-[0_0_20px_rgba(16,185,129,0.3)] disabled:opacity-50"
+                    className="flex flex-col items-center justify-center gap-1.5 flex-1 py-1 px-0.5 rounded-xl hover:bg-white/5 transition-all duration-200 cursor-pointer select-none active:scale-90 text-center min-w-0"
                   >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Download</span>
+                    <Download className="w-4.5 h-4.5 text-emerald-400" />
+                    <span className="text-[10px] font-bold text-zinc-400 tracking-wide">Download</span>
                   </button>
-                </div>
 
-                {/* Share & Report row */}
-                <div className="grid grid-cols-2 gap-3">
+                  <div className="w-[1px] h-6 bg-white/5 shrink-0" />
+
+                  {/* Share */}
                   <button
                     onClick={handleShare}
                     disabled={loading}
-                    className="py-3 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white border border-blue-500/10 text-xs font-black flex items-center justify-center gap-2 transition-all duration-300 cursor-pointer active:scale-95 shadow-md shadow-blue-500/10 hover:shadow-[0_0_20px_rgba(37,99,235,0.3)] disabled:opacity-50"
+                    className="flex flex-col items-center justify-center gap-1.5 flex-1 py-1 px-0.5 rounded-xl hover:bg-white/5 transition-all duration-200 cursor-pointer select-none active:scale-90 text-center min-w-0"
                   >
-                    <Share2 className="w-3.5 h-3.5" />
-                    <span>{copied ? 'Copied!' : 'Share'}</span>
+                    <Share2 className="w-4.5 h-4.5 text-blue-400" />
+                    <span className="text-[10px] font-bold text-zinc-400 tracking-wide truncate max-w-full">{copied ? 'Copied!' : 'Share'}</span>
                   </button>
 
+                  <div className="w-[1px] h-6 bg-white/5 shrink-0" />
+
+                  {/* Report */}
                   <button
                     onClick={handleReport}
                     disabled={loading}
-                    className="py-3 px-4 rounded-xl bg-red-950/40 hover:bg-red-500/20 border border-red-500/20 text-red-400 hover:text-white hover:border-red-500 transition-all duration-300 cursor-pointer active:scale-95 shadow-md shadow-red-500/5 disabled:opacity-50"
+                    className="flex flex-col items-center justify-center gap-1.5 flex-1 py-1 px-0.5 rounded-xl hover:bg-white/5 transition-all duration-200 cursor-pointer select-none active:scale-90 text-center min-w-0"
                   >
-                    <Flag className="w-3.5 h-3.5" />
-                    <span>Report</span>
+                    <Flag className="w-4.5 h-4.5 text-red-400" />
+                    <span className="text-[10px] font-bold text-zinc-400 tracking-wide">Report</span>
                   </button>
                 </div>
               </div>
             </div>
           </div>
+
 
           {/* Recommended Videos Panel */}
           <div className="flex flex-col gap-6 mt-4">
@@ -515,7 +519,7 @@ const Player = () => {
                     }}
                   >
                     {/* Portrait Aspect Thumbnail */}
-                    <div className="aspect-[3/4] rounded-2xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-[#2563eb]/20">
+                    <div className="aspect-[3/4] rounded-2xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-[#2563eb]/20 select-none">
                       <img
                         src={recVideo.thumbnail || 'https://picsum.photos/300/400'}
                         alt={recVideo.title}
@@ -523,24 +527,15 @@ const Player = () => {
                       />
                       
                       {/* Badge overlays */}
-                      <div className="absolute top-2.5 left-2.5 cyber-badge-neon select-none">
+                      {/* Top-Left Quality */}
+                      <div className="absolute top-2.5 left-2.5 bg-[#06b6d4] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow-[0_2px_8px_rgba(6,182,212,0.4)] select-none">
                         {getQualityBadge(recVideo.size)}
                       </div>
-                      
-                      <div className="absolute top-2.5 right-2.5 bg-black/70 backdrop-blur-md px-2 py-0.5 rounded text-[8px] font-black text-slate-300 flex items-center gap-1 shadow select-none">
-                        <Eye className="w-2.5 h-2.5 text-slate-300" />
-                        <span>{formatViews(recVideo.viewsCount, recVideo.id)}</span>
-                      </div>
 
-                      <div className="absolute bottom-2.5 left-2.5 bg-black/70 backdrop-blur-md px-1.5 py-0.5 rounded text-[8px] font-mono font-bold text-slate-300 shadow select-none">
+                      {/* Bottom-Right Duration */}
+                      <div className="absolute bottom-2.5 right-2.5 bg-black/70 backdrop-blur-md px-1.5 py-0.5 rounded text-[8px] font-mono font-bold text-slate-300 shadow select-none">
                         {getDurationBadge(recVideo)}
                       </div>
-
-                      {recVideo.size && (
-                        <div className="absolute bottom-2.5 right-2.5 bg-black/70 backdrop-blur-md px-1.5 py-0.5 rounded text-[8px] font-mono font-bold text-slate-300 shadow select-none">
-                          {recVideo.size}
-                        </div>
-                      )}
 
                       {/* Play Hover Overlay */}
                       <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-300 backdrop-blur-[1px]">
@@ -550,16 +545,22 @@ const Player = () => {
                       </div>
                     </div>
 
-                    {/* Title */}
-                    <div className="flex flex-col gap-1 px-1 min-w-0">
-                      <h4 className="text-[11px] font-extrabold text-white line-clamp-2 leading-snug group-hover:text-cyan-400 transition-colors">
+                    {/* Title and Metadata below thumbnail */}
+                    <div className="flex flex-col gap-1 px-1 min-w-0 mt-1">
+                      <h4 className="text-[11.5px] font-black text-white line-clamp-2 leading-snug group-hover:text-cyan-400 transition-colors text-left font-sans">
                         👑 {recVideo.title}
                       </h4>
-                      {recVideo.parsedAt && (
-                        <span className="text-[9px] text-[#94a3b8] font-bold">
-                          {formatDate(recVideo.parsedAt)}
-                        </span>
-                      )}
+                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[9.5px] text-zinc-400 font-extrabold mt-0.5 text-left select-none leading-none">
+                        <span>{formatViews(recVideo.viewsCount, recVideo.id)} views</span>
+                        <span>•</span>
+                        <span>{recVideo.size || 'N/A'}</span>
+                        {recVideo.parsedAt && (
+                          <>
+                            <span>•</span>
+                            <span>{formatDate(recVideo.parsedAt)}</span>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </GlassCard>
                 ))}

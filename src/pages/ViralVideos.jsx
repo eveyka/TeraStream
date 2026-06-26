@@ -12,6 +12,24 @@ import { formatViews } from '../utils/formatters';
 import { writePremiumLoader } from '../utils/downloadUtils';
 import ReportModal from '../components/ui/ReportModal';
 
+const ShimmerImage = ({ src, alt, className }) => {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <div className="relative w-full h-full bg-[#10131a]/60 overflow-hidden">
+      {!loaded && (
+        <div className="absolute inset-0 bg-slate-800/40 animate-shimmer" />
+      )}
+      <img
+        src={src}
+        alt={alt}
+        onLoad={() => setLoaded(true)}
+        className={`${className} transition-all duration-500 ${loaded ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}
+        loading="lazy"
+      />
+    </div>
+  );
+};
+
 const ViralVideos = () => {
   const navigate = useNavigate();
   const { isLoggedIn, isAdmin } = useAuth();
@@ -585,31 +603,13 @@ const ViralVideos = () => {
       <div className="absolute top-60 right-1/4 w-96 h-96 rounded-full glow-overlay-pink filter blur-3xl opacity-10 pointer-events-none"></div>
 
       {/* Premium Header Panel */}
-      <div className="relative z-10 overflow-hidden rounded-3xl border border-white/[0.06] bg-slate-900/60 p-6 md:p-8 backdrop-blur-xl shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="relative z-10 overflow-hidden rounded-3xl border border-white/[0.06] bg-slate-900/60 p-4 md:p-5 backdrop-blur-xl shadow-2xl flex justify-center items-center w-full">
         {/* Decorative background glows */}
         <div className="absolute -top-12 -left-12 w-44 h-44 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
         <div className="absolute -bottom-12 -right-12 w-44 h-44 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
-        <div className="flex items-center gap-4 relative">
-          <button 
-            onClick={() => navigate('/home')}
-            className="p-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white transition-all duration-300 cursor-pointer hover:scale-105 active:scale-95 shadow-md flex items-center justify-center btn-tactile"
-            aria-label="Go Back"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          
-          <div className="flex flex-col text-left">
-            <h1 className="text-xl md:text-2xl font-black text-white tracking-tight flex items-center gap-2">
-              <Tv className="w-6 h-6 text-[#06b6d4]" />
-              <span>TeraViral Hub</span>
-            </h1>
-            <p className="text-xs text-slate-400 font-bold mt-1">Discover, stream, and download trending videos</p>
-          </div>
-        </div>
-
         {/* Search Input Box */}
-        <div className="relative w-full md:w-96">
+        <div className="relative w-full max-w-2xl">
           <input
             type="text"
             value={searchQuery}
@@ -677,9 +677,37 @@ const ViralVideos = () => {
       {/* Main Grid View */}
       <div className="relative z-10 mt-1">
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-24 gap-4">
-            <div className="w-9 h-9 border-3 border-[#2563eb]/20 border-t-[#2563eb] rounded-full animate-spin"></div>
-            <span className="text-brand-muted text-xs font-bold">Loading resolved streams...</span>
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 md:gap-5.5">
+            {Array.from({ length: 8 }).map((_, idx) => (
+              <GlassCard 
+                key={idx}
+                className="flex flex-col gap-2.5 border border-white/5 bg-[#10131a]/60 p-2 md:p-3 rounded-3xl"
+                hover={false}
+              >
+                {/* Thumbnail skeleton */}
+                <div className="aspect-[3/4] rounded-2xl bg-slate-800/40 relative border border-white/5 overflow-hidden animate-shimmer"></div>
+                
+                {/* Info skeletons */}
+                <div className="flex flex-col gap-2 px-1">
+                  <div className="h-3 bg-slate-800/60 rounded-md w-11/12 overflow-hidden relative">
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-slate-700/20 to-transparent animate-shimmer"></div>
+                  </div>
+                  <div className="h-2.5 bg-slate-800/40 rounded-md w-7/12 overflow-hidden relative">
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-slate-700/10 to-transparent animate-shimmer"></div>
+                  </div>
+                  
+                  {/* Action buttons skeletons */}
+                  <div className="flex items-center gap-2 mt-2 border-t border-white/5 pt-2">
+                    <div className="flex-1 h-8 bg-slate-800/50 rounded-xl overflow-hidden relative">
+                      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-slate-700/10 to-transparent animate-shimmer"></div>
+                    </div>
+                    <div className="flex-1 h-8 bg-slate-800/50 rounded-xl overflow-hidden relative">
+                      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-slate-700/10 to-transparent animate-shimmer"></div>
+                    </div>
+                  </div>
+                </div>
+              </GlassCard>
+            ))}
           </div>
         ) : currentProcessedVideos.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 border border-white/5 bg-[#16181d] rounded-3xl text-center gap-3">
@@ -698,8 +726,8 @@ const ViralVideos = () => {
                 hover={false}
               >
                 {/* Vertical Aspect Thumbnail */}
-                <div className="aspect-[3/4] rounded-2xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-[#2563eb]/20">
-                  <img 
+                <div className="aspect-[3/4] rounded-2xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-[#2563eb]/20 select-none">
+                  <ShimmerImage 
                     src={video.thumbnail || 'https://picsum.photos/300/400'} 
                     alt={video.title} 
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-103" 
@@ -709,12 +737,6 @@ const ViralVideos = () => {
                   {/* Top-Left Quality */}
                   <div className="absolute top-2.5 left-2.5 bg-[#06b6d4] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow-[0_2px_8px_rgba(6,182,212,0.4)] select-none">
                     {getQualityBadge(video.size)}
-                  </div>
-                  
-                  {/* Top-Right Views count (shifted left if admin to make room for 3-dot menu) */}
-                  <div className={`absolute top-2.5 ${isAdmin ? 'right-9' : 'right-2.5'} bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white flex items-center gap-1 shadow select-none`}>
-                    <Eye className="w-2.5 h-2.5 text-white" />
-                    <span>{formatViews(video.viewsCount, video.id)}</span>
                   </div>
 
                   {/* Admin 3-Dot Options */}
@@ -759,17 +781,10 @@ const ViralVideos = () => {
                     </div>
                   )}
 
-                  {/* Bottom-Left Duration */}
-                  <div className="absolute bottom-2.5 left-2.5 bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white shadow select-none">
+                  {/* Bottom-Right Duration */}
+                  <div className="absolute bottom-2.5 right-2.5 bg-black/70 backdrop-blur-md px-1.5 py-0.5 rounded text-[8px] font-mono font-bold text-slate-300 shadow select-none">
                     {getDurationBadge(video)}
                   </div>
-
-                  {/* Bottom-Right File Size */}
-                  {video.size && (
-                    <div className="absolute bottom-2.5 right-2.5 bg-black/60 px-1.5 py-0.5 rounded text-[8px] font-black text-white shadow select-none">
-                      {video.size}
-                    </div>
-                  )}
 
                   {/* Hover play button overlay */}
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200">
@@ -780,23 +795,29 @@ const ViralVideos = () => {
                 </div>
 
                 {/* Info and Buttons below */}
-                <div className="flex flex-col gap-1 px-1 min-w-0">
-                  <h4 className="text-[11px] font-extrabold text-white line-clamp-2 break-all leading-snug group-hover:text-[#2563eb] transition-colors">
+                <div className="flex flex-col gap-1 px-1 min-w-0 mt-1">
+                  <h4 className="text-[11px] font-extrabold text-white line-clamp-2 break-all leading-snug group-hover:text-[#2563eb] transition-colors text-left font-sans">
                     👑 {video.title}
                   </h4>
-                  {video.parsedAt && (
-                    <span className="text-[9px] text-brand-muted font-bold">
-                      {formatDate(video.parsedAt)}
-                    </span>
-                  )}
+                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[9.5px] text-zinc-400 font-extrabold mt-0.5 text-left select-none leading-none">
+                    <span>{formatViews(video.viewsCount, video.id)} views</span>
+                    <span>•</span>
+                    <span>{video.size || 'N/A'}</span>
+                    {video.parsedAt && (
+                      <>
+                        <span>•</span>
+                        <span>{formatDate(video.parsedAt)}</span>
+                      </>
+                    )}
+                  </div>
                   
-                  {/* Action row (4 buttons) for both mobile and desktop */}
+                  {/* Action row (4 buttons on desktop, 2 buttons on mobile) */}
                   <div className="flex items-center gap-2 mt-2 border-t border-white/5 pt-2">
                     
                     {/* Bookmark/Favorite */}
                     <button
                       onClick={(e) => handleToggleFavorite(e, video.id)}
-                      className={`flex-1 py-2 rounded-xl flex items-center justify-center border transition-all cursor-pointer ${
+                      className={`hidden md:flex flex-1 py-2 rounded-xl items-center justify-center border transition-all cursor-pointer ${
                         favoriteIds.has(video.id)
                           ? 'bg-brand-primary/10 border-brand-primary/20 text-brand-primary'
                           : 'bg-[#0d0f12] border-zinc-800 text-[#94a3b8] hover:text-white hover:border-zinc-700'
@@ -834,7 +855,7 @@ const ViralVideos = () => {
                     {/* Report Flag */}
                     <button
                       onClick={(e) => handleReport(e, video)}
-                      className="flex-1 py-2 rounded-xl flex items-center justify-center bg-[#ef4444]/10 hover:bg-[#ef4444]/20 border border-[#ef4444]/20 text-[#ef4444] transition-colors cursor-pointer"
+                      className="hidden md:flex flex-1 py-2 rounded-xl items-center justify-center bg-[#ef4444]/10 hover:bg-[#ef4444]/20 border border-[#ef4444]/20 text-[#ef4444] transition-colors cursor-pointer"
                       title="Report Link"
                     >
                       <Flag className="w-3.5 h-3.5" />

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import GlassCard from '@/components/ui/GlassCard';
 import CoinsRewardWidget from '@/features/coins/CoinsRewardWidget';
 import api from '../services/api';
@@ -81,9 +82,34 @@ const DEFAULT_PLANS = [
   }
 ];
 
+const getPlanStyles = (planId, popular) => {
+  switch (planId) {
+    case 'weekly':
+      return {
+        cardClass: 'border-slate-800 bg-[#0f1219]/90 hover:border-indigo-500/40 hover:shadow-[0_0_30px_rgba(99,102,241,0.15)] animate-neon-indigo bg-cyber-grid',
+        badgeClass: 'bg-zinc-800 text-white border-zinc-700',
+        btnClass: 'bg-indigo-600 hover:bg-indigo-500 hover:shadow-[0_0_15px_rgba(99,102,241,0.4)] text-white font-extrabold active:scale-95'
+      };
+    case 'lifetime':
+      return {
+        cardClass: 'border-pink-500/25 bg-[#170e17]/95 hover:border-pink-500/50 hover:shadow-[0_0_40px_rgba(236,72,153,0.25)] animate-neon-pink ring-1 ring-pink-500/10 bg-cyber-grid',
+        badgeClass: 'bg-pink-600 text-white border-pink-400',
+        btnClass: 'bg-pink-600 hover:bg-pink-500 hover:shadow-[0_0_20px_rgba(236,72,153,0.4)] text-white font-extrabold active:scale-95'
+      };
+    case 'pro':
+    default:
+      return {
+        cardClass: 'border-amber-500/30 bg-[#17130b]/95 hover:border-amber-400 hover:shadow-[0_0_40px_rgba(251,191,36,0.25)] animate-neon-amber ring-1 ring-amber-500/20 bg-cyber-grid',
+        badgeClass: 'bg-gradient-to-r from-amber-500 to-orange-500 text-black border-amber-400 font-extrabold',
+        btnClass: 'bg-amber-500 hover:bg-amber-400 hover:shadow-[0_0_20px_rgba(251,191,36,0.4)] text-black font-extrabold active:scale-95'
+      };
+  }
+};
+
 const BuyPremium = () => {
   const { user, updateProfileState } = useAuth();
   const navigate = useNavigate();
+  const toast = useToast();
 
   // Dynamic Plans State
   const [plans, setPlans] = useState(DEFAULT_PLANS);
@@ -200,7 +226,7 @@ const BuyPremium = () => {
       try {
         const scriptLoaded = await loadRazorpayScript();
         if (!scriptLoaded) {
-          alert('Failed to load Razorpay SDK. Please check your network connection.');
+          toast.error('Failed to load Razorpay SDK. Please check your network connection.');
           setLoading(false);
           return;
         }
@@ -262,11 +288,11 @@ const BuyPremium = () => {
           const rzp = new window.Razorpay(options);
           rzp.open();
         } else {
-          alert(res.data.message || 'Failed to create payment order.');
+          toast.error(res.data.message || 'Failed to create payment order.');
         }
       } catch (err) {
         console.error('[Checkout Error]', err);
-        alert(err.response?.data?.message || 'Failed to initialize payment gateway.');
+        toast.error(err.response?.data?.message || 'Failed to initialize payment gateway.');
       } finally {
         setLoading(false);
       }
@@ -276,7 +302,7 @@ const BuyPremium = () => {
   const handleSimulatePayment = async (e) => {
     e.preventDefault();
     if (paymentMethod !== 'paypal' && (!phoneNumber || phoneNumber.length < 10)) {
-      alert('Please enter a valid 10-digit mobile number.');
+      toast.error('Please enter a valid 10-digit mobile number.');
       return;
     }
 
@@ -373,75 +399,77 @@ const BuyPremium = () => {
 
         {/* Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-5xl mt-2 items-stretch">
-          {plans.map((plan) => (
-            <div 
-              key={plan.id}
-              className={`flex flex-col rounded-3xl border p-6 justify-between relative transition-all duration-300 hover:scale-[1.02] ${plan.color}`}
-            >
-              {/* Popular / Value Badges */}
-              <div className="absolute -top-3.5 left-1/2 -translate-x-1/2">
-                <span className={`px-4 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border shadow-lg ${
-                  plan.popular 
-                    ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-black border-amber-400' 
-                    : plan.id === 'lifetime'
-                      ? 'bg-purple-600 text-white border-purple-400'
-                      : 'bg-zinc-800 text-white border-zinc-700'
-                }`}>
-                  {plan.badge}
-                </span>
-              </div>
-
-              {/* Card Header */}
-              <div className="flex flex-col items-center text-center mt-3">
-                <h3 className="text-md font-extrabold text-white/95">{plan.name}</h3>
-                <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider mt-0.5">{plan.id === 'lifetime' ? 'Mega Deal - One-time payment' : 'Best For Trial'}</span>
-                
-                {/* Price Display */}
-                <div className="flex flex-col items-center mt-4">
-                  <span className="text-xs text-zinc-500 line-through font-medium">₹{plan.origPrice}</span>
-                  <div className="flex items-baseline gap-1 mt-0.5">
-                    <span className="text-3xl font-black text-white">₹{plan.price}</span>
-                  </div>
-                  <span className="text-[9px] font-extrabold text-red-500 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded-full mt-1.5 uppercase tracking-wider">
-                    {plan.discount || (plan.origPrice ? `${Math.round(((plan.origPrice - plan.price) / plan.origPrice) * 100)}% OFF` : '')}
+          {plans.map((plan) => {
+            const styles = getPlanStyles(plan.id, plan.popular);
+            return (
+              <div 
+                key={plan.id}
+                className={`flex flex-col rounded-3xl border p-6 justify-between relative transition-all duration-300 hover:scale-[1.02] group ${styles.cardClass}`}
+              >
+                {/* Custom glowing background radial orb */}
+                <div className={`absolute inset-0 w-full h-full rounded-3xl opacity-5 group-hover:opacity-10 transition-opacity duration-500 pointer-events-none ${
+                  plan.id === 'weekly' ? 'bg-gradient-to-br from-indigo-500 to-transparent' :
+                  plan.id === 'lifetime' ? 'bg-gradient-to-br from-pink-500 to-transparent' :
+                  'bg-gradient-to-br from-amber-500 to-transparent'
+                }`} />
+                {/* Popular / Value Badges */}
+                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2">
+                  <span className={`px-4 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border shadow-lg ${styles.badgeClass}`}>
+                    {plan.badge}
                   </span>
                 </div>
 
-                {/* Offer Ends Countdown */}
-                <div className="flex items-center gap-1.5 mt-3 text-[10px] text-zinc-400 bg-zinc-900/40 border border-white/5 py-1 px-3 rounded-full">
-                  <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span>
-                  <span>Offer ends in {formatTime(timeLeft.hours)} : {formatTime(timeLeft.minutes)} : {formatTime(timeLeft.seconds)}</span>
+                {/* Card Header */}
+                <div className="flex flex-col items-center text-center mt-3">
+                  <h3 className="text-md font-extrabold text-white/95">{plan.name}</h3>
+                  <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider mt-0.5">{plan.id === 'lifetime' ? 'Mega Deal - One-time payment' : 'Best For Trial'}</span>
+                  
+                  {/* Price Display */}
+                  <div className="flex flex-col items-center mt-4">
+                    <span className="text-xs text-zinc-500 line-through font-medium">₹{plan.origPrice}</span>
+                    <div className="flex items-baseline gap-1 mt-0.5">
+                      <span className="text-3xl font-black text-white">₹{plan.price}</span>
+                    </div>
+                    <span className="text-[9px] font-extrabold text-red-500 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded-full mt-1.5 uppercase tracking-wider">
+                      {plan.discount || (plan.origPrice ? `${Math.round(((plan.origPrice - plan.price) / plan.origPrice) * 100)}% OFF` : '')}
+                    </span>
+                  </div>
+
+                  {/* Offer Ends Countdown */}
+                  <div className="flex items-center gap-1.5 mt-3 text-[10px] text-zinc-400 bg-zinc-900/40 border border-white/5 py-1 px-3 rounded-full">
+                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span>
+                    <span>Offer ends in {formatTime(timeLeft.hours)} : {formatTime(timeLeft.minutes)} : {formatTime(timeLeft.seconds)}</span>
+                  </div>
+                </div>
+
+                <hr className="border-white/5 my-5" />
+
+                {/* Feature Items */}
+                <div className="flex flex-col gap-3.5 mb-6 flex-grow justify-start">
+                  {plan.features.map((feature, idx) => (
+                    <div key={idx} className="flex items-start gap-2.5 text-xs text-left">
+                      <div className="p-0.5 rounded-full bg-emerald-500/10 text-emerald-400 mt-0.5">
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      </div>
+                      <span className="text-zinc-300 font-medium leading-tight">{feature}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Purchase Button(s) */}
+                <div className="flex flex-col gap-2.5 mt-auto">
+                  <button
+                    onClick={() => handleOpenCheckout(plan.id)}
+                    className={`w-full py-3 rounded-2xl font-black text-xs uppercase tracking-wider transition-all duration-200 cursor-pointer shadow-md ${styles.btnClass}`}
+                  >
+                    {user && user.role === 'premium' 
+                      ? `Extend Premium (₹${plan.price})`
+                      : (plan.btnText ? (plan.btnText.includes('₹') ? plan.btnText : `${plan.btnText} (₹${plan.price})`) : `Pay with UPI (₹${plan.price})`)}
+                  </button>
                 </div>
               </div>
-
-              <hr className="border-white/5 my-5" />
-
-              {/* Feature Items */}
-              <div className="flex flex-col gap-3.5 mb-6 flex-grow justify-start">
-                {plan.features.map((feature, idx) => (
-                  <div key={idx} className="flex items-start gap-2.5 text-xs text-left">
-                    <div className="p-0.5 rounded-full bg-emerald-500/10 text-emerald-400 mt-0.5">
-                      <Check className="w-3 h-3 stroke-[3]" />
-                    </div>
-                    <span className="text-zinc-300 font-medium leading-tight">{feature}</span>
-                  </div>
-                ))}
-              </div>
-
-              {/* Purchase Button(s) */}
-              <div className="flex flex-col gap-2.5 mt-auto">
-                <button
-                  onClick={() => handleOpenCheckout(plan.id)}
-                  className={`w-full py-3 rounded-2xl font-black text-xs uppercase tracking-wider transition-all duration-200 cursor-pointer shadow-md ${plan.btnColor}`}
-                >
-                  {user && user.role === 'premium' 
-                    ? `Extend Premium (₹${plan.price})`
-                    : (plan.btnText ? (plan.btnText.includes('₹') ? plan.btnText : `${plan.btnText} (₹${plan.price})`) : `Pay with UPI (₹${plan.price})`)}
-                </button>
-
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Informational Alerts */}

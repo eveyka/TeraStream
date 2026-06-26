@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import GlassCard from '@/components/ui/GlassCard';
 import VideoPlayer from '../features/video/VideoPlayer';
 import AdsterraNativeBanner from '../features/video/AdsterraNativeBanner';
@@ -33,6 +34,7 @@ const LazyThumbnail = ({ src, alt }) => {
 
 const Home = () => {
   const { user, isGuest, isAdmin, updateProfileState } = useAuth();
+  const toast = useToast();
 
   const [coinAlert, setCoinAlert] = useState(false);
 
@@ -154,7 +156,7 @@ const Home = () => {
         reason: finalReason
       });
       if (res.data.status === 'success') {
-        alert('Thank you! This video has been reported and instantly hidden from public view.');
+        toast.success('Thank you! This video has been reported and instantly hidden from public view.');
         setShowReportModal(false);
         setReportReason('spam');
         setCustomReason('');
@@ -163,7 +165,7 @@ const Home = () => {
         navigate('/home');
       }
     } catch (err) {
-      alert(err.response?.data?.message || err.message || 'Failed to submit report.');
+      toast.error(err.response?.data?.message || err.message || 'Failed to submit report.');
     } finally {
       setReportSubmitting(false);
     }
@@ -175,12 +177,12 @@ const Home = () => {
     try {
       const res = await api.delete(`/admin/video/${video.id}`);
       if (res.data.status === 'success') {
-        alert('Video successfully deleted.');
+        toast.success('Video successfully deleted.');
         setVideo(null);
         navigate('/home');
       }
     } catch (err) {
-      alert(err.response?.data?.message || err.message || 'Failed to delete video.');
+      toast.error(err.response?.data?.message || err.message || 'Failed to delete video.');
     }
   };
 
@@ -190,13 +192,13 @@ const Home = () => {
     try {
       const res = await api.delete(`/admin/notifications/${postId}`);
       if (res.data.status === 'success') {
-        alert('Announcement deleted successfully.');
+        toast.success('Announcement deleted successfully.');
         setPosts(prev => prev.filter(p => p.id !== postId));
         try { localStorage.removeItem('notifications_cache'); } catch (_) {}
         setSelectedPost(null);
       }
     } catch (err) {
-      alert(err.response?.data?.message || err.message || 'Failed to delete announcement.');
+      toast.error(err.response?.data?.message || err.message || 'Failed to delete announcement.');
     }
   };
 
@@ -226,7 +228,7 @@ const Home = () => {
           title: updatedFields.title || prev.title,
           thumbnail: updatedFields.thumbnail || prev.thumbnail
         }));
-        alert('Video details updated successfully!');
+        toast.success('Video details updated successfully!');
         setShowEditModal(false);
       }
     } catch (err) {
@@ -1044,11 +1046,11 @@ const Home = () => {
         }
       } else {
         if (newTab) newTab.close();
-        alert('Download link not available. Please try again.');
+        toast.error('Download link not available. Please try again.');
       }
     } catch (err) {
       if (newTab) newTab.close();
-      alert(err.response?.data?.message || 'Failed to start download.');
+      toast.error(err.response?.data?.message || 'Failed to start download.');
     } finally {
       setDownloadingActive(false);
     }
@@ -1196,11 +1198,14 @@ const Home = () => {
         <form onSubmit={(e) => handleAction(e, 'play')} className="flex flex-col gap-4 relative z-10">
           
           {/* Input wrapper with embedded PASTE button */}
-          <div ref={searchContainerRef} className="relative">
+          <div 
+            ref={searchContainerRef} 
+            className="relative flex items-center gap-2 p-1.5 bg-black/50 border border-white/10 rounded-2xl transition-all duration-300 focus-within:border-cyan-500/80 focus-within:shadow-[0_0_30px_rgba(6,182,212,0.25)]"
+          >
             {suggestionsLoading ? (
-              <Loader2 className="absolute left-4 top-1/2 -translate-y-1/2 text-cyan-400 w-4.5 h-4.5 animate-spin" />
+              <Loader2 className="text-cyan-400 w-4.5 h-4.5 animate-spin shrink-0 ml-3.5" />
             ) : (
-              <Link2 className="absolute left-4 top-1/2 -translate-y-1/2 text-cyan-400/85 w-4.5 h-4.5 animate-pulse" />
+              <Link2 className="text-cyan-400/85 w-4.5 h-4.5 animate-pulse shrink-0 ml-3.5" />
             )}
             <input
               type="text"
@@ -1209,19 +1214,19 @@ const Home = () => {
               onChange={(e) => setUrl(e.target.value)}
               onFocus={() => { if (suggestions.length > 0) setShowSuggestions(true); }}
               placeholder="Paste your TeraBox link here..."
-              className="w-full pl-11 pr-24 py-4 bg-black/50 border border-white/10 rounded-2xl text-sm text-white placeholder-slate-600 font-semibold transition-all duration-300 focus:border-cyan-500/80 focus:shadow-[0_0_30px_rgba(6,182,212,0.25)] focus:outline-none"
+              className="no-focus-glow flex-1 min-w-0 bg-transparent border-0 px-2 py-3 text-sm text-white placeholder-slate-600 font-semibold focus:outline-none focus:ring-0 focus:border-transparent"
             />
             <button
               type="button"
               onClick={handlePasteFromClipboard}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white text-[10px] font-black px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all duration-300 cursor-pointer select-none active:scale-95 shadow-md shadow-blue-500/20 hover:shadow-[0_0_15px_rgba(6,182,212,0.4)]"
+              className="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white text-[10px] font-black px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all duration-300 cursor-pointer select-none active:scale-95 shadow-md shadow-blue-500/20 hover:shadow-[0_0_15px_rgba(6,182,212,0.4)] shrink-0 mr-1"
             >
               <Clipboard className="w-3.5 h-3.5" />
               <span>PASTE</span>
             </button>
 
             {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute left-0 right-0 mt-2 bg-[#0d1017]/95 backdrop-blur-2xl border border-white/10 rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.5)] z-50 flex flex-col divide-y divide-white/5 animate-fade-in">
+              <div className="absolute left-0 right-0 top-full mt-2 bg-[#0d1017]/95 backdrop-blur-2xl border border-white/10 rounded-2xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.5)] z-50 flex flex-col divide-y divide-white/5 animate-fade-in">
                 {suggestions.map((item) => (
                   <div
                     key={item.id || item.videoId}
@@ -1275,12 +1280,12 @@ const Home = () => {
           </div>
 
           {/* Action buttons */}
-          <div className="grid grid-cols-2 gap-3.5">
+          <div className="flex flex-col sm:flex-row gap-3.5">
             <button
               type="button"
               onClick={(e) => handleAction(e, 'play')}
               disabled={loading}
-              className="py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:from-cyan-400 hover:via-blue-500 hover:to-indigo-500 text-white shadow-lg shadow-cyan-500/10 hover:shadow-[0_0_25px_rgba(6,182,212,0.35)] active:scale-95 transition-all duration-300"
+              className="py-4 px-6 rounded-2xl flex-1 flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:from-cyan-400 hover:via-blue-500 hover:to-indigo-500 text-white shadow-lg shadow-cyan-500/10 hover:shadow-[0_0_25px_rgba(6,182,212,0.35)] active:scale-95 transition-all duration-300"
             >
               {loading && activeAction === 'play' ? (
                 <div className="w-4.5 h-4.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -1296,7 +1301,7 @@ const Home = () => {
               type="button"
               onClick={(e) => handleAction(e, 'download')}
               disabled={loading}
-              className="py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer bg-gradient-to-r from-purple-600 via-pink-600 to-red-500 hover:from-purple-500 hover:via-pink-500 hover:to-red-400 text-white shadow-lg shadow-purple-500/10 hover:shadow-[0_0_25px_rgba(168,85,247,0.35)] active:scale-95 transition-all duration-300"
+              className="py-4 px-6 rounded-2xl flex-1 flex items-center justify-center gap-2 text-xs md:text-sm font-black select-none disabled:opacity-50 cursor-pointer bg-gradient-to-r from-purple-600 via-pink-600 to-red-500 hover:from-purple-500 hover:via-pink-500 hover:to-red-400 text-white shadow-lg shadow-purple-500/10 hover:shadow-[0_0_25px_rgba(168,85,247,0.35)] active:scale-95 transition-all duration-300"
             >
               {loading && activeAction === 'download' ? (
                 <div className="w-4.5 h-4.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

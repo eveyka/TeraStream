@@ -176,25 +176,25 @@ const Landing = () => {
 
         {/* Parser Box */}
         <div className="animate-fade-up" style={{ animationDelay: '0.1s' }}>
-          <div className="glass-panel border border-white/[0.08] rounded-3xl p-5 md:p-7 shadow-[0_24px_80px_rgba(0,0,0,0.6)] animate-neon-pulse">
-            <form onSubmit={(e) => handleAction(e, 'play')} className="flex flex-col gap-4">
+          <div className="cyber-card-glow bg-slate-900/60 backdrop-blur-xl border border-cyan-500/10 rounded-3xl p-5 md:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.6)] relative overflow-hidden bg-cyber-grid animate-neon-pulse">
+            <form onSubmit={(e) => handleAction(e, 'play')} className="flex flex-col gap-4 relative z-10">
               <div className="flex flex-col gap-3">
                 
                 {/* URL input */}
-                <div className="relative">
-                  <Link2 className="absolute left-4 top-1/2 -translate-y-1/2 text-[#4b5563] w-4 h-4" />
+                <div className="relative flex items-center gap-2 p-1.5 bg-black/50 border border-white/10 rounded-2xl transition-all duration-300 focus-within:border-cyan-500/80 focus-within:shadow-[0_0_30px_rgba(6,182,212,0.25)]">
+                  <Link2 className="text-cyan-400/85 w-4.5 h-4.5 animate-pulse shrink-0 ml-3.5" />
                   <input
                     type="text"
                     required
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
                     placeholder="Paste your TeraBox link here..."
-                    className="w-full pl-11 pr-24 py-4 bg-black/40 border border-white/10 rounded-xl text-sm text-white placeholder-[#4b5563] font-semibold transition-all duration-300 focus:border-[#06b6d4]/50 focus:shadow-[0_0_20px_rgba(6,182,212,0.15)] focus:outline-none"
+                    className="no-focus-glow flex-1 min-w-0 bg-transparent border-0 px-2 py-3 text-sm text-white placeholder-slate-600 font-semibold focus:outline-none focus:ring-0 focus:border-transparent"
                   />
                   <button
                     type="button"
                     onClick={handlePasteFromClipboard}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-black px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition-all duration-200 cursor-pointer select-none active:scale-95"
+                    className="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white text-[10px] font-black px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-all duration-300 cursor-pointer select-none active:scale-95 shadow-md shadow-blue-500/20 hover:shadow-[0_0_15px_rgba(6,182,212,0.4)] shrink-0 mr-1"
                   >
                     <Clipboard className="w-3.5 h-3.5" />
                     <span>PASTE</span>
@@ -202,12 +202,12 @@ const Landing = () => {
                 </div>
 
                 {/* Action Buttons */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col sm:flex-row gap-3">
                   <button
                     type="button"
                     onClick={(e) => handleAction(e, 'play')}
                     disabled={loading}
-                    className="btn-play py-3.5 px-6 rounded-xl flex items-center justify-center gap-2 text-sm font-extrabold select-none disabled:opacity-50"
+                    className="btn-play flex-1 py-4 px-6 rounded-2xl flex items-center justify-center gap-2.5 text-sm font-black select-none disabled:opacity-50 transition-all duration-300 active:scale-[0.98] cursor-pointer"
                   >
                     {loading && activeAction === 'play' ? (
                       <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -223,7 +223,7 @@ const Landing = () => {
                     type="button"
                     onClick={(e) => handleAction(e, 'download')}
                     disabled={loading}
-                    className="btn-download py-3.5 px-6 rounded-xl flex items-center justify-center gap-2 text-sm font-extrabold select-none disabled:opacity-50"
+                    className="btn-download flex-1 py-4 px-6 rounded-2xl flex items-center justify-center gap-2.5 text-sm font-black select-none disabled:opacity-50 transition-all duration-300 active:scale-[0.98] cursor-pointer"
                   >
                     {loading && activeAction === 'download' ? (
                       <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -247,9 +247,9 @@ const Landing = () => {
             </form>
 
             {error && (
-              <div className="mt-4 p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2.5">
+              <div className="mt-4 p-3.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2.5 relative z-10">
                 <ShieldAlert className="w-4 h-4 flex-shrink-0" />
-                <p className="leading-relaxed font-semibold">{error}</p>
+                <p className="leading-relaxed font-bold">{error}</p>
               </div>
             )}
           </div>
@@ -258,18 +258,23 @@ const Landing = () => {
         {/* Promo Banner */}
         <div 
           onClick={() => navigate('/viral-videos')}
-          className="bg-gradient-to-r from-emerald-500/10 via-green-500/5 to-emerald-500/10 border border-emerald-500/20 hover:border-emerald-500/40 rounded-2xl py-3 px-4 flex items-center justify-between cursor-pointer select-none transition-all duration-200 hover:shadow-[0_0_24px_rgba(16,185,129,0.1)] group"
+          className="border border-red-500/20 hover:border-red-500/50 bg-[#16181d]/85 backdrop-blur-xl hover:bg-red-500/[0.03] shadow-[0_0_15px_rgba(239,68,68,0.05)] hover:shadow-[0_0_30px_rgba(239,68,68,0.2)] rounded-2xl py-3 px-4 flex items-center justify-between cursor-pointer select-none transition-all duration-300 relative overflow-hidden group animate-fade-up z-10"
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="bg-emerald-500 text-white text-[8px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0">
+          <div className="absolute inset-0 bg-gradient-to-r from-red-500/5 via-transparent to-transparent pointer-events-none" />
+          <div className="flex items-center gap-2.5 min-w-0 relative z-10">
+            <span className="relative flex h-2 w-2 mr-1">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+            </span>
+            <span className="bg-gradient-to-r from-red-500 to-rose-600 text-white text-[8px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0 animate-pulse border border-red-400/20">
               VIRAL
             </span>
-            <span className="font-bold text-emerald-400 truncate text-xs">
+            <span className="font-extrabold text-[#fca5a5] group-hover:text-white truncate text-xs transition-colors">
               🎥 🔞 Watch Insta Viral Trending Videos 🌚 Click Here 👉
             </span>
           </div>
-          <div className="w-7 h-7 rounded-full bg-emerald-500 group-hover:bg-emerald-400 flex items-center justify-center text-white shrink-0 ml-3 transition-colors">
-            <ArrowRight className="w-3.5 h-3.5" />
+          <div className="w-6.5 h-6.5 rounded-full bg-red-600 group-hover:bg-red-500 flex items-center justify-center text-white shrink-0 ml-3 transition-all duration-300 shadow-md group-hover:shadow-[0_0_15px_rgba(239,68,68,0.5)] group-hover:scale-105">
+            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
           </div>
         </div>
 
