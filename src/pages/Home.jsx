@@ -593,8 +593,8 @@ const Home = () => {
           lastLoadedRef.current = { videoId, uid: currentUid };
           setVideo({
             ...data,
-            streamUrl: data.directCdnUrl || data.dlink || data.streamUrl,
-            proxyUrl: data.dlink || data.streamUrl
+            // streamUrl = actual worker proxy (global fallback)
+            // directCdnUrl = fast path (may be region-locked)
           });
           setUrl(data.rawUrl || data.shortUrl || '');
           
@@ -940,8 +940,8 @@ const Home = () => {
           setResumeProgress(0);
           setVideo({
             ...video,
-            streamUrl: video.directCdnUrl || video.dlink || video.streamUrl,
-            proxyUrl: video.dlink || video.streamUrl
+            // streamUrl = actual worker proxy (global fallback)
+            // directCdnUrl = fast path (may be region-locked)
           });
           setSearchParams({ id: video.id, autoplay: 'true' });
         } else {
@@ -1570,8 +1570,8 @@ const Home = () => {
                     videoRef={videoRef}
                     videoId={video.id}
                     isMini={isMiniPlayer}
-                    src={video.directCdnUrl || video.dlink || video.streamUrl}
-                    proxyUrl={video.proxyUrl}
+                    src={video.directCdnUrl || null}
+                    proxyUrl={video.streamUrl}
                     title={video.title}
                     dlink={video.dlink}
                     directCdnUrl={video.directCdnUrl}

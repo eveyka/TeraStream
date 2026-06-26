@@ -76,10 +76,11 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
   // Video playback status
   const [videoError, setVideoError] = useState(null);
   const [videoLoading, setVideoLoading] = useState(true);
-  // Simplified playback: directCdnSrc = primary (RAW CDN) → currentSrc (dlink fallback) → error
-  const [currentSrc, setCurrentSrc] = useState(directCdnUrl || src);
+  // Playback chain: directCdnSrc (fast RAW CDN, may be region-locked) → currentSrc (proxyUrl via Cloudflare worker, always works) → error
+  // src prop = directCdnUrl (fast-path); proxyUrl prop = worker proxy (safe global fallback)
+  const [currentSrc, setCurrentSrc] = useState(proxyUrl || dlink || src);
   const [triedProxy, setTriedProxy] = useState(false);
-  const [directCdnSrc, setDirectCdnSrc] = useState(directCdnUrl || null);  // RAW CDN URL (from backend prop)
+  const [directCdnSrc, setDirectCdnSrc] = useState(src || null);  // RAW CDN URL (try first — fast but region-locked)
   const [triedDirectCdn, setTriedDirectCdn] = useState(false); // true after direct CDN fails
 
   const hlsRef = useRef(null);
@@ -322,12 +323,12 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
     }
   }, [initialProgress]);
 
-  // Sync video source when directCdnUrl or src prop changes.
-  // Priority: directCdnUrl (RAW CDN, fastest) → src (dlink direct fallback)
-  // The backend always resolves and returns directCdnUrl before responding.
+  // Sync video source when src or proxyUrl prop changes.
+  // - src = directCdnUrl (fast-path, region-locked to server's IP, may 403 from user's browser)
+  // - proxyUrl = Cloudflare Worker URL (always accessible, used as safe fallback)
   useEffect(() => {
-    const newDirectCdn = directCdnUrl || null;
-    const newFallback = src || null;
+    const newDirectCdn = src || null;           // fast-path CDN URL
+    const newFallback = proxyUrl || dlink || null; // worker proxy (global fallback)
     
     // Reset state for new video
     setDirectCdnSrc(newDirectCdn);
@@ -338,11 +339,11 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
     setTriedProxy(false);
 
     if (newDirectCdn) {
-      console.log('[VideoPlayer] ⚡ Playing directly from RAW CDN URL (no proxy hop).');
+      console.log('[VideoPlayer] ⚡ Will try RAW CDN first, proxy fallback ready.');
     } else if (newFallback) {
-      console.log('[VideoPlayer] No directCdnUrl — falling back to dlink.');
+      console.log('[VideoPlayer] No directCdnUrl — playing via worker proxy.');
     }
-  }, [src, directCdnUrl]);
+  }, [src, proxyUrl, dlink]);
 
 
   const handleRetryStream = async () => {
@@ -356,10 +357,10 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
       const resDetail = await api.get(`/video/details?id=${videoId}&forceRefresh=true`);
       if (resDetail.data.status === 'success' && resDetail.data.data) {
         const freshData = resDetail.data.data;
-        // Prefer RAW CDN URL for fastest start; fall back to dlink
+        // Fast-path CDN URL first; worker proxy as safe fallback
         const newDirectCdn = freshData.directCdnUrl || null;
-        const newSrc = freshData.dlink || freshData.streamUrl;
-        console.log('[VideoPlayer] Retry: Resolved fresh URL. DirectCDN:', !!newDirectCdn);
+        const newSrc = freshData.streamUrl || freshData.dlink; // streamUrl = worker proxy from backend
+        console.log('[VideoPlayer] Retry: Got fresh URLs. DirectCDN:', !!newDirectCdn, 'Proxy:', !!newSrc);
         setDirectCdnSrc(newDirectCdn);
         setCurrentSrc(newSrc);
         setTriedDirectCdn(false);
@@ -1273,10 +1274,10 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
                 const resDetail = await api.get(`/video/details?id=${videoId}&forceRefresh=true`);
                 if (resDetail.data.status === 'success' && resDetail.data.data) {
                   const freshData = resDetail.data.data;
-                  // Prefer RAW CDN URL for fastest recovery
+                  // Fast-path CDN URL first; worker proxy (streamUrl) as safe global fallback
                   const newDirectCdn = freshData.directCdnUrl || null;
-                  const newSrc = freshData.dlink || freshData.streamUrl;
-                  console.log(`[VideoPlayer] Resolved fresh URL on auto-retry (attempt ${attempt}). DirectCDN: ${!!newDirectCdn}`);
+                  const newSrc = freshData.streamUrl || freshData.dlink; // streamUrl = worker proxy
+                  console.log(`[VideoPlayer] Fresh URLs on auto-retry (attempt ${attempt}). DirectCDN: ${!!newDirectCdn}, Proxy: ${!!newSrc}`);
 
                   // Reset fallback state for clean retry
                   setTriedProxy(false);
