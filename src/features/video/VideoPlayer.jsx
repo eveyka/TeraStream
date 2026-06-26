@@ -67,6 +67,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
   const [showDlMenu, setShowDlMenu] = useState(false);
   const [showPlayerMenu, setShowPlayerMenu] = useState(false);
   const [showControls, setShowControls] = useState(true);
+  const [lastInteraction, setLastInteraction] = useState(Date.now());
   const [dlProgress, setDlProgress] = useState(0);
   const [isParallelActive, setIsParallelActive] = useState(false);
   const [dlError, setDlError] = useState(null);
@@ -471,16 +472,20 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
     return () => video.removeEventListener('canplay', onCanPlay);
   }, [currentSrc, streamMode, autoPlay, isBlocked]);
 
-  // Auto-hide controls after 3.5s of playing inactivity (helps on mobile)
+  // Auto-hide controls after 5s of playing inactivity (helps on mobile)
   useEffect(() => {
     if (!showControls || !isPlaying) return;
+    
+    // Do not auto-hide if any settings, download, or player choice menus are open
+    const isMenuOpen = showSpeedMenu || showQualityMenu || showDlMenu || showPlayerMenu;
+    if (isMenuOpen) return;
+
     const handle = setTimeout(() => {
-      if (!showSpeedMenu) {
-        setShowControls(false);
-      }
-    }, 3500);
+      setShowControls(false);
+    }, 5000); // 5 seconds
+    
     return () => clearTimeout(handle);
-  }, [showControls, isPlaying, showSpeedMenu]);
+  }, [showControls, isPlaying, showSpeedMenu, showQualityMenu, showDlMenu, showPlayerMenu, lastInteraction]);
 
   // Sync volume with HTML5 video node
   useEffect(() => {
@@ -712,6 +717,17 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
   const handlePlayerClick = (e) => {
     if (isBlocked) return;
 
+    const isInteractive = e.target.closest('button') || 
+                          e.target.closest('input') || 
+                          e.target.closest('a') || 
+                          e.target.closest('.controls-menu');
+
+    if (isInteractive) {
+      setShowControls(true);
+      setLastInteraction(Date.now());
+      return;
+    }
+
     const rect = e.currentTarget.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
     const width = rect.width;
@@ -747,12 +763,14 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
       clickTimerRef.current = setTimeout(() => {
         clickTimerRef.current = null;
         setShowControls(prev => !prev);
+        setLastInteraction(Date.now());
       }, 220);
     }
   };
 
   const handleMouseMove = () => {
     setShowControls(true);
+    setLastInteraction(Date.now());
   };
 
   const handleProgress = () => {
@@ -1210,7 +1228,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
       <div 
         ref={playerContainerRef}
         onMouseMove={handleMouseMove}
-        onTouchStart={handleMouseMove}
+        onClick={handlePlayerClick}
         className={`relative group overflow-hidden glass-panel bg-black flex items-center justify-center transition-all duration-300 ${
           isFullscreen 
             ? 'w-full h-full rounded-none border-0' 
@@ -1220,11 +1238,11 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
         <video
           ref={videoRef}
           src={isBlocked || isHlsActive ? undefined : (directCdnSrc && !triedDirectCdn ? directCdnSrc : currentSrc)}
+          referrerPolicy="no-referrer"
           className="w-full h-full object-contain cursor-pointer"
           onTimeUpdate={handleTimeUpdate}
           onProgress={handleProgress}
           onLoadedMetadata={handleLoadedMetadata}
-          onClick={handlePlayerClick}
           onCanPlay={() => {
             setVideoLoading(false);
             setVideoError(null);
@@ -1264,7 +1282,18 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
               console.warn('[VideoPlayer] Direct CDN failed — falling back to Worker proxy.');
               setTriedDirectCdn(true);
               setDirectCdnSrc(null);
-              return; // Video element will re-render with currentSrc (worker proxy)
+              
+              // Clear error and force reload of the new src (Worker proxy) after render cycle
+              setTimeout(() => {
+                if (videoRef.current) {
+                  console.log('[VideoPlayer] Force-loading Worker proxy URL as fallback...');
+                  videoRef.current.load();
+                  if (autoPlay) {
+                    videoRef.current.play().catch(pErr => console.warn('[VideoPlayer] Fallback autoplay prevented:', pErr.message));
+                  }
+                }
+              }, 150);
+              return;
             }
 
             // Max 2 automatic refresh retries to prevent infinite loops
@@ -1688,7 +1717,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
 
                   {/* Quality Menu */}
                   {showQualityMenu && (
-                    <div className="absolute bottom-10 right-0 bg-slate-900/95 border border-white/10 rounded-xl p-2 flex flex-col gap-1 w-28 backdrop-blur-md z-30 shadow-2xl">
+                    <div className="absolute bottom-10 right-0 bg-slate-900/95 border border-white/10 rounded-xl p-2 flex flex-col gap-1 w-28 backdrop-blur-md z-30 shadow-2xl controls-menu">
                       <button
                         onClick={() => handleQualityChange('auto')}
                         className={`text-xs text-left px-2 py-1 rounded-md hover:bg-brand-primary hover:text-white transition-colors ${
@@ -1727,7 +1756,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
 
               {/* Speed Menu */}
               {showSpeedMenu && (
-                <div className="absolute bottom-10 right-10 bg-slate-900/90 border border-white/10 rounded-xl p-2 flex flex-col gap-1 w-24 backdrop-blur-md">
+                <div className="absolute bottom-10 right-10 bg-slate-900/90 border border-white/10 rounded-xl p-2 flex flex-col gap-1 w-24 backdrop-blur-md controls-menu">
                   {[0.5, 1, 1.25, 1.5, 2].map(speed => (
                     <button
                       key={speed}
