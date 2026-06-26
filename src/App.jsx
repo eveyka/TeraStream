@@ -16,6 +16,27 @@ const MainLayout = () => {
   const isSplash = location.pathname === '/';
 
   useEffect(() => {
+    const isViralDomain = window.location.hostname.includes('hub.terastream.xyz') || 
+                          (window.location.hostname.includes('viral') && !window.location.hostname.includes('teraviralhub')) || 
+                          window.location.search.includes('domain=viral');
+    
+    const updateFavicon = (href) => {
+      ['favicon-png', 'favicon-svg', 'favicon-ico', 'apple-icon'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.setAttribute('href', href);
+        }
+      });
+    };
+
+    if (isViralDomain) {
+      updateFavicon('/favicon-viral.svg');
+    } else {
+      updateFavicon('/favicon.svg');
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
     // Wait until loading finishes
     if (loading) return;
 
