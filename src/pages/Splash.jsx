@@ -7,10 +7,14 @@ const Splash = () => {
   const { isLoggedIn, loading } = useAuth();
   const navigate = useNavigate();
 
+  const isViralDomain = window.location.hostname.includes('hub.terastream.xyz') || 
+                        (window.location.hostname.includes('viral') && !window.location.hostname.includes('teraviralhub')) || 
+                        window.location.search.includes('domain=viral');
+
   useEffect(() => {
     if (!loading) {
       const timer = setTimeout(() => {
-        if (isLoggedIn) {
+        if (isLoggedIn || isViralDomain) {
           navigate('/home');
         } else {
           navigate('/landing');
@@ -19,7 +23,7 @@ const Splash = () => {
 
       return () => clearTimeout(timer);
     }
-  }, [isLoggedIn, loading, navigate]);
+  }, [isLoggedIn, loading, navigate, isViralDomain]);
 
   return (
     <div className="fixed inset-0 z-50 bg-brand-bg flex flex-col items-center justify-center gap-6">

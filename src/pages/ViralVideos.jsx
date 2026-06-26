@@ -31,6 +31,7 @@ const ViralVideos = () => {
       sessionStorage.removeItem('teraviral_videos_For You');
       sessionStorage.removeItem('teraviral_page_For You');
       sessionStorage.removeItem('teraviral_cursors_For You');
+      sessionStorage.removeItem('teraviral_cache_time_For You');
     } catch (_) {}
   };
   // Load from sessionStorage if available to prevent page loading flicker when returning back
@@ -144,6 +145,7 @@ const ViralVideos = () => {
       sessionStorage.removeItem(`teraviral_videos_${activeTab}`);
       sessionStorage.removeItem(`teraviral_page_${activeTab}`);
       sessionStorage.removeItem(`teraviral_cursors_${activeTab}`);
+      sessionStorage.removeItem(`teraviral_cache_time_${activeTab}`);
     } catch (_) {}
     
     setVideos([]);
@@ -174,6 +176,7 @@ const ViralVideos = () => {
           sessionStorage.setItem(`teraviral_videos_${activeTab}`, JSON.stringify(newData));
           sessionStorage.setItem(`teraviral_page_${activeTab}`, '1');
           sessionStorage.setItem(`teraviral_cursors_${activeTab}`, JSON.stringify(newCursors));
+          sessionStorage.setItem(`teraviral_cache_time_${activeTab}`, String(Date.now()));
         }
       })
       .catch(err => {
@@ -201,10 +204,18 @@ const ViralVideos = () => {
     let hasCache = false;
     let cachedPage = 1;
     let cachedCursors = { 1: null };
+    let isCacheValid = false;
+    
     try {
       const cached = sessionStorage.getItem(`teraviral_videos_${activeTab}`);
       const pageStr = sessionStorage.getItem(`teraviral_page_${activeTab}`);
       const cursorsStr = sessionStorage.getItem(`teraviral_cursors_${activeTab}`);
+      const cacheTimeStr = sessionStorage.getItem(`teraviral_cache_time_${activeTab}`);
+      
+      const now = Date.now();
+      const CACHE_EXPIRY = 5 * 60 * 1000; // 5 minutes cache
+      isCacheValid = cacheTimeStr && (now - parseInt(cacheTimeStr, 10) < CACHE_EXPIRY);
+      
       if (cached) {
         setVideos(JSON.parse(cached));
         setLoading(false);
@@ -261,6 +272,7 @@ const ViralVideos = () => {
           sessionStorage.setItem(`teraviral_videos_${activeTab}`, JSON.stringify(newData));
           sessionStorage.setItem(`teraviral_page_${activeTab}`, String(cachedPage));
           sessionStorage.setItem(`teraviral_cursors_${activeTab}`, JSON.stringify(updatedCursors));
+          sessionStorage.setItem(`teraviral_cache_time_${activeTab}`, String(Date.now()));
         }
       } catch (err) {
         console.error('Failed to load page:', err.message);
@@ -272,7 +284,9 @@ const ViralVideos = () => {
       }
     };
 
-    loadFirstPage();
+    if (!isCacheValid) {
+      loadFirstPage();
+    }
     fetchFavorites();
   }, [isLoggedIn, activeTab, forYouSeed]);
 
@@ -607,8 +621,19 @@ const ViralVideos = () => {
       <div className="absolute top-60 right-1/4 w-96 h-96 rounded-full glow-overlay-pink filter blur-3xl opacity-10 pointer-events-none"></div>
 
       {/* Centered Tabs Bar (No Welcome Panel) */}
-      <div className="relative z-10 flex items-center justify-center gap-4 py-1 border-b border-white/5 pb-4.5">
-        <div className="flex items-center justify-center gap-2.5 shrink-0 min-w-max">
+      <div className="relative z-10 flex items-center justify-between md:justify-center gap-3 py-1 border-b border-white/5 pb-4.5 w-full">
+        {/* Webkit scrollbar hiding style */}
+        <style>{`
+          .scrollbar-none::-webkit-scrollbar {
+            display: none;
+          }
+        `}</style>
+
+        {/* Scrollable Tabs Container */}
+        <div 
+          className="flex-1 md:flex-initial overflow-x-auto scrollbar-none flex items-center justify-start md:justify-center gap-2 py-0.5 px-1"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+        >
           {tabsConfig.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -616,13 +641,13 @@ const ViralVideos = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-extrabold transition-all duration-200 shrink-0 cursor-pointer ${
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold transition-all duration-200 shrink-0 cursor-pointer select-none ${
                   isActive
                     ? 'bg-[#2563eb] text-white shadow-md shadow-blue-500/20'
                     : 'text-slate-400 hover:text-white hover:bg-white/5'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-3.5 h-3.5" />
                 <span>{tab.name}</span>
               </button>
             );
@@ -633,10 +658,10 @@ const ViralVideos = () => {
         <button 
           onClick={handleRefresh}
           disabled={loading}
-          className="p-2.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/5 text-[#94a3b8] hover:text-white cursor-pointer transition-all duration-200"
+          className="p-2.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/5 text-[#94a3b8] hover:text-white cursor-pointer transition-all duration-200 shrink-0"
           title="Refresh List"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-brand-primary' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-brand-primary' : ''}`} />
         </button>
       </div>
 
@@ -676,11 +701,11 @@ const ViralVideos = () => {
                   <div className="h-2.5 bg-zinc-800/30 rounded-md w-1/3 mt-1.5" />
                   
                   {/* Action row placeholders */}
-                  <div className="flex items-center gap-2 mt-3.5 border-t border-white/5 pt-2">
-                    <div className="flex-1 h-7 rounded-xl bg-zinc-800/20" />
-                    <div className="flex-1 h-7 rounded-xl bg-zinc-800/20" />
-                    <div className="flex-1 h-7 rounded-xl bg-zinc-800/20" />
-                    <div className="flex-1 h-7 rounded-xl bg-zinc-800/20" />
+                  <div className="flex items-center justify-between mt-3.5 border-t border-white/5 pt-2 px-0.5">
+                    <div className="w-8.5 h-8.5 rounded-full bg-zinc-800/20 animate-pulse" />
+                    <div className="w-8.5 h-8.5 rounded-full bg-zinc-800/20 animate-pulse" />
+                    <div className="w-8.5 h-8.5 rounded-full bg-zinc-800/20 animate-pulse" />
+                    <div className="w-8.5 h-8.5 rounded-full bg-zinc-800/20 animate-pulse" />
                   </div>
                 </div>
               </div>
@@ -795,16 +820,16 @@ const ViralVideos = () => {
                     </span>
                   )}
                   
-                  {/* Action row (4 buttons) for both mobile and desktop */}
-                  <div className="flex items-center gap-2 mt-2 border-t border-white/5 pt-2">
+                  {/* Action row (4 buttons) styled as clean, consistent circles */}
+                  <div className="flex items-center justify-between mt-2 border-t border-white/5 pt-2 px-0.5">
                     
                     {/* Bookmark/Favorite */}
                     <button
                       onClick={(e) => handleToggleFavorite(e, video.id)}
-                      className={`flex-1 py-2 rounded-xl flex items-center justify-center border transition-all cursor-pointer ${
+                      className={`w-8.5 h-8.5 rounded-full flex items-center justify-center border transition-all duration-200 cursor-pointer ${
                         favoriteIds.has(video.id)
-                          ? 'bg-brand-primary/10 border-brand-primary/20 text-brand-primary'
-                          : 'bg-[#0d0f12] border-zinc-800 text-[#94a3b8] hover:text-white hover:border-zinc-700'
+                          ? 'bg-brand-primary/25 border-brand-primary/30 text-brand-primary shadow-[0_0_10px_rgba(255,46,147,0.15)]'
+                          : 'bg-[#0d0f12] border-zinc-800/80 text-[#94a3b8] hover:text-white hover:border-zinc-700'
                       }`}
                       title="Bookmark"
                     >
@@ -814,7 +839,7 @@ const ViralVideos = () => {
                     {/* Download */}
                     <button
                       onClick={(e) => handleDownload(e, video)}
-                      className="flex-1 py-2 rounded-xl flex items-center justify-center bg-[#059669] hover:bg-[#047857] text-white border border-[#059669]/20 transition-colors cursor-pointer"
+                      className="w-8.5 h-8.5 rounded-full flex items-center justify-center bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300 transition-all duration-200 cursor-pointer shadow-[0_2px_8px_rgba(16,185,129,0.05)]"
                       title="Download Direct link"
                     >
                       <Download className="w-3.5 h-3.5" />
@@ -824,7 +849,7 @@ const ViralVideos = () => {
                     <button
                       onClick={(e) => handleShare(e, video)}
                       disabled={sharingId === video.id}
-                      className="flex-1 py-2 rounded-xl flex items-center justify-center bg-[#2563eb] hover:bg-[#1d4ed8] text-white border border-[#2563eb]/20 transition-colors cursor-pointer disabled:opacity-50"
+                      className="w-8.5 h-8.5 rounded-full flex items-center justify-center bg-blue-500/10 border border-blue-500/20 text-blue-400 hover:bg-blue-500/20 hover:text-blue-300 transition-all duration-200 cursor-pointer disabled:opacity-50 shadow-[0_2px_8px_rgba(59,130,246,0.05)]"
                       title="Share Link"
                     >
                       {sharingId === video.id ? (
@@ -839,7 +864,7 @@ const ViralVideos = () => {
                     {/* Report Flag */}
                     <button
                       onClick={(e) => handleReport(e, video)}
-                      className="flex-1 py-2 rounded-xl flex items-center justify-center bg-[#ef4444]/10 hover:bg-[#ef4444]/20 border border-[#ef4444]/20 text-[#ef4444] transition-colors cursor-pointer"
+                      className="w-8.5 h-8.5 rounded-full flex items-center justify-center bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 hover:text-red-300 transition-all duration-200 cursor-pointer shadow-[0_2px_8px_rgba(239,68,68,0.05)]"
                       title="Report Link"
                     >
                       <Flag className="w-3.5 h-3.5" />

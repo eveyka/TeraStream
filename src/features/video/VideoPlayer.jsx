@@ -7,7 +7,7 @@ import {
   Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink, Crown, ChevronsLeft, ChevronsRight
 } from 'lucide-react';
 
-const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "", rawUrl, shortUrl, fs_id, thumbnail, onPlayTracked, isMini = false }) => {
+const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign, shareid, uk, timestamp, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "", rawUrl, shortUrl, fs_id, thumbnail, onPlayTracked, isMini = false }) => {
   const { isLoggedIn, isGuest, user, settings } = useAuth();
   const defaultVideoRef = useRef(null);
   const videoRef = externalVideoRef || defaultVideoRef;
@@ -306,6 +306,12 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       setVideoLoading(true);
       setTriedProxy(false);
 
+      if (directCdnUrl) {
+        console.log('[VideoPlayer] ⚡ Direct CDN URL passed directly from backend prop!');
+        setDirectCdnSrc(directCdnUrl);
+        return;
+      }
+
       if (src.includes('workers.dev') || src.includes('cloudflare')) {
         // ── Step 1: Check localStorage cache ──────────────────────────────────
         // Key by videoId or fs_id (stable across sessions, unlike the signed token URL)
@@ -350,7 +356,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           });
       }
     }
-  }, [src]);
+  }, [src, directCdnUrl]);
 
 
   const handleRetryStream = async () => {
@@ -735,7 +741,13 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           rawUrl,
           shortUrl,
           fs_id,
-          thumbnail
+          thumbnail,
+          dlink: dlink || src,
+          directCdnUrl: directCdnSrc || directCdnUrl,
+          sign,
+          shareid,
+          uk,
+          timestamp
         }).then((res) => {
           if (res.data.status === 'success' && onPlayTracked) {
             onPlayTracked(res.data.earnedCoin, res.data.coins, res.data.limitUsage);
@@ -1034,7 +1046,21 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     setShowDlMenu(false);
     setDownloading(true);
     try {
-      await api.post('/video/download', { videoId });
+      await api.post('/video/download', {
+        videoId,
+        title,
+        size,
+        rawUrl,
+        shortUrl,
+        fs_id,
+        thumbnail,
+        dlink: dlink || src,
+        directCdnUrl: directCdnSrc || directCdnUrl,
+        sign,
+        shareid,
+        uk,
+        timestamp
+      });
       const linkNode = document.createElement('a');
       // Append download=true query parameter to trigger Content-Disposition attachment headers on backend proxy
       linkNode.href = `${src}&download=true`;
@@ -1273,12 +1299,12 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
                 e.stopPropagation();
                 togglePlay();
               }}
-              className="pointer-events-auto w-16 h-16 rounded-full bg-black/40 hover:bg-black/60 active:bg-brand-primary/20 backdrop-blur-md border border-white/10 hover:border-white/20 text-white flex items-center justify-center shadow-2xl active:scale-90 hover:scale-105 transition-all duration-200 cursor-pointer"
+              className="pointer-events-auto w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-black/40 hover:bg-black/60 active:bg-brand-primary/20 backdrop-blur-md border border-white/10 hover:border-white/20 text-white flex items-center justify-center shadow-2xl active:scale-90 hover:scale-105 transition-all duration-200 cursor-pointer"
             >
               {isPlaying ? (
-                <Pause className="w-7 h-7 fill-white text-white" />
+                <Pause className="w-5 h-5 sm:w-7 sm:h-7 fill-white text-white" />
               ) : (
-                <Play className="w-7 h-7 fill-white text-white ml-1" />
+                <Play className="w-5 h-5 sm:w-7 sm:h-7 fill-white text-white ml-0.5 sm:ml-1" />
               )}
             </button>
           </div>
