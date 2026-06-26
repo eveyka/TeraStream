@@ -107,12 +107,7 @@ const ViralVideos = () => {
   const [editError, setEditError] = useState(null);
   const [editingVideoId, setEditingVideoId] = useState(null);
 
-  // Loading Modal states for pre-play link warming
-  const [showPlayModal, setShowPlayModal] = useState(false);
-  const [modalVideo, setModalVideo] = useState(null);
-  const [modalLoadingState, setModalLoadingState] = useState('loading'); // 'loading' | 'ready' | 'error'
-  const [modalError, setModalError] = useState(null);
-  const activeModalReqId = useRef(0);
+
   const loadMoreRef = useRef(null);
   const [favoriteIds, setFavoriteIds] = useState(() => {
     try {
@@ -370,66 +365,8 @@ const ViralVideos = () => {
     };
   }, [currentPage, nextCursor, loading, activeTab, forYouSeed]);
 
-  const playVideo = async (video) => {
-    activeModalReqId.current += 1;
-    const currentReqId = activeModalReqId.current;
-
-    setModalVideo(video);
-    setModalLoadingState('loading');
-    setModalError(null);
-    setShowPlayModal(true);
-
-    let hasForcedReady = false;
-
-    // Start a 5-second timeout to force transition to "ready"
-    const maxTimeoutId = setTimeout(() => {
-      if (currentReqId === activeModalReqId.current) {
-        hasForcedReady = true;
-        setModalLoadingState('ready');
-        console.log('[Pre-Play Modal] Forced ready state due to 5s timeout. Background resolution continues.');
-      }
-    }, 5000);
-
-    const minTimePromise = new Promise((resolve) => setTimeout(resolve, 2500));
-    const apiPromise = api.get(`/video/details?id=${video.id}`);
-
-    try {
-      const [_, res] = await Promise.all([minTimePromise, apiPromise]);
-      
-      // If modal was closed or clicked on another video, discard response
-      if (currentReqId !== activeModalReqId.current) {
-        clearTimeout(maxTimeoutId);
-        return;
-      }
-      
-      clearTimeout(maxTimeoutId);
-
-      if (!hasForcedReady) {
-        if (res.data.status === 'success') {
-          setModalLoadingState('ready');
-        } else {
-          console.warn('[Pre-Play Modal] API resolved with non-success status, falling back to ready.');
-          setModalLoadingState('ready');
-        }
-      }
-    } catch (err) {
-      if (currentReqId !== activeModalReqId.current) {
-        clearTimeout(maxTimeoutId);
-        return;
-      }
-      
-      clearTimeout(maxTimeoutId);
-
-      // Fallback to ready even on error, so user can always try playing it on the main page
-      if (!hasForcedReady) {
-        console.warn('[Pre-Play Modal] API error during prefetch, falling back to ready state:', err.message);
-        setModalLoadingState('ready');
-      }
-    }
-  };
-
-  const handleModalPlay = () => {
-    if (!modalVideo) return;
+  const playVideo = (video) => {
+    if (!video) return;
     
     const mainSiteUrl = import.meta.env.VITE_MAIN_SITE_URL || 'https://www.terastream.xyz';
     const isViralDomain = window.location.hostname.includes('hub.terastream.xyz') || 
@@ -438,13 +375,10 @@ const ViralVideos = () => {
                           window.location.search.includes('domain=viral');
     
     if (isViralDomain) {
-      window.open(`${mainSiteUrl}/home?id=${modalVideo.id}&autoplay=true`, '_blank');
+      window.location.href = `${mainSiteUrl}/home?id=${video.id}&autoplay=true`;
     } else {
-      window.open(`/home?id=${modalVideo.id}&autoplay=true`, '_blank');
+      navigate(`/home?id=${video.id}&autoplay=true`);
     }
-    
-    // Close modal after triggering the redirect
-    setShowPlayModal(false);
   };
 
   // Toggle favorite / bookmark state
@@ -1124,132 +1058,7 @@ const ViralVideos = () => {
         videoTitle={reportingVideoTitle} 
       />
 
-      {/* Premium Cyber-Neon Loading Modal for Pre-Play Warmed Redirections */}
-      {showPlayModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-modal-fade-in">
-          {/* Style definition for premium animations */}
-          <style>{`
-            @keyframes modalFadeIn {
-              from { opacity: 0; }
-              to { opacity: 1; }
-            }
-            @keyframes modalScaleUp {
-              from { transform: scale(0.95); opacity: 0; }
-              to { transform: scale(1); opacity: 1; }
-            }
-            .animate-modal-fade-in {
-              animation: modalFadeIn 0.2s ease-out forwards;
-            }
-            .animate-modal-scale-up {
-              animation: modalScaleUp 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-            }
-          `}</style>
 
-          <div 
-            className="absolute inset-0 cursor-pointer" 
-            onClick={() => {
-              setShowPlayModal(false);
-              activeModalReqId.current += 1;
-            }}
-          ></div>
-          
-          <div className="bg-[#0f111a]/95 border border-white/10 p-8 md:p-10 rounded-3xl flex flex-col items-center text-center shadow-2xl relative max-w-sm w-full backdrop-blur-xl animate-modal-scale-up z-10">
-            {/* Close Cross Button */}
-            <button 
-              onClick={() => {
-                setShowPlayModal(false);
-                activeModalReqId.current += 1;
-              }}
-              className="absolute top-4.5 right-4.5 p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            {/* Glowing Illustration / Play Badge */}
-            <div className="relative w-20 h-20 flex items-center justify-center mb-1">
-              {modalLoadingState === 'loading' && (
-                <>
-                  <div className="absolute inset-0 rounded-full border-2 border-slate-700/30"></div>
-                  <div className="absolute inset-0 rounded-full border-2 border-t-blue-500 border-r-transparent border-b-transparent border-l-transparent animate-spin"></div>
-                </>
-              )}
-              {modalLoadingState === 'ready' && (
-                <div className="absolute inset-0 rounded-full bg-blue-500/20 animate-ping opacity-75"></div>
-              )}
-              <div className={`w-14 h-14 rounded-full flex items-center justify-center shadow-lg transition-all duration-300 ${
-                modalLoadingState === 'error' 
-                  ? 'bg-red-500 text-white shadow-red-500/30' 
-                  : modalLoadingState === 'ready'
-                  ? 'bg-blue-600 text-white shadow-blue-500/40 animate-pulse'
-                  : 'bg-blue-600 text-white shadow-blue-500/30'
-              }`}>
-                {modalLoadingState === 'loading' && <Play className="w-6 h-6 fill-white text-white translate-x-0.5" />}
-                {modalLoadingState === 'ready' && <Play className="w-6 h-6 fill-white text-white translate-x-0.5" />}
-                {modalLoadingState === 'error' && <AlertTriangle className="w-6 h-6 text-white" />}
-              </div>
-            </div>
-
-            {/* Title / Description */}
-            {modalLoadingState === 'loading' && (
-              <div className="flex flex-col items-center gap-2">
-                <h3 className="text-lg font-black text-white tracking-tight">Loading Player</h3>
-                <div className="flex gap-1.5 justify-center items-center mt-1">
-                  <span className="w-2 h-2 rounded-full bg-blue-500 animate-[bounce_1.4s_infinite_0s]"></span>
-                  <span className="w-2 h-2 rounded-full bg-blue-500 animate-[bounce_1.4s_infinite_0.2s]"></span>
-                  <span className="w-2 h-2 rounded-full bg-blue-500 animate-[bounce_1.4s_infinite_0.4s]"></span>
-                </div>
-              </div>
-            )}
-
-            {modalLoadingState === 'ready' && (
-              <div className="flex flex-col items-center gap-1.5">
-                <div className="flex items-center gap-1.5 text-emerald-400 font-extrabold text-sm uppercase tracking-wider">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  Ready!
-                </div>
-                <span className="text-[11px] text-zinc-400 font-bold max-w-[240px] leading-relaxed">
-                  High-speed video link has been successfully prepared.
-                </span>
-              </div>
-            )}
-
-            {modalLoadingState === 'error' && (
-              <div className="flex flex-col items-center gap-1.5">
-                <h3 className="text-base font-black text-red-400 uppercase tracking-wider">Failed to Prepare</h3>
-                <span className="text-[11px] text-zinc-400 font-bold max-w-[240px] leading-relaxed">
-                  {modalError || 'An error occurred during link resolution.'}
-                </span>
-              </div>
-            )}
-
-            {/* Dynamic Buttons */}
-            {modalLoadingState === 'ready' && (
-              <button
-                onClick={handleModalPlay}
-                className="w-full py-3.5 px-6 mt-5 bg-[#2563eb] hover:bg-[#1d4ed8] active:scale-97 text-white font-black text-sm uppercase tracking-wider rounded-2xl flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-blue-500/20 transition-all duration-200"
-              >
-                <span>Tap to Play</span>
-                <ExternalLink className="w-4 h-4" />
-              </button>
-            )}
-
-            {modalLoadingState === 'error' && (
-              <button
-                onClick={() => playVideo(modalVideo)}
-                className="w-full py-3.5 px-6 mt-5 bg-zinc-800 hover:bg-zinc-700 active:scale-97 text-white font-black text-sm uppercase tracking-wider rounded-2xl cursor-pointer transition-all duration-200"
-              >
-                Retry
-              </button>
-            )}
-
-            {/* High-Speed Footer Badge */}
-            <div className="flex items-center gap-1.5 text-[9px] font-black text-zinc-500 tracking-wider uppercase select-none mt-6">
-              <span>⚡</span>
-              <span>High-Speed Servers</span>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
