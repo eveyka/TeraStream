@@ -52,7 +52,7 @@ const Navbar = () => {
     { label: 'Viral Home', path: isViralDomain ? '/home' : '/viral-videos', icon: Flame },
     { label: 'Bookmarks', path: '/favorites', icon: Bookmark },
     { label: 'Support', path: '/support', icon: HelpCircle },
-    { label: 'Go to TeraStream', path: 'https://teraviralhub.com/', icon: Play, isTeraStreamLink: true, isExternal: true },
+    { label: 'Go to TeraStream', path: 'https://www.terastream.xyz/', icon: Play, isTeraStreamLink: true, isExternal: true },
   ] : [
     { label: 'Home', path: isLoggedIn ? '/home' : '/landing', icon: Home },
     { label: 'Buy Premium', path: '/buy-premium', icon: Crown, isPremium: true },
@@ -67,7 +67,7 @@ const Navbar = () => {
     isAdmin 
       ? { label: 'Admin', path: '/admin', icon: ShieldAlert, isAdminLink: true }
       : { label: 'Premium', path: '/buy-premium', icon: Crown, isPremium: true },
-    { label: 'Player', path: 'https://teraviralhub.com/', icon: Play, isTeraStreamLink: true, isExternal: true },
+    { label: 'Player', path: 'https://www.terastream.xyz/', icon: Play, isTeraStreamLink: true, isExternal: true },
     { label: 'Profile', path: isLoggedIn ? '/profile' : '/login', icon: User },
   ] : [
     { label: 'Home', path: isLoggedIn ? '/home' : '/landing', icon: Home },

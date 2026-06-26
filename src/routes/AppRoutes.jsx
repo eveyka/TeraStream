@@ -127,7 +127,7 @@ const HomeDispatcher = () => {
 
   React.useEffect(() => {
     if (isViralDomain && videoId) {
-      const mainSiteUrl = import.meta.env.VITE_MAIN_SITE_URL || 'https://teraviralhub.com';
+      const mainSiteUrl = import.meta.env.VITE_MAIN_SITE_URL || 'https://www.terastream.xyz';
       window.location.replace(`${mainSiteUrl}/home?id=${videoId}&autoplay=true`);
     }
   }, [videoId, isViralDomain]);
@@ -159,7 +159,7 @@ const ExternalPlayerRedirect = () => {
 
   React.useEffect(() => {
     if (isViralDomain) {
-      const mainSiteUrl = import.meta.env.VITE_MAIN_SITE_URL || 'https://teraviralhub.com';
+      const mainSiteUrl = import.meta.env.VITE_MAIN_SITE_URL || 'https://www.terastream.xyz';
       const targetUrl = videoId 
         ? `${mainSiteUrl}/home?id=${videoId}&autoplay=true` 
         : `${mainSiteUrl}/home`;
