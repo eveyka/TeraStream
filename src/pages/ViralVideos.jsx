@@ -662,9 +662,29 @@ const ViralVideos = () => {
       {/* Main Grid View */}
       <div className="relative z-10 mt-1">
         {loading && videos.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-24 gap-4">
-            <div className="w-9 h-9 border-3 border-[#2563eb]/20 border-t-[#2563eb] rounded-full animate-spin"></div>
-            <span className="text-brand-muted text-xs font-bold">Loading resolved streams...</span>
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 md:gap-5.5 animate-pulse">
+            {[...Array(8)].map((_, i) => (
+              <div key={i} className="flex flex-col gap-2.5 border border-white/5 bg-[#10131a]/60 p-2 md:p-3 rounded-3xl">
+                {/* Thumbnail Skeleton */}
+                <div className="aspect-[3/4] rounded-2xl bg-zinc-800/40 relative overflow-hidden" />
+                
+                {/* Info and Buttons below */}
+                <div className="flex flex-col gap-1 px-1">
+                  {/* Title bar */}
+                  <div className="h-3.5 bg-zinc-800/50 rounded-md w-3/4 mt-1" />
+                  {/* Date bar */}
+                  <div className="h-2.5 bg-zinc-800/30 rounded-md w-1/3 mt-1.5" />
+                  
+                  {/* Action row placeholders */}
+                  <div className="flex items-center gap-2 mt-3.5 border-t border-white/5 pt-2">
+                    <div className="flex-1 h-7 rounded-xl bg-zinc-800/20" />
+                    <div className="flex-1 h-7 rounded-xl bg-zinc-800/20" />
+                    <div className="flex-1 h-7 rounded-xl bg-zinc-800/20" />
+                    <div className="flex-1 h-7 rounded-xl bg-zinc-800/20" />
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         ) : currentProcessedVideos.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 border border-white/5 bg-[#16181d] rounded-3xl text-center gap-3">
