@@ -8,6 +8,7 @@ const Splash = () => {
   const navigate = useNavigate();
 
   const isViralDomain = window.location.hostname.includes('hub.terastream.xyz') || 
+                        window.location.hostname.includes('teraviralhub') || 
                         (window.location.hostname.includes('viral') && !window.location.hostname.includes('teraviralhub')) || 
                         window.location.search.includes('domain=viral');
 

@@ -25,6 +25,7 @@ import DeveloperDashboard from '../pages/DeveloperDashboard';
 import BuyPremium from '../pages/BuyPremium';
 import TermsOfService from '../pages/TermsOfService';
 import PrivacyPolicy from '../pages/PrivacyPolicy';
+import Bridge from '../pages/Bridge';
 
 // Full-screen branded loader shown while auth state is being verified
 // Replaces the black screen that appeared during loading
@@ -120,6 +121,7 @@ const AdminRoute = ({ children }) => {
 // Home Dispatcher to decide between viral feed and player
 const HomeDispatcher = () => {
   const isViralDomain = window.location.hostname.includes('hub.terastream.xyz') || 
+                        window.location.hostname.includes('teraviralhub') || 
                         (window.location.hostname.includes('viral') && !window.location.hostname.includes('teraviralhub')) || 
                         window.location.search.includes('domain=viral');
   const [searchParams] = useSearchParams();
@@ -151,6 +153,7 @@ const HomeDispatcher = () => {
 
 const ExternalPlayerRedirect = () => {
   const isViralDomain = window.location.hostname.includes('hub.terastream.xyz') || 
+                        window.location.hostname.includes('teraviralhub') || 
                         (window.location.hostname.includes('viral') && !window.location.hostname.includes('teraviralhub')) || 
                         window.location.search.includes('domain=viral');
   const [searchParams] = useSearchParams();
@@ -189,6 +192,7 @@ const AppRoutes = () => {
       <Route path="/landing" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/bridge" element={<Bridge />} />
       <Route path="/player" element={<ExternalPlayerRedirect />} />
       <Route path="/video/:id" element={<ExternalPlayerRedirect />} />
       

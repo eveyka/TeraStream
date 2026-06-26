@@ -3,7 +3,7 @@ import Hls from 'hls.js';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import { 
-  Play, Pause, Volume2, VolumeX, Maximize, RotateCcw, 
+  Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw, 
   Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink, Crown, ChevronsLeft, ChevronsRight
 } from 'lucide-react';
 
@@ -23,8 +23,36 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
     refreshRetryCount.current = 0;
   }, [videoId]);
 
+  // Fullscreen change listener to sync isFullscreen state
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const isCurrentlyFullscreen = !!(
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.mozFullScreenElement ||
+        document.msFullscreenElement
+      );
+      setIsFullscreen(isCurrentlyFullscreen);
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    document.addEventListener('mozfullscreenchange', handleFullscreenChange);
+    document.addEventListener('MSFullscreenChange', handleFullscreenChange);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('mozfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('MSFullscreenChange', handleFullscreenChange);
+    };
+  }, []);
+
   // Playback control states
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [bufferedPercent, setBufferedPercent] = useState(0);
+  const playerContainerRef = useRef(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.8);
@@ -727,10 +755,38 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
     setShowControls(true);
   };
 
+  const handleProgress = () => {
+    const video = videoRef.current;
+    if (!video || !video.buffered || video.buffered.length === 0) return;
+    
+    const durationVal = video.duration;
+    if (!durationVal) return;
+
+    let currentBufferEnd = 0;
+    const time = video.currentTime;
+    
+    for (let i = 0; i < video.buffered.length; i++) {
+      const start = video.buffered.start(i);
+      const end = video.buffered.end(i);
+      if (time >= start && time <= end) {
+        currentBufferEnd = end;
+        break;
+      }
+    }
+    
+    if (currentBufferEnd === 0 && video.buffered.length > 0) {
+      currentBufferEnd = video.buffered.end(video.buffered.length - 1);
+    }
+    
+    const pct = (currentBufferEnd / durationVal) * 100;
+    setBufferedPercent(Math.min(100, Math.max(0, pct)));
+  };
+
   const handleTimeUpdate = () => {
     if (videoRef.current) {
       const time = videoRef.current.currentTime;
       setCurrentTime(time);
+      handleProgress();
 
       if (time >= 2 && !hasTrackedPlay.current) {
         hasTrackedPlay.current = true;
@@ -763,6 +819,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
     if (videoRef.current) {
       const dur = videoRef.current.duration;
       setDuration(dur);
+      handleProgress();
       
       // If HLS duration is <= 35s preview on a large file, show preview warning
       const isLargeFile = size && (size.includes('MB') || size.includes('GB'));
@@ -826,13 +883,31 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
   };
 
   const toggleFullscreen = () => {
-    if (videoRef.current) {
-      if (videoRef.current.requestFullscreen) {
-        videoRef.current.requestFullscreen();
-      } else if (videoRef.current.webkitRequestFullscreen) { /* Safari */
-        videoRef.current.webkitRequestFullscreen();
-      } else if (videoRef.current.msRequestFullscreen) { /* IE11 */
-        videoRef.current.msRequestFullscreen();
+    const container = playerContainerRef.current;
+    if (!container) return;
+
+    if (!document.fullscreenElement && 
+        !document.webkitFullscreenElement && 
+        !document.mozFullScreenElement && 
+        !document.msFullscreenElement) {
+      if (container.requestFullscreen) {
+        container.requestFullscreen();
+      } else if (container.webkitRequestFullscreen) {
+        container.webkitRequestFullscreen();
+      } else if (container.mozRequestFullScreen) {
+        container.mozRequestFullScreen();
+      } else if (container.msRequestFullscreen) {
+        container.msRequestFullscreen();
+      }
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen();
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      } else if (document.mozCancelFullScreen) {
+        document.mozCancelFullScreen();
+      } else if (document.msExitFullscreen) {
+        document.msExitFullscreen();
       }
     }
   };
@@ -1133,15 +1208,21 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
       `}</style>
       {/* Premium custom player container */}
       <div 
+        ref={playerContainerRef}
         onMouseMove={handleMouseMove}
         onTouchStart={handleMouseMove}
-        className="relative group rounded-2xl overflow-hidden glass-panel border border-white/10 bg-black aspect-video flex items-center justify-center"
+        className={`relative group overflow-hidden glass-panel bg-black flex items-center justify-center transition-all duration-300 ${
+          isFullscreen 
+            ? 'w-full h-full rounded-none border-0' 
+            : 'rounded-2xl border border-white/10 aspect-video w-full'
+        }`}
       >
         <video
           ref={videoRef}
           src={isBlocked || isHlsActive ? undefined : (directCdnSrc && !triedDirectCdn ? directCdnSrc : currentSrc)}
           className="w-full h-full object-contain cursor-pointer"
           onTimeUpdate={handleTimeUpdate}
+          onProgress={handleProgress}
           onLoadedMetadata={handleLoadedMetadata}
           onClick={handlePlayerClick}
           onCanPlay={() => {
@@ -1512,17 +1593,44 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
           
           {/* Progress bar */}
           <div className="flex items-center gap-3 w-full">
-            <span className="text-xs font-semibold text-white/80">{formatTime(currentTime)}</span>
+            <span className="text-xs font-semibold text-white/80 select-none min-w-[40px] text-right">{formatTime(currentTime)}</span>
 
-            <input
-              type="range"
-              min={0}
-              max={duration || 0}
-              value={currentTime}
-              onChange={handleSeek}
-              className="flex-1 h-1.5 rounded-lg appearance-none cursor-pointer bg-white/20 accent-brand-primary focus:outline-none"
-            />
-            <span className="text-xs font-semibold text-white/80">{formatTime(duration)}</span>
+            {/* Custom Layered Progress Bar Container */}
+            <div className="flex-1 relative group/slider h-3 flex items-center cursor-pointer">
+              {/* 1. Background Track */}
+              <div className="absolute left-0 right-0 h-1 rounded-full bg-white/10 group-hover/slider:h-1.5 transition-all duration-200" />
+              
+              {/* 2. Buffered Ranges Track */}
+              <div 
+                className="absolute left-0 h-1 rounded-full bg-white/20 group-hover/slider:h-1.5 transition-all duration-200 pointer-events-none"
+                style={{ width: `${bufferedPercent}%` }}
+              />
+              
+              {/* 3. Active Playback Track */}
+              <div 
+                className="absolute left-0 h-1 rounded-full bg-brand-primary group-hover/slider:h-1.5 transition-all duration-200 pointer-events-none shadow-[0_0_8px_rgba(6,182,212,0.5)]"
+                style={{ width: `${duration ? (currentTime / duration) * 100 : 0}%` }}
+              />
+
+              {/* 4. Glowing Thumb */}
+              <div 
+                className="absolute w-3.5 h-3.5 rounded-full bg-white border-2 border-brand-primary opacity-0 group-hover/slider:opacity-100 transition-opacity duration-200 pointer-events-none shadow-[0_0_10px_#06b6d4,0_0_4px_#06b6d4] -translate-x-1/2"
+                style={{ left: `${duration ? (currentTime / duration) * 100 : 0}%` }}
+              />
+
+              {/* 5. Invisible Input Range for standard accessibility/behavior */}
+              <input
+                type="range"
+                min={0}
+                max={duration || 0}
+                step="any"
+                value={currentTime}
+                onChange={handleSeek}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+              />
+            </div>
+            
+            <span className="text-xs font-semibold text-white/80 select-none min-w-[40px] text-left">{formatTime(duration)}</span>
           </div>
 
           {/* Lower controls bar */}
@@ -1636,7 +1744,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, directCdnUrl, sign,
 
               {/* Fullscreen */}
               <button onClick={toggleFullscreen} className="text-white hover:text-brand-primary transition-colors">
-                <Maximize className="w-5 h-5" />
+                {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
               </button>
             </div>
 

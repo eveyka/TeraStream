@@ -7,7 +7,7 @@ import api from '../services/api';
 import { 
   Play, Search, ArrowLeft, Tv, RefreshCw, 
   Flame, User, TrendingUp, Clock, Bookmark, Download, Share2, Flag, Eye, Check, MoreVertical, X, Loader2, Sparkles,
-  Plus, ChevronDown
+  Plus, ChevronDown, AlertTriangle, ExternalLink
 } from 'lucide-react';
 import { generateAndShareVideo } from '../utils/shareUtils';
 import { formatViews } from '../utils/formatters';
@@ -18,6 +18,45 @@ const ViralVideos = () => {
   const navigate = useNavigate();
   const { isLoggedIn, isAdmin } = useAuth();
   const toast = useToast();
+
+  // Guard: If not logged in, show elegant login prompt
+  if (!isLoggedIn) {
+    return (
+      <div className="min-h-screen bg-[#080a10] flex flex-col items-center justify-center text-center px-4 relative overflow-hidden">
+        {/* Decorative background glow */}
+        <div className="absolute top-[20%] left-[20%] w-[24rem] h-[24rem] rounded-full bg-gradient-to-br from-[#ff2e93] to-[#ffab00] opacity-10 blur-[80px] pointer-events-none" />
+        <div className="absolute bottom-[20%] right-[20%] w-[24rem] h-[24rem] rounded-full bg-gradient-to-br from-blue-500 to-[#7c3aed] opacity-10 blur-[80px] pointer-events-none" />
+
+        <div className="max-w-md w-full bg-[#10131a]/80 backdrop-blur-xl border border-white/10 p-8 rounded-3xl flex flex-col items-center gap-6 shadow-2xl relative z-10">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#ff2e93] via-[#ff6b35] to-[#ffab00] flex items-center justify-center border border-white/15 shadow-[0_0_20px_rgba(255,46,147,0.4)] animate-bounce">
+            <Flame className="fill-white text-white w-7 h-7" />
+          </div>
+          
+          <div className="flex flex-col gap-2">
+            <h2 className="text-2xl font-black text-white tracking-tight">Login Required</h2>
+            <p className="text-sm text-zinc-400 font-semibold leading-relaxed">
+              Viral videos dekhne ke liye pehle login karein. Login karne ke baad aapko unlimited access milega!
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-3 w-full mt-2">
+            <button
+              onClick={() => navigate('/login')}
+              className="flex-1 bg-gradient-to-r from-[#ff2e93] to-[#ff6b35] hover:opacity-90 active:scale-95 text-white font-extrabold py-3 px-6 rounded-xl text-sm transition-all shadow-lg shadow-pink-500/20 cursor-pointer"
+            >
+              Login / Sign Up
+            </button>
+            <button
+              onClick={() => navigate('/')}
+              className="flex-1 bg-white/5 border border-white/10 hover:bg-white/10 hover:text-white active:scale-95 text-zinc-300 font-extrabold py-3 px-6 rounded-xl text-sm transition-all cursor-pointer"
+            >
+              Go Back
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const [activeTab, setActiveTab] = useState('Trending'); // 'Trending' | 'For You' | 'Popular' | 'Recent'
   const [forYouSeed, setForYouSeed] = useState(0);
@@ -67,6 +106,13 @@ const ViralVideos = () => {
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState(null);
   const [editingVideoId, setEditingVideoId] = useState(null);
+
+  // Loading Modal states for pre-play link warming
+  const [showPlayModal, setShowPlayModal] = useState(false);
+  const [modalVideo, setModalVideo] = useState(null);
+  const [modalLoadingState, setModalLoadingState] = useState('loading'); // 'loading' | 'ready' | 'error'
+  const [modalError, setModalError] = useState(null);
+  const activeModalReqId = useRef(0);
   const [favoriteIds, setFavoriteIds] = useState(() => {
     try {
       const cached = sessionStorage.getItem('teraviral_favorite_ids');
@@ -300,17 +346,54 @@ const ViralVideos = () => {
     };
   }, []);
 
-  const playVideo = (video) => {
+  const playVideo = async (video) => {
+    activeModalReqId.current += 1;
+    const currentReqId = activeModalReqId.current;
+
+    setModalVideo(video);
+    setModalLoadingState('loading');
+    setModalError(null);
+    setShowPlayModal(true);
+
+    const minTimePromise = new Promise((resolve) => setTimeout(resolve, 2500));
+    const apiPromise = api.get(`/video/details?id=${video.id}`);
+
+    try {
+      const [_, res] = await Promise.all([minTimePromise, apiPromise]);
+      
+      // If modal was closed or clicked on another video, discard response
+      if (currentReqId !== activeModalReqId.current) return;
+
+      if (res.data.status === 'success') {
+        setModalLoadingState('ready');
+      } else {
+        throw new Error(res.data.message || 'Failed to resolve play streaming link.');
+      }
+    } catch (err) {
+      if (currentReqId !== activeModalReqId.current) return;
+      console.error('[Pre-Play Modal] Error resolving video details:', err.message);
+      setModalLoadingState('error');
+      setModalError(err.response?.data?.message || err.message || 'Failed to establish connection to high-speed streams.');
+    }
+  };
+
+  const handleModalPlay = () => {
+    if (!modalVideo) return;
+    
     const mainSiteUrl = import.meta.env.VITE_MAIN_SITE_URL || 'https://www.terastream.xyz';
     const isViralDomain = window.location.hostname.includes('hub.terastream.xyz') || 
+                          window.location.hostname.includes('teraviralhub') || 
                           (window.location.hostname.includes('viral') && !window.location.hostname.includes('teraviralhub')) || 
                           window.location.search.includes('domain=viral');
     
     if (isViralDomain) {
-      window.open(`${mainSiteUrl}/home?id=${video.id}&autoplay=true`, '_blank');
+      window.open(`${mainSiteUrl}/home?id=${modalVideo.id}&autoplay=true`, '_blank');
     } else {
-      window.open(`/home?id=${video.id}&autoplay=true`, '_blank');
+      window.open(`/home?id=${modalVideo.id}&autoplay=true`, '_blank');
     }
+    
+    // Close modal after triggering the redirect
+    setShowPlayModal(false);
   };
 
   // Toggle favorite / bookmark state
@@ -994,6 +1077,133 @@ const ViralVideos = () => {
         onSubmit={handleReportSubmit} 
         videoTitle={reportingVideoTitle} 
       />
+
+      {/* Premium Cyber-Neon Loading Modal for Pre-Play Warmed Redirections */}
+      {showPlayModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-modal-fade-in">
+          {/* Style definition for premium animations */}
+          <style>{`
+            @keyframes modalFadeIn {
+              from { opacity: 0; }
+              to { opacity: 1; }
+            }
+            @keyframes modalScaleUp {
+              from { transform: scale(0.95); opacity: 0; }
+              to { transform: scale(1); opacity: 1; }
+            }
+            .animate-modal-fade-in {
+              animation: modalFadeIn 0.2s ease-out forwards;
+            }
+            .animate-modal-scale-up {
+              animation: modalScaleUp 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            }
+          `}</style>
+
+          <div 
+            className="absolute inset-0 cursor-pointer" 
+            onClick={() => {
+              setShowPlayModal(false);
+              activeModalReqId.current += 1;
+            }}
+          ></div>
+          
+          <div className="bg-[#0f111a]/95 border border-white/10 p-8 md:p-10 rounded-3xl flex flex-col items-center text-center shadow-2xl relative max-w-sm w-full backdrop-blur-xl animate-modal-scale-up z-10">
+            {/* Close Cross Button */}
+            <button 
+              onClick={() => {
+                setShowPlayModal(false);
+                activeModalReqId.current += 1;
+              }}
+              className="absolute top-4.5 right-4.5 p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            {/* Glowing Illustration / Play Badge */}
+            <div className="relative w-20 h-20 flex items-center justify-center mb-1">
+              {modalLoadingState === 'loading' && (
+                <>
+                  <div className="absolute inset-0 rounded-full border-2 border-slate-700/30"></div>
+                  <div className="absolute inset-0 rounded-full border-2 border-t-blue-500 border-r-transparent border-b-transparent border-l-transparent animate-spin"></div>
+                </>
+              )}
+              {modalLoadingState === 'ready' && (
+                <div className="absolute inset-0 rounded-full bg-blue-500/20 animate-ping opacity-75"></div>
+              )}
+              <div className={`w-14 h-14 rounded-full flex items-center justify-center shadow-lg transition-all duration-300 ${
+                modalLoadingState === 'error' 
+                  ? 'bg-red-500 text-white shadow-red-500/30' 
+                  : modalLoadingState === 'ready'
+                  ? 'bg-blue-600 text-white shadow-blue-500/40 animate-pulse'
+                  : 'bg-blue-600 text-white shadow-blue-500/30'
+              }`}>
+                {modalLoadingState === 'loading' && <Play className="w-6 h-6 fill-white text-white translate-x-0.5" />}
+                {modalLoadingState === 'ready' && <Play className="w-6 h-6 fill-white text-white translate-x-0.5" />}
+                {modalLoadingState === 'error' && <AlertTriangle className="w-6 h-6 text-white" />}
+              </div>
+            </div>
+
+            {/* Title / Description */}
+            {modalLoadingState === 'loading' && (
+              <div className="flex flex-col items-center gap-2">
+                <h3 className="text-lg font-black text-white tracking-tight">Loading Player</h3>
+                <div className="flex gap-1.5 justify-center items-center mt-1">
+                  <span className="w-2 h-2 rounded-full bg-blue-500 animate-[bounce_1.4s_infinite_0s]"></span>
+                  <span className="w-2 h-2 rounded-full bg-blue-500 animate-[bounce_1.4s_infinite_0.2s]"></span>
+                  <span className="w-2 h-2 rounded-full bg-blue-500 animate-[bounce_1.4s_infinite_0.4s]"></span>
+                </div>
+              </div>
+            )}
+
+            {modalLoadingState === 'ready' && (
+              <div className="flex flex-col items-center gap-1.5">
+                <div className="flex items-center gap-1.5 text-emerald-400 font-extrabold text-sm uppercase tracking-wider">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  Ready!
+                </div>
+                <span className="text-[11px] text-zinc-400 font-bold max-w-[240px] leading-relaxed">
+                  High-speed video link has been successfully prepared.
+                </span>
+              </div>
+            )}
+
+            {modalLoadingState === 'error' && (
+              <div className="flex flex-col items-center gap-1.5">
+                <h3 className="text-base font-black text-red-400 uppercase tracking-wider">Failed to Prepare</h3>
+                <span className="text-[11px] text-zinc-400 font-bold max-w-[240px] leading-relaxed">
+                  {modalError || 'An error occurred during link resolution.'}
+                </span>
+              </div>
+            )}
+
+            {/* Dynamic Buttons */}
+            {modalLoadingState === 'ready' && (
+              <button
+                onClick={handleModalPlay}
+                className="w-full py-3.5 px-6 mt-5 bg-[#2563eb] hover:bg-[#1d4ed8] active:scale-97 text-white font-black text-sm uppercase tracking-wider rounded-2xl flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-blue-500/20 transition-all duration-200"
+              >
+                <span>Tap to Play</span>
+                <ExternalLink className="w-4 h-4" />
+              </button>
+            )}
+
+            {modalLoadingState === 'error' && (
+              <button
+                onClick={() => playVideo(modalVideo)}
+                className="w-full py-3.5 px-6 mt-5 bg-zinc-800 hover:bg-zinc-700 active:scale-97 text-white font-black text-sm uppercase tracking-wider rounded-2xl cursor-pointer transition-all duration-200"
+              >
+                Retry
+              </button>
+            )}
+
+            {/* High-Speed Footer Badge */}
+            <div className="flex items-center gap-1.5 text-[9px] font-black text-zinc-500 tracking-wider uppercase select-none mt-6">
+              <span>⚡</span>
+              <span>High-Speed Servers</span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

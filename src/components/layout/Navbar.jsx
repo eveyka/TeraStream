@@ -31,6 +31,7 @@ const Navbar = () => {
   };
 
   const isViralDomain = window.location.hostname.includes('hub.terastream.xyz') || 
+                        window.location.hostname.includes('teraviralhub') || 
                         (window.location.hostname.includes('viral') && !window.location.hostname.includes('teraviralhub')) || 
                         window.location.search.includes('domain=viral');
   const isViralPage = isViralDomain || location.pathname === '/viral-videos' || location.pathname === '/player' || location.pathname.startsWith('/video/');
@@ -173,10 +174,19 @@ const Navbar = () => {
                 ? { href: link.path, target: "_blank", rel: "noopener noreferrer" } 
                 : { to: link.path };
 
+              const handleNavClick = (e) => {
+                if ((link.label === 'TeraBox Videos' || link.label === 'Viral Home' || link.label === 'Viral') && !isLoggedIn) {
+                  e.preventDefault();
+                  alert('Viral videos dekhne ke liye pehle login karein.');
+                  navigate('/login');
+                }
+              };
+
               return (
                 <Element
                   key={link.path}
                   {...extraProps}
+                  onClick={handleNavClick}
                   className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold transition-all duration-200 relative ${
                     isActive 
                       ? link.isTeraStreamLink
@@ -367,10 +377,19 @@ const Navbar = () => {
               ? { href: link.path, target: "_blank", rel: "noopener noreferrer" } 
               : { to: link.path };
 
+            const handleNavClick = (e) => {
+              if ((link.label === 'TeraBox Videos' || link.label === 'Viral' || link.label === 'Viral Home') && !isLoggedIn) {
+                e.preventDefault();
+                alert('Viral videos dekhne ke liye pehle login karein.');
+                navigate('/login');
+              }
+            };
+
             return (
               <Element
                 key={link.path}
                 {...extraProps}
+                onClick={handleNavClick}
                 className={`flex flex-col items-center gap-1 py-2 px-3.5 rounded-2xl transition-all duration-300 relative cursor-pointer ${
                   isActive 
                     ? `${activeColor} ${activeBg}` 
