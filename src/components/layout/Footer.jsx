@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Flame, ExternalLink } from 'lucide-react';
+import { Flame, ExternalLink, Info } from 'lucide-react';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
@@ -145,6 +145,18 @@ const Footer = () => {
             </p>
           </div>
 
+        </div>
+
+        {/* Full-width Disclaimer Banner */}
+        <div className="max-w-7xl mx-auto px-6 md:px-12 pb-6">
+          <div className="flex items-start sm:items-center gap-3 p-4 rounded-xl border border-white/[0.04] bg-white/[0.01] text-left">
+            <div className="flex-shrink-0 mt-0.5 sm:mt-0">
+              <Info className="w-4 h-4 text-amber-500/80 drop-shadow-[0_0_8px_rgba(245,158,11,0.25)]" />
+            </div>
+            <p className="text-[11px] text-[#64748b] leading-relaxed font-medium">
+              <span className="text-amber-500/90 font-bold">Disclaimer:</span> We do not host any content on our servers. This service serves solely as a tool to play and download publicly shared TeraBox links.
+            </p>
+          </div>
         </div>
 
         {/* Bottom bar */}
