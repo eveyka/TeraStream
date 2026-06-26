@@ -673,12 +673,12 @@ const ViralVideos = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 md:px-12 py-6 md:py-10 flex flex-col gap-6 md:gap-8 relative">
+    <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-12 py-4 md:py-10 flex flex-col gap-4 md:gap-8 relative">
       <div className="absolute top-20 left-1/4 w-96 h-96 rounded-full glow-overlay-cyan filter blur-3xl opacity-15 pointer-events-none"></div>
       <div className="absolute top-60 right-1/4 w-96 h-96 rounded-full glow-overlay-pink filter blur-3xl opacity-10 pointer-events-none"></div>
 
-      {/* Centered Tabs Bar (No Welcome Panel) */}
-      <div className="relative z-10 flex items-center justify-between md:justify-center gap-3 py-1 border-b border-white/5 pb-4.5 w-full">
+      {/* Tabs Bar */}
+      <div className="relative z-10 flex items-center gap-2 pb-3 border-b border-white/5 w-full">
         {/* Webkit scrollbar hiding style */}
         <style>{`
           .scrollbar-none::-webkit-scrollbar {
@@ -688,7 +688,7 @@ const ViralVideos = () => {
 
         {/* Scrollable Tabs Container */}
         <div 
-          className="flex-1 md:flex-initial overflow-x-auto scrollbar-none flex items-center justify-start md:justify-center gap-2 py-0.5 px-1"
+          className="flex-1 overflow-x-auto scrollbar-none flex items-center gap-1.5 py-0.5"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {tabsConfig.map((tab) => {
@@ -698,13 +698,13 @@ const ViralVideos = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold transition-all duration-200 shrink-0 cursor-pointer select-none ${
+                className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-extrabold transition-all duration-200 shrink-0 cursor-pointer select-none ${
                   isActive
                     ? 'bg-[#2563eb] text-white shadow-md shadow-blue-500/20'
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
+                    : 'text-slate-400 hover:text-white hover:bg-white/5 bg-white/[0.03] border border-white/5'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-3 h-3" />
                 <span>{tab.name}</span>
               </button>
             );
@@ -715,7 +715,7 @@ const ViralVideos = () => {
         <button 
           onClick={handleRefresh}
           disabled={loading}
-          className="p-2.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/5 text-[#94a3b8] hover:text-white cursor-pointer transition-all duration-200 shrink-0"
+          className="p-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/5 text-[#94a3b8] hover:text-white cursor-pointer transition-all duration-200 shrink-0"
           title="Refresh List"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-brand-primary' : ''}`} />
@@ -723,8 +723,8 @@ const ViralVideos = () => {
       </div>
 
       {/* Section Title & Actions */}
-      <div id="viral-video-grid-start" className="relative z-10 flex items-center justify-between mt-2 border-l-4 border-orange-500 pl-3">
-        <h2 className="text-base font-extrabold text-white uppercase tracking-wider">
+      <div id="viral-video-grid-start" className="relative z-10 flex items-center justify-between border-l-[3px] border-orange-500 pl-2.5">
+        <h2 className="text-sm font-extrabold text-white uppercase tracking-wider">
           {getSectionHeading()}
         </h2>
         {/* Shuffle/Reload option for For You Page */}
@@ -732,37 +732,37 @@ const ViralVideos = () => {
           <button
             onClick={handleShuffleForYou}
             disabled={loading}
-            className="flex items-center gap-1.5 px-4.5 py-2 bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 hover:from-pink-600 hover:to-indigo-600 active:scale-95 text-white text-[10px] font-black uppercase tracking-wider rounded-2xl transition-all duration-300 cursor-pointer shadow-lg shadow-purple-500/20 border border-white/10 hover:shadow-purple-500/35 hover:scale-103 select-none btn-tactile disabled:opacity-50"
+            className="flex items-center gap-1 px-3 py-1.5 bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 hover:from-pink-600 hover:to-indigo-600 active:scale-95 text-white text-[10px] font-black uppercase tracking-wider rounded-xl transition-all duration-300 cursor-pointer shadow-lg shadow-purple-500/20 select-none disabled:opacity-50"
             title="Load New Batch"
           >
-            <Sparkles className="w-3.5 h-3.5 animate-pulse" />
-            <span>Shuffle Feed</span>
+            <Sparkles className="w-3 h-3" />
+            <span>Shuffle</span>
           </button>
         )}
       </div>
 
       {/* Main Grid View */}
-      <div className="relative z-10 mt-1">
+      <div className="relative z-10">
         {loading && videos.length === 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 md:gap-5.5 animate-pulse">
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3.5 md:gap-5.5 animate-pulse">
             {[...Array(8)].map((_, i) => (
-              <div key={i} className="flex flex-col gap-2.5 border border-white/5 bg-[#10131a]/60 p-2 md:p-3 rounded-2xl sm:rounded-3xl">
+              <div key={i} className="flex flex-col gap-2 border border-white/5 bg-[#10131a]/60 p-1.5 sm:p-2 md:p-3 rounded-xl sm:rounded-2xl md:rounded-3xl">
                 {/* Thumbnail Skeleton */}
-                <div className="aspect-[3/4] rounded-xl sm:rounded-2xl bg-zinc-800/40 relative overflow-hidden" />
+                <div className="aspect-[3/4] rounded-lg sm:rounded-xl md:rounded-2xl bg-zinc-800/40 relative overflow-hidden" />
                 
                 {/* Info and Buttons below */}
-                <div className="flex flex-col gap-1 px-1">
+                <div className="flex flex-col gap-1 px-0.5">
                   {/* Title bar */}
-                  <div className="h-3.5 bg-zinc-800/50 rounded-md w-3/4 mt-1" />
+                  <div className="h-3 bg-zinc-800/50 rounded-md w-3/4 mt-0.5" />
                   {/* Date bar */}
-                  <div className="h-2.5 bg-zinc-800/30 rounded-md w-1/3 mt-1.5" />
+                  <div className="h-2.5 bg-zinc-800/30 rounded-md w-1/3 mt-1" />
                   
                   {/* Action row placeholders */}
-                  <div className="flex items-center justify-center gap-6 sm:gap-0 sm:justify-between mt-3.5 border-t border-white/5 pt-2 px-0.5">
-                    <div className="hidden sm:block w-8.5 h-8.5 rounded-full bg-zinc-800/20 animate-pulse" />
-                    <div className="w-8.5 h-8.5 rounded-full bg-zinc-800/20 animate-pulse" />
-                    <div className="w-8.5 h-8.5 rounded-full bg-zinc-800/20 animate-pulse" />
-                    <div className="hidden sm:block w-8.5 h-8.5 rounded-full bg-zinc-800/20 animate-pulse" />
+                  <div className="flex items-center justify-between mt-2.5 border-t border-white/5 pt-2 px-0.5">
+                    <div className="w-7 h-7 rounded-full bg-zinc-800/20 animate-pulse" />
+                    <div className="w-7 h-7 rounded-full bg-zinc-800/20 animate-pulse" />
+                    <div className="w-7 h-7 rounded-full bg-zinc-800/20 animate-pulse" />
+                    <div className="w-7 h-7 rounded-full bg-zinc-800/20 animate-pulse" />
                   </div>
                 </div>
               </div>
@@ -776,16 +776,16 @@ const ViralVideos = () => {
             </span>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 md:gap-5.5">
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3.5 md:gap-5.5">
             {currentProcessedVideos.map((video) => (
               <GlassCard 
                 key={video.id} 
                 onClick={() => playVideo(video)}
-                className="flex flex-col gap-2.5 border border-white/5 bg-[#10131a]/60 p-2 md:p-3 cursor-pointer group hover:border-[#06b6d4]/35 transition-all duration-300 rounded-2xl sm:rounded-3xl card-glow-hover"
+                className="flex flex-col gap-1.5 sm:gap-2.5 border border-white/5 bg-[#10131a]/60 p-1.5 sm:p-2 md:p-3 cursor-pointer group hover:border-[#06b6d4]/35 transition-all duration-300 rounded-xl sm:rounded-2xl md:rounded-3xl card-glow-hover"
                 hover={false}
               >
                 {/* Vertical Aspect Thumbnail */}
-                <div className="aspect-[3/4] rounded-xl sm:rounded-2xl bg-black/30 overflow-hidden relative border border-white/5 group-hover:border-[#2563eb]/20">
+                <div className="aspect-[3/4] rounded-lg sm:rounded-xl md:rounded-2xl bg-black/30 overflow-hidden relative border border-white/[0.04] group-hover:border-[#2563eb]/20">
                   <img 
                     src={video.thumbnail || 'https://picsum.photos/300/400'} 
                     alt={video.title} 
@@ -867,9 +867,9 @@ const ViralVideos = () => {
                 </div>
 
                 {/* Info and Buttons below */}
-                <div className="flex flex-col gap-1 px-1 min-w-0">
-                  <h4 className="text-[11px] font-extrabold text-white line-clamp-2 break-all leading-snug group-hover:text-[#2563eb] transition-colors">
-                    👑 {video.title}
+                <div className="flex flex-col gap-0.5 sm:gap-1 px-0.5 sm:px-1 min-w-0">
+                  <h4 className="text-[10px] sm:text-[11px] font-extrabold text-white line-clamp-2 break-all leading-snug group-hover:text-[#2563eb] transition-colors">
+                    {video.title}
                   </h4>
                   {video.parsedAt && (
                     <span className="text-[9px] text-brand-muted font-bold">
@@ -877,54 +877,54 @@ const ViralVideos = () => {
                     </span>
                   )}
                   
-                  {/* Action row (4 buttons on desktop, 2 buttons on mobile) styled as clean, consistent circles */}
-                  <div className="flex items-center justify-center gap-6 sm:gap-0 sm:justify-between mt-2 border-t border-white/5 pt-2 px-0.5">
+                  {/* Action row — all 4 icons on every screen size */}
+                  <div className="flex items-center justify-between mt-2 sm:mt-2.5 border-t border-white/5 pt-2 px-0.5">
                     
                     {/* Bookmark/Favorite */}
                     <button
                       onClick={(e) => handleToggleFavorite(e, video.id)}
-                      className={`hidden sm:flex w-8.5 h-8.5 rounded-full items-center justify-center border transition-all duration-200 cursor-pointer ${
+                      className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center border transition-all duration-200 cursor-pointer ${
                         favoriteIds.has(video.id)
                           ? 'bg-brand-primary/25 border-brand-primary/30 text-brand-primary shadow-[0_0_10px_rgba(255,46,147,0.15)]'
                           : 'bg-[#0d0f12] border-zinc-800/80 text-[#94a3b8] hover:text-white hover:border-zinc-700'
                       }`}
                       title="Bookmark"
                     >
-                      <Bookmark className={`w-3.5 h-3.5 ${favoriteIds.has(video.id) ? 'fill-brand-primary' : ''}`} />
+                      <Bookmark className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${favoriteIds.has(video.id) ? 'fill-brand-primary' : ''}`} />
                     </button>
 
                     {/* Download */}
                     <button
                       onClick={(e) => handleDownload(e, video)}
-                      className="w-8.5 h-8.5 rounded-full flex items-center justify-center bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300 transition-all duration-200 cursor-pointer shadow-[0_2px_8px_rgba(16,185,129,0.05)]"
+                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300 transition-all duration-200 cursor-pointer"
                       title="Download Direct link"
                     >
-                      <Download className="w-3.5 h-3.5" />
+                      <Download className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                     </button>
 
                     {/* Share */}
                     <button
                       onClick={(e) => handleShare(e, video)}
                       disabled={sharingId === video.id}
-                      className="w-8.5 h-8.5 rounded-full flex items-center justify-center bg-blue-500/10 border border-blue-500/20 text-blue-400 hover:bg-blue-500/20 hover:text-blue-300 transition-all duration-200 cursor-pointer disabled:opacity-50 shadow-[0_2px_8px_rgba(59,130,246,0.05)]"
+                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center bg-blue-500/10 border border-blue-500/20 text-blue-400 hover:bg-blue-500/20 hover:text-blue-300 transition-all duration-200 cursor-pointer disabled:opacity-50"
                       title="Share Link"
                     >
                       {sharingId === video.id ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <Loader2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 animate-spin" />
                       ) : copiedId === video.id ? (
-                        <Check className="w-3.5 h-3.5" />
+                        <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                       ) : (
-                        <Share2 className="w-3.5 h-3.5" />
+                        <Share2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                       )}
                     </button>
 
                     {/* Report Flag */}
                     <button
                       onClick={(e) => handleReport(e, video)}
-                      className="hidden sm:flex w-8.5 h-8.5 rounded-full items-center justify-center bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 hover:text-red-300 transition-all duration-200 cursor-pointer shadow-[0_2px_8px_rgba(239,68,68,0.05)]"
+                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 hover:text-red-300 transition-all duration-200 cursor-pointer"
                       title="Report Link"
                     >
-                      <Flag className="w-3.5 h-3.5" />
+                      <Flag className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                     </button>
 
                   </div>
