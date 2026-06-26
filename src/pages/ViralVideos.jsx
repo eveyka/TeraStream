@@ -379,6 +379,17 @@ const ViralVideos = () => {
     setModalError(null);
     setShowPlayModal(true);
 
+    let hasForcedReady = false;
+
+    // Start a 5-second timeout to force transition to "ready"
+    const maxTimeoutId = setTimeout(() => {
+      if (currentReqId === activeModalReqId.current) {
+        hasForcedReady = true;
+        setModalLoadingState('ready');
+        console.log('[Pre-Play Modal] Forced ready state due to 5s timeout. Background resolution continues.');
+      }
+    }, 5000);
+
     const minTimePromise = new Promise((resolve) => setTimeout(resolve, 2500));
     const apiPromise = api.get(`/video/details?id=${video.id}`);
 
@@ -386,18 +397,34 @@ const ViralVideos = () => {
       const [_, res] = await Promise.all([minTimePromise, apiPromise]);
       
       // If modal was closed or clicked on another video, discard response
-      if (currentReqId !== activeModalReqId.current) return;
+      if (currentReqId !== activeModalReqId.current) {
+        clearTimeout(maxTimeoutId);
+        return;
+      }
+      
+      clearTimeout(maxTimeoutId);
 
-      if (res.data.status === 'success') {
-        setModalLoadingState('ready');
-      } else {
-        throw new Error(res.data.message || 'Failed to resolve play streaming link.');
+      if (!hasForcedReady) {
+        if (res.data.status === 'success') {
+          setModalLoadingState('ready');
+        } else {
+          console.warn('[Pre-Play Modal] API resolved with non-success status, falling back to ready.');
+          setModalLoadingState('ready');
+        }
       }
     } catch (err) {
-      if (currentReqId !== activeModalReqId.current) return;
-      console.error('[Pre-Play Modal] Error resolving video details:', err.message);
-      setModalLoadingState('error');
-      setModalError(err.response?.data?.message || err.message || 'Failed to establish connection to high-speed streams.');
+      if (currentReqId !== activeModalReqId.current) {
+        clearTimeout(maxTimeoutId);
+        return;
+      }
+      
+      clearTimeout(maxTimeoutId);
+
+      // Fallback to ready even on error, so user can always try playing it on the main page
+      if (!hasForcedReady) {
+        console.warn('[Pre-Play Modal] API error during prefetch, falling back to ready state:', err.message);
+        setModalLoadingState('ready');
+      }
     }
   };
 
