@@ -731,16 +731,8 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       // ── Single click: wait 220ms to see if another click comes ─────────
       clickTimerRef.current = setTimeout(() => {
         clickTimerRef.current = null;
-        // Single tap → toggle controls visibility
-        if (showControls) {
-          setShowControls(false);
-          if (controlsTimeoutRef.current) {
-            clearTimeout(controlsTimeoutRef.current);
-            controlsTimeoutRef.current = null;
-          }
-        } else {
-          showControlsTemporarily();
-        }
+        // Always show controls and reset/extend the 5s timer
+        showControlsTemporarily();
       }, 220);
     }
   };

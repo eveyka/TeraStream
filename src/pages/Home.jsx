@@ -1405,7 +1405,7 @@ const Home = () => {
           {!loadingVideo && !videoError && video && (
             <GlassCard className="border border-white/5 bg-[#16181d] p-2.5 sm:p-4 md:p-6 rounded-2xl sm:rounded-3xl flex flex-col gap-4 relative" hover={false}>
               {/* Video Player wrapper with built-in mini player support */}
-              <div className="relative aspect-video w-full rounded-2xl overflow-hidden border border-white/5 bg-black">
+              <div className="relative aspect-[16/10] md:aspect-video w-full rounded-2xl overflow-hidden border border-white/5 bg-black">
                 {isMiniPlayer && (
                   <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center text-xs text-[#94a3b8] font-bold select-none z-10">
                     <span className="animate-pulse text-white">📺 Video playing in Mini Player</span>
