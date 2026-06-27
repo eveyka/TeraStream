@@ -711,22 +711,34 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   // Single click  → toggle controls (show/hide)
   // Double click  → toggle play/pause + flash ripple
   const clickTimerRef = useRef(null);
-  const [doubleTapFlash, setDoubleTapFlash] = useState(false);
+  const [doubleTapFlash, setDoubleTapFlash] = useState(null); // null | 'forward' | 'backward'
 
-  const handlePlayerClick = () => {
-    if (isBlocked) return;
+  const handlePlayerClick = (e) => {
+    if (isBlocked || !videoRef.current) return;
+
+    // Get click position relative to player container
+    const rect = containerRef.current.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const isRightSide = clickX > rect.width / 2;
 
     if (clickTimerRef.current) {
       // ── Double click detected ──────────────────────────────────────────
       clearTimeout(clickTimerRef.current);
       clickTimerRef.current = null;
 
-      // Toggle play/pause
-      togglePlay();
+      // Skip 5 seconds
+      const current = videoRef.current.currentTime;
+      if (isRightSide) {
+        // Skip forward
+        videoRef.current.currentTime = Math.min(videoRef.current.duration || 0, current + 5);
+        setDoubleTapFlash('forward');
+      } else {
+        // Skip backward
+        videoRef.current.currentTime = Math.max(0, current - 5);
+        setDoubleTapFlash('backward');
+      }
 
-      // Flash ripple visual feedback
-      setDoubleTapFlash(true);
-      setTimeout(() => setDoubleTapFlash(false), 400);
+      setTimeout(() => setDoubleTapFlash(null), 500);
     } else {
       // ── Single click: wait 220ms to see if another click comes ─────────
       clickTimerRef.current = setTimeout(() => {
@@ -1250,14 +1262,18 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           playsInline
         />
 
-        {/* Double-tap flash ripple overlay — shows play/pause icon briefly on double tap */}
+        {/* Double-tap flash ripple overlay — shows skip indicators */}
         {doubleTapFlash && (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
-            <div className="flex items-center justify-center w-20 h-20 rounded-full bg-white/20 backdrop-blur-sm animate-ping-once">
-              {isPlaying
-                ? <Play className="w-10 h-10 text-white fill-white drop-shadow-lg" />
-                : <Pause className="w-10 h-10 text-white fill-white drop-shadow-lg" />
-              }
+          <div className={`absolute top-0 bottom-0 w-1/2 flex items-center justify-center pointer-events-none z-20 transition-all duration-300 ${
+            doubleTapFlash === 'forward' ? 'right-0 bg-gradient-to-l from-white/10 to-transparent' : 'left-0 bg-gradient-to-r from-white/10 to-transparent'
+          }`}>
+            <div className="flex flex-col items-center gap-1 bg-black/50 px-4 py-2.5 rounded-2xl border border-white/5 backdrop-blur-sm animate-ping-once">
+              <span className="text-white text-base font-black tracking-wide select-none">
+                {doubleTapFlash === 'forward' ? '▶▶' : '◀◀'}
+              </span>
+              <span className="text-[10px] text-white/80 font-black uppercase tracking-wider select-none">
+                {doubleTapFlash === 'forward' ? '+5 Sec' : '-5 Sec'}
+              </span>
             </div>
           </div>
         )}
