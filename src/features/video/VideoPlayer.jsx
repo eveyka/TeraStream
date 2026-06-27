@@ -7,7 +7,7 @@ import {
   Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink, Crown, Crop
 } from 'lucide-react';
 
-const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "", rawUrl, shortUrl, fs_id, thumbnail, onPlayTracked, isMini = false }) => {
+const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "", rawUrl, shortUrl, fs_id, thumbnail, onPlayTracked, isMini = false, activeCookie = "" }) => {
   const { isLoggedIn, isGuest, user, settings } = useAuth();
   const defaultVideoRef = useRef(null);
   const videoRef = externalVideoRef || defaultVideoRef;
@@ -69,6 +69,13 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const [isZoomToFill, setIsZoomToFill] = useState(false);
   const [isHolding2x, setIsHolding2x] = useState(false);
   const holdTimerRef = useRef(null);
+  
+  const [currentActiveCookie, setCurrentActiveCookie] = useState(activeCookie || '');
+  const [isSpeedingUp, setIsSpeedingUp] = useState(false);
+
+  useEffect(() => {
+    setCurrentActiveCookie(activeCookie || '');
+  }, [activeCookie, videoId]);
 
   // 10-Minute Premium Daily Trial & Guest Limits States
   const [trialExceeded, setTrialExceeded] = useState(false);
@@ -450,6 +457,42 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       setVideoError('Stream failed to load. The link may have expired. Please try again.');
       setVideoLoading(false);
       setIsPlaying(false);
+      setIsRefreshingStream(false);
+    }
+  };
+
+  const handleSpeedUp = async () => {
+    if (isSpeedingUp || isBlocked || !videoId) return;
+    setIsSpeedingUp(true);
+    setIsRefreshingStream(true);
+
+    try {
+      console.log('[VideoPlayer] User requested speed-up. Requesting different cookie...');
+      const currentTime = videoRef.current ? videoRef.current.currentTime : 0;
+      
+      const res = await api.get(`/video/details?id=${videoId}&forceRefresh=true&skipCookie=${currentActiveCookie}`);
+      if (res.data.status === 'success' && res.data.data) {
+        const freshData = res.data.data;
+        const newSrc = freshData.streamUrl || freshData.dlink;
+        console.log('[VideoPlayer] Speed Up: New stream URL resolved:', newSrc);
+        
+        setCurrentSrc(newSrc);
+        setCurrentActiveCookie(freshData.activeCookie || '');
+        
+        setTimeout(() => {
+          if (videoRef.current) {
+            videoRef.current.load();
+            videoRef.current.currentTime = currentTime;
+            videoRef.current.play()
+              .then(() => setIsPlaying(true))
+              .catch(e => console.warn('[VideoPlayer] Play post speedup failed:', e));
+          }
+        }, 150);
+      }
+    } catch (err) {
+      console.error('[VideoPlayer] Speed up request failed:', err.message);
+    } finally {
+      setIsSpeedingUp(false);
       setIsRefreshingStream(false);
     }
   };
@@ -1350,6 +1393,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
                   // Set new source — canplay event will handle autoplay
                   setCurrentSrc(newSrc);
+                  setCurrentActiveCookie(freshData.activeCookie || '');
 
                   // Give React time to update src prop, then reload
                   setTimeout(() => {
@@ -1792,6 +1836,20 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
                   )}
                 </div>
               )}
+
+              {/* Speed Up Button (Switch Server/Cookie) */}
+              <button
+                onClick={handleSpeedUp}
+                disabled={isSpeedingUp}
+                className="text-white hover:text-brand-primary transition-colors flex items-center gap-1 text-[10px] md:text-xs font-black bg-brand-primary/15 border border-brand-primary/20 px-2 py-1 rounded-md"
+                title="Switch server/cookie to speed up video streaming"
+              >
+                {isSpeedingUp ? (
+                  <Loader2 className="w-3 h-3 animate-spin text-brand-primary" />
+                ) : (
+                  <span className="text-brand-primary">⚡ Speed Up</span>
+                )}
+              </button>
 
               {/* Speed Controller */}
               <button 

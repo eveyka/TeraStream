@@ -1585,6 +1585,7 @@ const Home = () => {
                     shortUrl={video.shortUrl}
                     fs_id={video.fs_id}
                     thumbnail={video.thumbnail}
+                    activeCookie={video.activeCookie}
                     onPlayTracked={(earnedCoin, coins, limitUsage) => {
                       if (user) {
                         const updatedUser = { ...user };
