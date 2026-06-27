@@ -896,7 +896,8 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     }
   };
 
-  const handleMouseMove = () => {
+  const handlePointerMove = (e) => {
+    if (e.pointerType === 'touch') return;
     showControlsTemporarily();
   };
 
@@ -1325,7 +1326,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       {/* Premium custom player container */}
       <div 
         ref={containerRef}
-        onMouseMove={handleMouseMove}
+        onPointerMove={handlePointerMove}
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
@@ -1334,7 +1335,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         className={`relative group overflow-hidden bg-black flex items-center justify-center transition-all duration-300 ${
           isFullscreen 
             ? 'w-screen h-screen rounded-none border-none z-50' 
-            : 'rounded-2xl border border-white/10 aspect-[16/10] md:aspect-video w-full glass-panel'
+            : 'rounded-2xl border border-white/10 aspect-video w-full glass-panel'
         }`}
       >
         <video
@@ -1464,8 +1465,8 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         )}
 
         {/* Top Title & Server Info Overlay */}
-        <div className={`absolute top-0 left-0 w-full bg-gradient-to-b from-black/80 to-transparent p-4 flex items-center justify-between transition-opacity duration-300 z-10 ${
-          showControls && !isBlocked && !isMini ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        <div className={`absolute top-0 left-0 w-full bg-gradient-to-b from-black/80 to-transparent p-4 flex items-center justify-between transition-all duration-300 ease-out z-10 transform ${
+          showControls && !isBlocked && !isMini ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2 pointer-events-none'
         }`}>
           {/* Video Title on Top Left */}
           <span className="text-white text-[11px] md:text-sm font-extrabold truncate max-w-[70%] drop-shadow-md">
@@ -1751,8 +1752,8 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         )}
 
         {/* Video Overlay controls */}
-        <div onClick={e => e.stopPropagation()} className={`bottom-controls absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/90 via-black/50 to-transparent p-3 md:p-4 flex flex-col gap-2 md:gap-3 transition-opacity duration-300 ${
-          showControls && !isBlocked && !isMini ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        <div onClick={e => e.stopPropagation()} className={`bottom-controls absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/90 via-black/50 to-transparent p-3 md:p-4 flex flex-col gap-2 md:gap-3 transition-all duration-300 ease-out transform ${
+          showControls && !isBlocked && !isMini ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'
         }`}>
           
           {/* Progress bar */}
@@ -1822,13 +1823,13 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
               </div>
             </div>
 
-            <div className="flex items-center gap-4 relative">
+            <div className="flex items-center gap-1.5 md:gap-4 relative">
 
               {/* Stream Mode Switcher (Fast HLS / Normal MP4) */}
               {hlsMasterUrl && (
                 <button 
                   onClick={() => handleStreamModeChange(streamMode === 'fast' ? 'progressive' : 'fast')} 
-                  className="text-white hover:text-brand-primary transition-colors flex items-center gap-1 text-xs font-bold bg-white/10 px-2.5 py-1 rounded-md"
+                  className="text-white hover:text-brand-primary transition-colors flex items-center gap-1 text-[10px] md:text-xs font-bold bg-white/10 px-1.5 py-0.5 md:px-2.5 md:py-1 rounded-md"
                   title="Toggle Stream Mode: Fast (HLS) vs Normal (MP4)"
                 >
                   <span>{streamMode === 'fast' ? '⚡ Fast' : '🔗 Normal'}</span>
@@ -1843,7 +1844,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
                       setShowQualityMenu(!showQualityMenu);
                       setShowSpeedMenu(false);
                     }} 
-                    className="text-white hover:text-brand-primary transition-colors flex items-center gap-1 text-xs font-bold bg-white/10 px-2.5 py-1 rounded-md"
+                    className="text-white hover:text-brand-primary transition-colors flex items-center gap-1 text-[10px] md:text-xs font-bold bg-white/10 px-1.5 py-0.5 md:px-2.5 md:py-1 rounded-md"
                   >
                     <Settings className="w-3.5 h-3.5 opacity-80" />
                     <span>{currentQuality === 'auto' ? 'Auto' : currentQuality}</span>
@@ -1880,7 +1881,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
               <button
                 onClick={handleSpeedUp}
                 disabled={isSpeedingUp}
-                className="text-white hover:text-brand-primary transition-colors flex items-center gap-1 text-[10px] md:text-xs font-black bg-brand-primary/15 border border-brand-primary/20 px-2 py-1 rounded-md"
+                className="text-white hover:text-brand-primary transition-colors flex items-center gap-1 text-[9px] md:text-xs font-black bg-brand-primary/15 border border-brand-primary/20 px-1.5 py-0.5 md:px-2 md:py-1 rounded-md"
                 title="Switch server/cookie to speed up video streaming"
               >
                 {isSpeedingUp ? (
@@ -1896,7 +1897,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
                   setShowSpeedMenu(!showSpeedMenu);
                   setShowQualityMenu(false);
                 }} 
-                className="text-white hover:text-brand-primary transition-colors flex items-center gap-1 text-xs font-bold bg-white/10 px-2 py-1 rounded-md"
+                className="text-white hover:text-brand-primary transition-colors flex items-center gap-1 text-[10px] md:text-xs font-bold bg-white/10 px-1.5 py-0.5 md:px-2 md:py-1 rounded-md"
               >
                 <Settings className="w-4 h-4" />
                 <span>{playbackSpeed}x</span>
