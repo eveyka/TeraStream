@@ -129,6 +129,19 @@ const Footer = () => {
 
         </div>
 
+        {/* Disclaimer Alert Bar */}
+        <div className="max-w-7xl mx-auto px-6 md:px-12 mb-6">
+          <div className="bg-[#0b0e14] border border-white/[0.04] rounded-xl px-5 py-3.5 flex items-start gap-3">
+            <span className="text-amber-500 text-[14px] font-bold mt-0.5 select-none">ⓘ</span>
+            <p className="text-[12px] text-[#64748b] leading-relaxed">
+              <strong className="text-[#94a3b8] font-semibold">Disclaimer:</strong>{' '}
+              {isViralPage
+                ? "TeraViralHub is a tool to browse publicly shared TeraBox links. We do not host or store any video files on our servers, all content is indexed directly from third-party publicly shared sources. Please use the service responsibly."
+                : "We do not host any content on our servers. This service serves solely as a tool to play and download publicly shared TeraBox links."}
+            </p>
+          </div>
+        </div>
+
         {/* Bottom bar */}
         <div className="max-w-7xl mx-auto px-6 md:px-12 py-5 border-t border-white/[0.04] flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-[11px] text-[#4b5563] font-medium">
