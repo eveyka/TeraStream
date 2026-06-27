@@ -5,7 +5,8 @@ import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
 import { 
   Play, Search, ArrowLeft, Tv, RefreshCw, 
-  Flame, User, TrendingUp, Clock, Bookmark, Download, Share2, Flag, Eye, Check, MoreVertical, X, Loader2, Sparkles
+  Flame, User, TrendingUp, Clock, Bookmark, Download, Share2, Flag, Eye, Check, MoreVertical, X, Loader2, Sparkles,
+  ChevronDown
 } from 'lucide-react';
 import { generateAndShareVideo } from '../utils/shareUtils';
 import { formatViews } from '../utils/formatters';
@@ -70,6 +71,7 @@ const ViralVideos = () => {
     }
   });
   const [error, setError] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   // Admin Edit and Delete States
   const [activeMenuVideoId, setActiveMenuVideoId] = useState(null);
@@ -95,54 +97,46 @@ const ViralVideos = () => {
   const [reportingVideoTitle, setReportingVideoTitle] = useState('');
   const [isAdultAccepted, setIsAdultAccepted] = useState(() => localStorage.getItem('is_adult_accepted') === 'true');
 
-  const fetchPage = async (pageNum) => {
-    if (loading) return;
-    setLoading(true);
+  const fetchMoreVideos = async () => {
+    if (loadingMore || !nextCursor) return;
+    setLoadingMore(true);
     setError(null);
 
     const limit = window.innerWidth >= 1024 ? 60 : 30;
     const orderParam = activeTab === 'Recent' ? 'parsedAt' : (activeTab === 'Popular' ? 'viewsCount' : (activeTab === 'Trending' ? 'trending' : (activeTab === 'For You' ? 'forYou' : 'viewsCount')));
-    const cursor = pageCursors[pageNum] || null;
     const seedParam = activeTab === 'For You' ? `&seed=${forYouSeed}` : '';
 
     try {
-      const res = await api.get(`/video/search?order=${orderParam}&limit=${limit}&lastKey=${cursor || ''}${seedParam}`);
+      const res = await api.get(`/video/search?order=${orderParam}&limit=${limit}&lastKey=${nextCursor}${seedParam}`);
       if (res.data.status === 'success') {
         const newData = res.data.data || [];
-        setVideos(newData);
+        
+        // Append the new videos to the existing array
+        const updatedVideos = [...videos, ...newData];
+        setVideos(updatedVideos);
         
         const nextCursorVal = res.data.lastKey;
         setNextCursor(nextCursorVal);
 
+        const nextPageNum = currentPage + 1;
         const updatedCursors = { ...pageCursors };
         if (nextCursorVal) {
-          updatedCursors[pageNum + 1] = nextCursorVal;
+          updatedCursors[nextPageNum + 1] = nextCursorVal;
         }
         setPageCursors(updatedCursors);
-        setCurrentPage(pageNum);
+        setCurrentPage(nextPageNum);
         
         try {
-          sessionStorage.setItem(`teraviral_videos_${activeTab}`, JSON.stringify(newData));
-          sessionStorage.setItem(`teraviral_page_${activeTab}`, String(pageNum));
+          sessionStorage.setItem(`teraviral_videos_${activeTab}`, JSON.stringify(updatedVideos));
+          sessionStorage.setItem(`teraviral_page_${activeTab}`, String(nextPageNum));
           sessionStorage.setItem(`teraviral_cursors_${activeTab}`, JSON.stringify(updatedCursors));
         } catch (_) {}
       }
     } catch (err) {
-      console.error(`Failed to fetch page ${pageNum}:`, err.message);
-      setError('Failed to load videos. Please try again.');
+      console.error(`Failed to fetch more videos:`, err.message);
+      setError('Failed to load more videos. Please try again.');
     } finally {
-      setLoading(false);
-    }
-  };
-
-  const handlePageChange = (pageNum) => {
-    if (pageNum === currentPage || pageNum < 1) return;
-    fetchPage(pageNum);
-    const element = document.getElementById('viral-video-grid-start');
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else {
-      window.scrollTo({ top: 300, behavior: 'smooth' });
+      setLoadingMore(false);
     }
   };
 
@@ -869,44 +863,27 @@ const ViralVideos = () => {
           </div>
         )}
 
-        {/* Pagination Controls */}
-        {!loading && currentProcessedVideos.length > 0 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-10 border-t border-white/5 pt-6 relative z-10">
-            {/* Page indicator info */}
-            <span className="text-xs text-[#94a3b8] font-bold">
-              Showing page <span className="text-white font-extrabold">{currentPage}</span>
-              {nextCursor ? ' (More content available)' : ' (End of list)'}
-            </span>
-
-            {/* Pagination buttons */}
-            <div className="flex items-center gap-2">
-              {/* Prev Button */}
-              <button
-                type="button"
-                onClick={() => handlePageChange(currentPage - 1)}
-                disabled={currentPage === 1 || loading}
-                className="px-4 py-2 bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none text-white border border-white/5 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all duration-200 cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Prev</span>
-              </button>
-
-              {/* Page Number indicator badge */}
-              <div className="px-4 py-2 bg-[#2563eb]/10 border border-[#2563eb]/20 text-[#2563eb] rounded-xl text-xs font-black">
-                Page {currentPage}
-              </div>
-
-              {/* Next Button */}
-              <button
-                type="button"
-                onClick={() => handlePageChange(currentPage + 1)}
-                disabled={!nextCursor || loading}
-                className="px-4 py-2 bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none text-white border border-white/5 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-all duration-200 cursor-pointer"
-              >
-                <span>Next</span>
-                <ArrowLeft className="w-3.5 h-3.5 transform rotate-180" />
-              </button>
-            </div>
+        {/* Load More Button */}
+        {!loading && nextCursor && (
+          <div className="flex items-center justify-center mt-10 relative z-10">
+            <button
+              type="button"
+              onClick={fetchMoreVideos}
+              disabled={loadingMore}
+              className="px-8 py-3 bg-[#111317] hover:bg-[#16191f] disabled:opacity-50 disabled:pointer-events-none text-white border border-white/10 hover:border-[#06b6d4]/35 rounded-full text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all duration-300 cursor-pointer select-none shadow-lg hover:shadow-[0_0_20px_rgba(6,182,212,0.15)] active:scale-95 group"
+            >
+              {loadingMore ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#06b6d4]" />
+                  <span>Loading...</span>
+                </>
+              ) : (
+                <>
+                  <span>Load More</span>
+                  <ChevronDown className="w-3.5 h-3.5 text-zinc-400 group-hover:text-white group-hover:translate-y-0.5 transition-transform" />
+                </>
+              )}
+            </button>
           </div>
         )}
       </div>
