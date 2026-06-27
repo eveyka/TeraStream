@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import { 
   Play, Pause, Volume2, VolumeX, Maximize, RotateCcw, 
-  Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink, Crown
+  Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink, Crown, Crop
 } from 'lucide-react';
 
 const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "", rawUrl, shortUrl, fs_id, thumbnail, onPlayTracked, isMini = false }) => {
@@ -66,6 +66,9 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const [streamMode, setStreamMode] = useState('progressive');
   const [showPreviewWarning, setShowPreviewWarning] = useState(false);
   const [isRefreshingStream, setIsRefreshingStream] = useState(false);
+  const [isZoomToFill, setIsZoomToFill] = useState(false);
+  const [isHolding2x, setIsHolding2x] = useState(false);
+  const holdTimerRef = useRef(null);
 
   // 10-Minute Premium Daily Trial & Guest Limits States
   const [trialExceeded, setTrialExceeded] = useState(false);
@@ -833,6 +836,34 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     showControlsTemporarily();
   };
 
+  const handlePointerDown = (e) => {
+    if (e.button !== 0 || isBlocked || !videoRef.current) return;
+    // Don't trigger speed-up if tapping interactive child elements (like buttons, range inputs, etc.)
+    if (e.target.closest('.bottom-controls') || e.target.closest('button') || e.target.closest('input')) return;
+
+    holdTimerRef.current = setTimeout(() => {
+      if (videoRef.current && isPlaying) {
+        videoRef.current.playbackRate = 2;
+        setIsHolding2x(true);
+        showControlsTemporarily();
+      }
+    }, 450);
+  };
+
+  const handlePointerUp = () => {
+    if (holdTimerRef.current) {
+      clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    if (isHolding2x) {
+      if (videoRef.current) {
+        videoRef.current.playbackRate = playbackSpeed;
+      }
+      setIsHolding2x(false);
+      showControlsTemporarily();
+    }
+  };
+
   const handleProgress = () => {
     const video = videoRef.current;
     if (video && video.duration > 0) {
@@ -1231,6 +1262,10 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       <div 
         ref={containerRef}
         onMouseMove={handleMouseMove}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onPointerLeave={handlePointerUp}
         onClick={handlePlayerClick}
         className={`relative group overflow-hidden bg-black flex items-center justify-center transition-all duration-300 ${
           isFullscreen 
@@ -1241,7 +1276,9 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         <video
           ref={videoRef}
           src={isBlocked || isHlsActive ? undefined : (directCdnSrc && !triedDirectCdn ? directCdnSrc : currentSrc)}
-          className="w-full h-full object-contain cursor-pointer"
+          className={`w-full h-full cursor-pointer transition-all duration-300 ${
+            isZoomToFill ? 'object-cover' : 'object-contain'
+          }`}
           onTimeUpdate={handleTimeUpdate}
           onProgress={handleProgress}
           onLoadedMetadata={handleLoadedMetadata}
@@ -1452,6 +1489,15 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           </div>
         )}
 
+        {/* 2X Speed Indicator overlay */}
+        {isHolding2x && (
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-black/80 backdrop-blur-md border border-white/10 px-4.5 py-2.5 rounded-full flex items-center gap-1.5 shadow-2xl z-30 animate-pulse">
+            <span className="text-white text-[10px] md:text-xs font-black tracking-widest uppercase select-none">
+              ⏩ 2X Speed Active
+            </span>
+          </div>
+        )}
+
         {/* Guest Preview Warning Banner */}
         {showPreviewWarning && (
           <div onClick={e => e.stopPropagation()} className="absolute top-4 left-4 right-4 bg-amber-500/95 hover:bg-amber-500 text-black font-semibold text-xs py-2.5 px-4 rounded-xl flex items-center justify-between shadow-2xl backdrop-blur-md z-20 transition-all border border-amber-400/30">
@@ -1622,7 +1668,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         )}
 
         {/* Video Overlay controls */}
-        <div onClick={e => e.stopPropagation()} className={`absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/90 via-black/50 to-transparent p-3 md:p-4 flex flex-col gap-2 md:gap-3 transition-opacity duration-300 ${
+        <div onClick={e => e.stopPropagation()} className={`bottom-controls absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/90 via-black/50 to-transparent p-3 md:p-4 flex flex-col gap-2 md:gap-3 transition-opacity duration-300 ${
           showControls && !isBlocked && !isMini ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}>
           
@@ -1632,7 +1678,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
             <div className="relative flex-1 group/progress h-5 flex items-center">
               {/* Visual Bars Container */}
-              <div className="absolute left-0 right-0 h-1 rounded-full bg-white/20 overflow-hidden">
+              <div className="absolute left-0 right-0 h-1 group-hover/progress:h-2 rounded-full bg-white/20 overflow-hidden transition-all duration-150">
                 {/* Buffered Progress Bar */}
                 <div 
                   className="absolute top-0 left-0 h-full bg-white/30 transition-all duration-300"
@@ -1688,7 +1734,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
                   step={0.05}
                   value={isMuted ? 0 : volume}
                   onChange={handleVolumeChange}
-                  className="w-0 opacity-0 group-hover/volume:w-16 group-hover/volume:opacity-100 group-focus-within/volume:w-16 group-focus-within/volume:opacity-100 h-1 rounded bg-white/20 accent-brand-primary transition-all duration-300 focus:outline-none cursor-pointer"
+                  className="hidden md:block w-0 opacity-0 group-hover/volume:w-16 group-hover/volume:opacity-100 group-focus-within/volume:w-16 group-focus-within/volume:opacity-100 h-1 rounded bg-white/20 accent-brand-primary transition-all duration-300 focus:outline-none cursor-pointer"
                 />
               </div>
             </div>
@@ -1775,6 +1821,15 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
                   ))}
                 </div>
               )}
+
+              {/* Aspect Ratio Toggle (Fit vs Stretch) */}
+              <button 
+                onClick={() => setIsZoomToFill(!isZoomToFill)} 
+                className="text-white hover:text-brand-primary transition-colors flex items-center"
+                title={isZoomToFill ? "Fit to Screen (Original)" : "Stretch/Zoom to Fill"}
+              >
+                <Crop className={`w-5 h-5 ${isZoomToFill ? 'text-brand-primary animate-pulse' : 'text-white'}`} />
+              </button>
 
               {/* Fullscreen */}
               <button onClick={toggleFullscreen} className="text-white hover:text-brand-primary transition-colors">
