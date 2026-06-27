@@ -120,9 +120,11 @@ const AdminDashboard = () => {
   const [loadingCookies, setLoadingCookies] = useState(false);
   const [newCookieName, setNewCookieName] = useState('');
   const [newCookieValue, setNewCookieValue] = useState('');
+  const [newCookieServerName, setNewCookieServerName] = useState('');
   const [newCookieTier, setNewCookieTier] = useState('normal');  // 'premium' | 'normal'
   const [editingCookieId, setEditingCookieId] = useState(null);
   const [editingValue, setEditingValue] = useState('');
+  const [editingServerName, setEditingServerName] = useState('');
   const [cookieSaving, setCookieSaving] = useState(false);
   const [cookieMsg, setCookieMsg] = useState(null);
   const [verifyingCookieId, setVerifyingCookieId] = useState(null);
@@ -532,6 +534,7 @@ const AdminDashboard = () => {
       const res = await api.post('/admin/cookies', {
         name: newCookieName.trim(),
         value: newCookieValue.trim(),
+        serverName: newCookieServerName.trim() || undefined,
         tier: newCookieTier,
         email: newCookieEmail.trim(),
         password: newCookiePassword.trim()
@@ -540,6 +543,7 @@ const AdminDashboard = () => {
         setCookieMsg({ type: 'success', text: `Cookie added successfully as ${newCookieTier === 'premium' ? '⭐ Premium' : '🔵 Normal'}!` });
         setNewCookieName('');
         setNewCookieValue('');
+        setNewCookieServerName('');
         setNewCookieTier('normal');
         setNewCookieEmail('');
         setNewCookiePassword('');
@@ -566,18 +570,19 @@ const AdminDashboard = () => {
     }
   };
 
-  const handleUpdateCookieValue = async (id, newValue) => {
-    if (!newValue.trim()) return;
+  const handleUpdateCookieValue = async (id, newValue, newServerName) => {
     setCookieSaving(true);
     setCookieMsg(null);
     try {
       const res = await api.put(`/admin/cookies/${id}`, {
-        value: newValue.trim()
+        value: newValue ? newValue.trim() : undefined,
+        serverName: newServerName ? newServerName.trim() : undefined
       });
       if (res.data.status === 'success') {
-        setCookieMsg({ type: 'success', text: 'Cookie updated and reactivated successfully!' });
+        setCookieMsg({ type: 'success', text: 'Cookie updated successfully!' });
         setEditingCookieId(null);
         setEditingValue('');
+        setEditingServerName('');
         fetchCookies(true);
       }
     } catch (err) {
@@ -1091,7 +1096,7 @@ const AdminDashboard = () => {
 
             {/* Add New Cookie Form */}
             <form onSubmit={handleAddCookie} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end border-b border-white/5 pb-6 mb-6">
-              <div className="md:col-span-4 flex flex-col gap-1.5">
+              <div className="md:col-span-3 flex flex-col gap-1.5">
                 <label className="text-[10px] font-bold text-white uppercase tracking-wider">Account/Cookie Name</label>
                 <input
                   type="text"
@@ -1103,7 +1108,19 @@ const AdminDashboard = () => {
                 />
               </div>
 
-              <div className="md:col-span-6 flex flex-col gap-1.5">
+              <div className="md:col-span-3 flex flex-col gap-1.5">
+                <label className="text-[10px] font-bold text-white uppercase tracking-wider">Server Name</label>
+                <input
+                  type="text"
+                  required
+                  value={newCookieServerName}
+                  onChange={(e) => setNewCookieServerName(e.target.value)}
+                  placeholder="e.g. Server 01"
+                  className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-brand-warning/50 transition-colors"
+                />
+              </div>
+
+              <div className="md:col-span-4 flex flex-col gap-1.5">
                 <label className="text-[10px] font-bold text-white uppercase tracking-wider">Cookie Value (ndus)</label>
                 <input
                   type="password"
@@ -1216,7 +1233,7 @@ const AdminDashboard = () => {
                                 </select>
                               </div>
                               <span className="text-[10px] text-brand-muted font-mono mt-0.5">
-                                ndus: {cookie.value.substring(0, 8)}...{cookie.value.slice(-4)}
+                                Server: <span className="text-brand-primary font-bold">{cookie.serverName || 'Server 01'}</span> • ndus: {cookie.value.substring(0, 8)}...{cookie.value.slice(-4)}
                                 {cookie.email && <span className="text-white font-semibold"> • {cookie.email}</span>}
                               </span>
                             </div>
@@ -1248,48 +1265,96 @@ const AdminDashboard = () => {
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-6 gap-2 border-t border-white/5 pt-2 mt-1">
-                            <button
-                              type="button"
-                              disabled={verifyingCookieId === cookie.id}
-                              onClick={() => handleVerifyCookie(cookie.id)}
-                              className="col-span-3 text-xs sm:text-[10px] text-brand-primary font-bold py-2 rounded bg-brand-primary/5 border border-brand-primary/10 hover:bg-brand-primary/10 transition-all disabled:opacity-50 flex items-center justify-center gap-1 cursor-pointer"
-                            >
-                              {verifyingCookieId === cookie.id && <RefreshCw className="w-3 h-3 animate-spin" />}
-                              <span>Verify</span>
-                            </button>
-                            <button
-                              type="button"
-                              disabled={!cookie.email || !cookie.password || renewingCookieId === cookie.id}
-                              onClick={() => handleRenewCookie(cookie.id)}
-                              className="col-span-3 text-xs sm:text-[10px] text-amber-400 font-bold py-2 rounded bg-amber-500/5 border border-amber-500/10 hover:bg-amber-500/10 disabled:opacity-30 disabled:hover:bg-amber-500/5 transition-all flex items-center justify-center gap-1 cursor-pointer"
-                              title={!cookie.email || !cookie.password ? "Setup Email & Password to use Auto Renew" : "Auto Renew using Puppeteer"}
-                            >
-                              {renewingCookieId === cookie.id && <RefreshCw className="w-3 h-3 animate-spin" />}
-                              <span>Auto Renew</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleStatus(cookie.id, 'active')}
-                              className="col-span-2 text-xs sm:text-[10px] text-brand-warning font-bold py-2 rounded bg-brand-warning/5 border border-brand-warning/10 hover:bg-brand-warning/10 transition-all flex items-center justify-center"
-                            >
-                              Expire
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleResetCookieStats(cookie.id)}
-                              className="col-span-2 text-xs sm:text-[10px] text-purple-400 font-bold py-2 rounded bg-purple-500/5 border border-purple-500/10 hover:bg-purple-500/10 transition-all flex items-center justify-center cursor-pointer"
-                            >
-                              Reset
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteCookie(cookie.id)}
-                              className="col-span-2 text-xs sm:text-[10px] text-brand-error font-bold py-2 rounded bg-brand-error/5 border border-brand-error/10 hover:bg-brand-error/10 transition-all flex items-center justify-center cursor-pointer"
-                            >
-                              Delete
-                            </button>
-                          </div>
+                          {editingCookieId === cookie.id ? (
+                            <div className="flex flex-col gap-2 bg-black/40 p-3 rounded-xl border border-white/10 animate-fadeIn mt-1">
+                              <div className="flex flex-col gap-1">
+                                <label className="text-[9px] text-[#94a3b8] font-bold uppercase">Server Name</label>
+                                <input
+                                  type="text"
+                                  value={editingServerName}
+                                  onChange={(e) => setEditingServerName(e.target.value)}
+                                  placeholder="e.g. Server 01"
+                                  className="w-full px-3 py-1.5 bg-black/40 border border-white/10 rounded-lg text-xs text-white focus:outline-none"
+                                />
+                              </div>
+                              <div className="flex flex-col gap-1">
+                                <label className="text-[9px] text-[#94a3b8] font-bold uppercase">Cookie Value (ndus)</label>
+                                <input
+                                  type="password"
+                                  value={editingValue}
+                                  onChange={(e) => setEditingValue(e.target.value)}
+                                  placeholder="Paste new ndus value (optional)..."
+                                  className="w-full px-3 py-1.5 bg-black/40 border border-white/10 rounded-lg text-xs text-white font-mono focus:outline-none"
+                                />
+                              </div>
+                              <div className="flex justify-end gap-2 mt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateCookieValue(cookie.id, editingValue, editingServerName)}
+                                  className="bg-brand-success hover:bg-brand-success/80 text-black px-3 py-1.5 rounded-lg text-xs font-bold"
+                                >
+                                  Save
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => { setEditingCookieId(null); setEditingValue(''); setEditingServerName(''); }}
+                                  className="bg-white/5 border border-white/10 text-white px-3 py-1.5 rounded-lg text-xs"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-6 gap-2 border-t border-white/5 pt-2 mt-1">
+                              <button
+                                type="button"
+                                disabled={verifyingCookieId === cookie.id}
+                                onClick={() => handleVerifyCookie(cookie.id)}
+                                className="col-span-2 text-xs sm:text-[10px] text-brand-primary font-bold py-2 rounded bg-brand-primary/5 border border-brand-primary/10 hover:bg-brand-primary/10 transition-all disabled:opacity-50 flex items-center justify-center gap-1 cursor-pointer"
+                              >
+                                {verifyingCookieId === cookie.id && <RefreshCw className="w-3 h-3 animate-spin" />}
+                                <span>Verify</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!cookie.email || !cookie.password || renewingCookieId === cookie.id}
+                                onClick={() => handleRenewCookie(cookie.id)}
+                                className="col-span-2 text-xs sm:text-[10px] text-amber-400 font-bold py-2 rounded bg-amber-500/5 border border-amber-500/10 hover:bg-amber-500/10 disabled:opacity-30 disabled:hover:bg-amber-500/10 transition-all flex items-center justify-center gap-1 cursor-pointer"
+                                title={!cookie.email || !cookie.password ? "Setup Email & Password to use Auto Renew" : "Auto Renew using Puppeteer"}
+                              >
+                                {renewingCookieId === cookie.id && <RefreshCw className="w-3 h-3 animate-spin" />}
+                                <span>Auto Renew</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => { setEditingCookieId(cookie.id); setEditingValue(''); setEditingServerName(cookie.serverName || ''); }}
+                                className="col-span-2 text-xs sm:text-[10px] text-brand-success font-bold py-2 rounded bg-brand-success/5 border border-brand-success/10 hover:bg-brand-success/10 transition-all flex items-center justify-center cursor-pointer"
+                              >
+                                Edit Info
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleStatus(cookie.id, 'active')}
+                                className="col-span-2 text-xs sm:text-[10px] text-brand-warning font-bold py-2 rounded bg-brand-warning/5 border border-brand-warning/10 hover:bg-brand-warning/10 transition-all flex items-center justify-center"
+                              >
+                                Expire
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleResetCookieStats(cookie.id)}
+                                className="col-span-2 text-xs sm:text-[10px] text-purple-400 font-bold py-2 rounded bg-purple-500/5 border border-purple-500/10 hover:bg-purple-500/10 transition-all flex items-center justify-center cursor-pointer"
+                              >
+                                Reset
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteCookie(cookie.id)}
+                                className="col-span-2 text-xs sm:text-[10px] text-brand-error font-bold py-2 rounded bg-brand-error/5 border border-brand-error/10 hover:bg-brand-error/10 transition-all flex items-center justify-center cursor-pointer"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -1333,7 +1398,7 @@ const AdminDashboard = () => {
                                 </select>
                               </div>
                               <span className="text-[10px] text-brand-muted font-mono mt-0.5">
-                                Old ndus: {cookie.value.substring(0, 8)}...{cookie.value.slice(-4)}
+                                Server: <span className="text-brand-primary font-bold">{cookie.serverName || 'Server 01'}</span> • Old ndus: {cookie.value.substring(0, 8)}...{cookie.value.slice(-4)}
                                 {cookie.email && <span className="text-white font-semibold"> • {cookie.email}</span>}
                               </span>
                             </div>
@@ -1364,36 +1429,51 @@ const AdminDashboard = () => {
                           </div>
 
                           {editingCookieId === cookie.id ? (
-                            <div className="flex gap-2 items-center bg-black/20 p-2 rounded-lg border border-white/5 animate-fadeIn">
-                              <input
-                                type="password"
-                                value={editingValue}
-                                onChange={(e) => setEditingValue(e.target.value)}
-                                placeholder="Paste new ndus cookie value..."
-                                className="flex-1 px-3 py-1.5 bg-black/40 border border-white/10 rounded-lg text-xs text-white font-mono focus:outline-none"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => handleUpdateCookieValue(cookie.id, editingValue)}
-                                className="bg-brand-success hover:bg-brand-success/80 text-black px-3 py-1.5 rounded-lg text-xs font-bold"
-                              >
-                                Save
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => { setEditingCookieId(null); setEditingValue(''); }}
-                                className="bg-white/5 border border-white/10 text-white px-3 py-1.5 rounded-lg text-xs"
-                              >
-                                Cancel
-                              </button>
+                            <div className="flex flex-col gap-2 bg-black/40 p-3 rounded-xl border border-white/10 animate-fadeIn mt-1">
+                              <div className="flex flex-col gap-1">
+                                <label className="text-[9px] text-[#94a3b8] font-bold uppercase">Server Name</label>
+                                <input
+                                  type="text"
+                                  value={editingServerName}
+                                  onChange={(e) => setEditingServerName(e.target.value)}
+                                  placeholder="e.g. Server 01"
+                                  className="w-full px-3 py-1.5 bg-black/40 border border-white/10 rounded-lg text-xs text-white focus:outline-none"
+                                />
+                              </div>
+                              <div className="flex flex-col gap-1">
+                                <label className="text-[9px] text-[#94a3b8] font-bold uppercase">Cookie Value (ndus)</label>
+                                <input
+                                  type="password"
+                                  value={editingValue}
+                                  onChange={(e) => setEditingValue(e.target.value)}
+                                  placeholder="Paste new ndus value (optional)..."
+                                  className="w-full px-3 py-1.5 bg-black/40 border border-white/10 rounded-lg text-xs text-white font-mono focus:outline-none"
+                                />
+                              </div>
+                              <div className="flex justify-end gap-2 mt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateCookieValue(cookie.id, editingValue, editingServerName)}
+                                  className="bg-brand-success hover:bg-brand-success/80 text-black px-3 py-1.5 rounded-lg text-xs font-bold"
+                                >
+                                  Save
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => { setEditingCookieId(null); setEditingValue(''); setEditingServerName(''); }}
+                                  className="bg-white/5 border border-white/10 text-white px-3 py-1.5 rounded-lg text-xs"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
                             </div>
                           ) : (
-                            <div className="grid grid-cols-2 gap-2 border-t border-white/5 pt-2 mt-1">
+                            <div className="grid grid-cols-6 gap-2 border-t border-white/5 pt-2 mt-1">
                               <button
                                 type="button"
                                 disabled={verifyingCookieId === cookie.id}
                                 onClick={() => handleVerifyCookie(cookie.id)}
-                                className="text-xs sm:text-[10px] text-brand-primary font-bold py-2 rounded bg-brand-primary/5 border border-brand-primary/10 hover:bg-brand-primary/10 transition-all disabled:opacity-50 flex items-center justify-center gap-1 cursor-pointer"
+                                className="col-span-2 text-xs sm:text-[10px] text-brand-primary font-bold py-2 rounded bg-brand-primary/5 border border-brand-primary/10 hover:bg-brand-primary/10 transition-all disabled:opacity-50 flex items-center justify-center gap-1 cursor-pointer"
                               >
                                 {verifyingCookieId === cookie.id && <RefreshCw className="w-3 h-3 animate-spin" />}
                                 <span>Verify</span>
@@ -1402,7 +1482,7 @@ const AdminDashboard = () => {
                                 type="button"
                                 disabled={!cookie.email || !cookie.password || renewingCookieId === cookie.id}
                                 onClick={() => handleRenewCookie(cookie.id)}
-                                className="text-xs sm:text-[10px] text-amber-400 font-bold py-2 rounded bg-amber-500/5 border border-amber-500/10 hover:bg-amber-500/10 disabled:opacity-30 disabled:hover:bg-amber-500/5 transition-all flex items-center justify-center gap-1 cursor-pointer"
+                                className="col-span-2 text-xs sm:text-[10px] text-amber-400 font-bold py-2 rounded bg-amber-500/5 border border-amber-500/10 hover:bg-amber-500/10 disabled:opacity-30 disabled:hover:bg-amber-500/10 transition-all flex items-center justify-center gap-1 cursor-pointer"
                                 title={!cookie.email || !cookie.password ? "Setup Email & Password to use Auto Renew" : "Auto Renew using Puppeteer"}
                               >
                                 {renewingCookieId === cookie.id && <RefreshCw className="w-3 h-3 animate-spin" />}
@@ -1410,29 +1490,29 @@ const AdminDashboard = () => {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => { setEditingCookieId(cookie.id); setEditingValue(''); }}
-                                className="text-xs sm:text-[10px] text-brand-success font-bold py-2 rounded bg-brand-success/5 border border-brand-success/10 hover:bg-brand-success/10 transition-all flex items-center justify-center cursor-pointer"
+                                onClick={() => { setEditingCookieId(cookie.id); setEditingValue(''); setEditingServerName(cookie.serverName || ''); }}
+                                className="col-span-2 text-xs sm:text-[10px] text-brand-success font-bold py-2 rounded bg-brand-success/5 border border-brand-success/10 hover:bg-brand-success/10 transition-all flex items-center justify-center cursor-pointer"
                               >
-                                Update ndus
+                                Edit Info
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleToggleStatus(cookie.id, 'expired')}
-                                className="text-xs sm:text-[10px] text-purple-400 font-bold py-2 rounded bg-purple-500/5 border border-purple-500/10 hover:bg-purple-500/10 transition-all flex items-center justify-center cursor-pointer"
+                                className="col-span-2 text-xs sm:text-[10px] text-purple-400 font-bold py-2 rounded bg-purple-500/5 border border-purple-500/10 hover:bg-purple-500/10 transition-all flex items-center justify-center cursor-pointer"
                               >
                                 Force Active
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleResetCookieStats(cookie.id)}
-                                className="text-xs sm:text-[10px] text-purple-400 font-bold py-2 rounded bg-purple-500/5 border border-purple-500/10 hover:bg-purple-500/10 transition-all flex items-center justify-center cursor-pointer"
+                                className="col-span-2 text-xs sm:text-[10px] text-purple-400 font-bold py-2 rounded bg-purple-500/5 border border-purple-500/10 hover:bg-purple-500/10 transition-all flex items-center justify-center cursor-pointer"
                               >
                                 Reset
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleDeleteCookie(cookie.id)}
-                                className="text-xs sm:text-[10px] text-brand-error font-bold py-2 rounded bg-brand-error/5 border border-brand-error/10 hover:bg-brand-error/10 transition-all flex items-center justify-center col-span-2 cursor-pointer"
+                                className="col-span-2 text-xs sm:text-[10px] text-brand-error font-bold py-2 rounded bg-brand-error/5 border border-brand-error/10 hover:bg-brand-error/10 transition-all flex items-center justify-center cursor-pointer"
                               >
                                 Delete
                               </button>

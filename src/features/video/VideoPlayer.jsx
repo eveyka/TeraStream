@@ -7,7 +7,7 @@ import {
   Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink, Crown, Crop
 } from 'lucide-react';
 
-const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "", rawUrl, shortUrl, fs_id, thumbnail, onPlayTracked, isMini = false, activeCookie = "" }) => {
+const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "", rawUrl, shortUrl, fs_id, thumbnail, onPlayTracked, isMini = false, activeCookie = "", activeCookieServerName = "" }) => {
   const { isLoggedIn, isGuest, user, settings } = useAuth();
   const defaultVideoRef = useRef(null);
   const videoRef = externalVideoRef || defaultVideoRef;
@@ -71,11 +71,13 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const holdTimerRef = useRef(null);
   
   const [currentActiveCookie, setCurrentActiveCookie] = useState(activeCookie || '');
+  const [currentServerName, setCurrentServerName] = useState(activeCookieServerName || 'Server 01');
   const [isSpeedingUp, setIsSpeedingUp] = useState(false);
 
   useEffect(() => {
     setCurrentActiveCookie(activeCookie || '');
-  }, [activeCookie, videoId]);
+    setCurrentServerName(activeCookieServerName || 'Server 01');
+  }, [activeCookie, activeCookieServerName, videoId]);
 
   // 10-Minute Premium Daily Trial & Guest Limits States
   const [trialExceeded, setTrialExceeded] = useState(false);
@@ -428,6 +430,8 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         const newSrc = freshData.streamUrl || freshData.dlink;
         console.log('[VideoPlayer] Retry: Successfully resolved fresh stream URL:', newSrc);
         setCurrentSrc(newSrc);
+        setCurrentActiveCookie(freshData.activeCookie || '');
+        setCurrentServerName(freshData.activeCookieServerName || 'Server 01');
         
         // Reset tracking flags so next error (if any) can auto-refresh once
         hasRefreshedRef.current = false;
@@ -478,6 +482,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         
         setCurrentSrc(newSrc);
         setCurrentActiveCookie(freshData.activeCookie || '');
+        setCurrentServerName(freshData.activeCookieServerName || 'Server 01');
         
         setTimeout(() => {
           if (videoRef.current) {
@@ -1386,14 +1391,14 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
                   const freshData = resDetail.data.data;
                   const newSrc = freshData.streamUrl || freshData.dlink;
                   console.log(`[VideoPlayer] Successfully resolved fresh stream URL (attempt ${attempt}):`, newSrc);
-
-                  // Reset proxy fallback state each retry
+            // Reset proxy fallback state each retry
                   setTriedProxy(false);
                   setVideoError(null);
 
                   // Set new source — canplay event will handle autoplay
                   setCurrentSrc(newSrc);
                   setCurrentActiveCookie(freshData.activeCookie || '');
+                  setCurrentServerName(freshData.activeCookieServerName || 'Server 01');
 
                   // Give React time to update src prop, then reload
                   setTimeout(() => {
@@ -1441,6 +1446,24 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
             </div>
           </div>
         )}
+
+        {/* Top Title & Server Info Overlay */}
+        <div className={`absolute top-0 left-0 w-full bg-gradient-to-b from-black/80 to-transparent p-4 flex items-center justify-between transition-opacity duration-300 z-10 ${
+          showControls && !isBlocked && !isMini ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        }`}>
+          {/* Video Title on Top Left */}
+          <span className="text-white text-[11px] md:text-sm font-extrabold truncate max-w-[70%] drop-shadow-md">
+            {title || 'Resolving video file...'}
+          </span>
+          
+          {/* Active Server Badge on Top Right */}
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] md:text-xs font-black text-brand-primary bg-brand-primary/10 border border-brand-primary/20 px-2.5 py-1 rounded-md shadow-lg backdrop-blur-md flex items-center gap-1.5 animate-pulse">
+              <span className="w-1.5 h-1.5 rounded-full bg-brand-primary"></span>
+              <span>{currentServerName || 'Server 01'}</span>
+            </span>
+          </div>
+        </div>
 
         {/* Buffering / Loading Spinner & Skeleton Overlay */}
         {videoLoading && !videoError && !isBlocked && (
