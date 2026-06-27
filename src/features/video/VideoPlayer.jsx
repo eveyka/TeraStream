@@ -65,6 +65,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
   const [streamMode, setStreamMode] = useState('progressive');
   const [showPreviewWarning, setShowPreviewWarning] = useState(false);
+  const [isRefreshingStream, setIsRefreshingStream] = useState(false);
 
   // 10-Minute Premium Daily Trial & Guest Limits States
   const [trialExceeded, setTrialExceeded] = useState(false);
@@ -407,6 +408,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     setVideoLoading(true);
     setTriedProxy(false);
     hasRefreshedRef.current = true; // prevent infinite reload loops if details API itself fails continuously
+    setIsRefreshingStream(true);
 
     try {
       console.log('[VideoPlayer] Retrying stream. Fetching fresh details from backend...');
@@ -425,11 +427,15 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           if (videoRef.current) {
             videoRef.current.load();
             videoRef.current.play()
-              .then(() => setIsPlaying(true))
+              .then(() => {
+                setIsPlaying(true);
+                setIsRefreshingStream(false);
+              })
               .catch(err => {
                 console.warn('[VideoPlayer] Retry play failed:', err.message);
                 setVideoError('Stream failed to load. Please try again.');
                 setVideoLoading(false);
+                setIsRefreshingStream(false);
               });
           }
         }, 100);
@@ -441,6 +447,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       setVideoError('Stream failed to load. The link may have expired. Please try again.');
       setVideoLoading(false);
       setIsPlaying(false);
+      setIsRefreshingStream(false);
     }
   };
 
@@ -505,6 +512,79 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       videoRef.current.muted = isMuted;
     }
   }, [volume, isMuted]);
+
+  // Keyboard Shortcuts for desktop/laptop users
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      // Ignore if user is typing in inputs, textareas or editable containers
+      if (
+        document.activeElement?.tagName === 'INPUT' ||
+        document.activeElement?.tagName === 'TEXTAREA' ||
+        document.activeElement?.isContentEditable
+      ) {
+        return;
+      }
+
+      if (!videoRef.current || isBlocked) return;
+
+      switch (e.key.toLowerCase()) {
+        case ' ':
+          e.preventDefault();
+          togglePlay();
+          break;
+        case 'arrowleft':
+          e.preventDefault();
+          const prevTime = Math.max(0, videoRef.current.currentTime - 5);
+          videoRef.current.currentTime = prevTime;
+          setCurrentTime(prevTime);
+          setDoubleTapFlash('backward');
+          setTimeout(() => setDoubleTapFlash(null), 500);
+          showControlsTemporarily();
+          break;
+        case 'arrowright':
+          e.preventDefault();
+          const nextTime = Math.min(videoRef.current.duration || 0, videoRef.current.currentTime + 5);
+          videoRef.current.currentTime = nextTime;
+          setCurrentTime(nextTime);
+          setDoubleTapFlash('forward');
+          setTimeout(() => setDoubleTapFlash(null), 500);
+          showControlsTemporarily();
+          break;
+        case 'arrowup':
+          e.preventDefault();
+          setVolume(prev => {
+            const nextVol = Math.min(1, prev + 0.1);
+            setIsMuted(nextVol === 0);
+            return nextVol;
+          });
+          showControlsTemporarily();
+          break;
+        case 'arrowdown':
+          e.preventDefault();
+          setVolume(prev => {
+            const nextVol = Math.max(0, prev - 0.1);
+            setIsMuted(nextVol === 0);
+            return nextVol;
+          });
+          showControlsTemporarily();
+          break;
+        case 'f':
+          e.preventDefault();
+          toggleFullscreen();
+          break;
+        case 'm':
+          e.preventDefault();
+          toggleMute();
+          showControlsTemporarily();
+          break;
+        default:
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isPlaying, isBlocked, isMuted, volume]);
 
   // Hook HLS.js for Multi-Quality HLS playlists
   useEffect(() => {
@@ -1218,6 +1298,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
               console.warn(`[VideoPlayer] Stream failed (attempt ${attempt}/${MAX_AUTO_RETRIES}). Fetching fresh link from backend...`);
               setVideoLoading(true);
               setVideoError(null);
+              setIsRefreshingStream(true);
 
               try {
                 const resDetail = await api.get(`/video/details?id=${videoId}&forceRefresh=true`);
@@ -1238,6 +1319,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
                     if (videoRef.current) {
                       videoRef.current.load();
                     }
+                    setIsRefreshingStream(false);
                   }, 150);
                   return;
                 } else {
@@ -1245,6 +1327,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
                 }
               } catch (refreshErr) {
                 console.error(`[VideoPlayer] Failed to refresh stream link (attempt ${attempt}):`, refreshErr.message);
+                setIsRefreshingStream(false);
                 // Fall through to show error if both retries exhausted
                 if (refreshRetryCount.current < MAX_AUTO_RETRIES) return;
               }
@@ -1356,6 +1439,16 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
                 <span>Retry Playback</span>
               </button>
             </div>
+          </div>
+        )}
+
+        {/* Stream Refreshing Status Toast overlay */}
+        {isRefreshingStream && (
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-black/85 backdrop-blur-md border border-brand-primary/30 px-4 py-2.5 rounded-xl flex items-center gap-2.5 shadow-2xl z-30 animate-pulse">
+            <Loader2 className="w-4 h-4 text-brand-primary animate-spin" />
+            <span className="text-[10px] md:text-xs font-black text-white whitespace-nowrap">
+              🔄 Refreshing expired stream link...
+            </span>
           </div>
         )}
 
