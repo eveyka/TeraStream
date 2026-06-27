@@ -1233,7 +1233,7 @@ const AdminDashboard = () => {
                                 </select>
                               </div>
                               <span className="text-[10px] text-brand-muted font-mono mt-0.5">
-                                Server: <span className="text-brand-primary font-bold">{cookie.serverName || 'Server 01'}</span> • ndus: {cookie.value.substring(0, 8)}...{cookie.value.slice(-4)}
+                                Server: <span className={cookie.serverName ? "text-brand-primary font-bold" : "text-amber-500 font-bold"}>{cookie.serverName || 'Not Set (Server 01)'}</span> • ndus: {cookie.value.substring(0, 8)}...{cookie.value.slice(-4)}
                                 {cookie.email && <span className="text-white font-semibold"> • {cookie.email}</span>}
                               </span>
                             </div>
@@ -1268,7 +1268,7 @@ const AdminDashboard = () => {
                           {editingCookieId === cookie.id ? (
                             <div className="flex flex-col gap-2 bg-black/40 p-3 rounded-xl border border-white/10 animate-fadeIn mt-1">
                               <div className="flex flex-col gap-1">
-                                <label className="text-[9px] text-[#94a3b8] font-bold uppercase">Server Name</label>
+                                <label className="text-[9px] text-[#94a3b8] font-bold uppercase">{cookie.serverName ? "Edit Server Name" : "Add Server Name"}</label>
                                 <input
                                   type="text"
                                   value={editingServerName}
@@ -1398,7 +1398,7 @@ const AdminDashboard = () => {
                                 </select>
                               </div>
                               <span className="text-[10px] text-brand-muted font-mono mt-0.5">
-                                Server: <span className="text-brand-primary font-bold">{cookie.serverName || 'Server 01'}</span> • Old ndus: {cookie.value.substring(0, 8)}...{cookie.value.slice(-4)}
+                                Server: <span className={cookie.serverName ? "text-brand-primary font-bold" : "text-amber-500 font-bold"}>{cookie.serverName || 'Not Set (Server 01)'}</span> • Old ndus: {cookie.value.substring(0, 8)}...{cookie.value.slice(-4)}
                                 {cookie.email && <span className="text-white font-semibold"> • {cookie.email}</span>}
                               </span>
                             </div>
@@ -1431,7 +1431,7 @@ const AdminDashboard = () => {
                           {editingCookieId === cookie.id ? (
                             <div className="flex flex-col gap-2 bg-black/40 p-3 rounded-xl border border-white/10 animate-fadeIn mt-1">
                               <div className="flex flex-col gap-1">
-                                <label className="text-[9px] text-[#94a3b8] font-bold uppercase">Server Name</label>
+                                <label className="text-[9px] text-[#94a3b8] font-bold uppercase">{cookie.serverName ? "Edit Server Name" : "Add Server Name"}</label>
                                 <input
                                   type="text"
                                   value={editingServerName}
