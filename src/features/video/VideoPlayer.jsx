@@ -359,7 +359,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       setVideoLoading(true);
       setTriedProxy(false);
 
-      if (src.includes('workers.dev') || src.includes('cloudflare')) {
+      if (typeof src === 'string' && (src.includes('workers.dev') || src.includes('cloudflare'))) {
         // ── Step 1: Check localStorage cache ──────────────────────────────────
         // Key by videoId or fs_id (stable across sessions, unlike the signed token URL)
         const cacheKey = `ts_cdn_${fs_id || videoId || ''}`;
@@ -918,7 +918,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       setDuration(dur);
       
       // If HLS duration is <= 35s preview on a large file, show preview warning
-      const isLargeFile = size && (size.includes('MB') || size.includes('GB'));
+      const isLargeFile = size && typeof size === 'string' && (size.includes('MB') || size.includes('GB'));
       if (isHlsActive && dur > 0 && dur <= 35 && isLargeFile) {
         setShowPreviewWarning(true);
       } else {
