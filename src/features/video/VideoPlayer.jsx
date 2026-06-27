@@ -874,8 +874,24 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       // ── Single click: wait 220ms to see if another click comes ─────────
       clickTimerRef.current = setTimeout(() => {
         clickTimerRef.current = null;
-        // Always show controls and reset/extend the 5s timer
-        showControlsTemporarily();
+        setShowControls(prev => {
+          if (prev) {
+            // Hide instantly
+            setShowSpeedMenu(false);
+            setShowQualityMenu(false);
+            if (controlsTimeoutRef.current) {
+              clearTimeout(controlsTimeoutRef.current);
+              controlsTimeoutRef.current = null;
+            }
+            return false;
+          } else {
+            // Show and start auto-hide timer if playing
+            if (videoRef.current && !videoRef.current.paused) {
+              startControlsTimer();
+            }
+            return true;
+          }
+        });
       }, 220);
     }
   };
