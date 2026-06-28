@@ -622,14 +622,14 @@ const ViralVideos = () => {
 
       {/* === FUTURISTIC SEARCH BAR === */}
       <div className="relative z-10 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#080b12]/70 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-3">
-        {/* Animated top border glow — white */}
-        <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/30 to-transparent" />
-        <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+        {/* Animated top border glow */}
+        <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#06b6d4]/60 to-transparent" />
+        <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#3b82f6]/30 to-transparent" />
 
         <div className="relative flex items-center gap-2">
-          {/* Search Icon — white tinted */}
-          <div className="flex-shrink-0 w-9 h-9 rounded-xl bg-white/[0.06] border border-white/[0.10] flex items-center justify-center">
-            <Search className="w-4 h-4 text-white/50" />
+          {/* Search Icon */}
+          <div className="flex-shrink-0 w-9 h-9 rounded-xl bg-[#06b6d4]/10 border border-[#06b6d4]/20 flex items-center justify-center">
+            <Search className="w-4 h-4 text-[#06b6d4]" />
           </div>
 
           {/* Input */}
@@ -645,7 +645,7 @@ const ViralVideos = () => {
           {searchQuery ? (
             <button
               onClick={() => setSearchQuery('')}
-              className="flex-shrink-0 flex items-center gap-1.5 bg-white/[0.06] hover:bg-white/[0.10] border border-white/[0.12] rounded-lg px-2.5 py-1.5 text-[10px] font-black text-white/70 transition-all cursor-pointer"
+              className="flex-shrink-0 flex items-center gap-1.5 bg-[#06b6d4]/10 hover:bg-[#06b6d4]/20 border border-[#06b6d4]/25 rounded-lg px-2.5 py-1.5 text-[10px] font-black text-[#06b6d4] transition-all cursor-pointer"
             >
               <X className="w-3 h-3" />
               <span>{currentProcessedVideos.length} found</span>
@@ -671,28 +671,28 @@ const ViralVideos = () => {
                 onClick={() => setActiveTab(tab.id)}
                 className={`relative flex flex-1 items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-[10px] font-black transition-all duration-300 cursor-pointer overflow-hidden ${
                   isActive
-                    ? 'bg-gradient-to-b from-white/[0.12] to-white/[0.04] text-white border border-white/20 shadow-[0_0_12px_rgba(255,255,255,0.08)]'
+                    ? 'bg-gradient-to-b from-[#06b6d4]/20 to-[#3b82f6]/10 text-white border border-[#06b6d4]/30 shadow-[0_0_16px_rgba(6,182,212,0.15)]'
                     : 'text-zinc-600 hover:text-zinc-400 hover:bg-white/[0.03] border border-transparent'
                 }`}
               >
-                {/* Active white neon top line */}
+                {/* Active neon top line */}
                 {isActive && (
-                  <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.6)]" />
+                  <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] rounded-full bg-[#06b6d4] shadow-[0_0_8px_rgba(6,182,212,0.8)]" />
                 )}
-                <Icon className={`w-3.5 h-3.5 flex-shrink-0 transition-all duration-300 ${isActive ? 'text-white' : ''}`} />
+                <Icon className={`w-3.5 h-3.5 flex-shrink-0 transition-all duration-300 ${isActive ? 'text-[#06b6d4] drop-shadow-[0_0_4px_rgba(6,182,212,0.8)]' : ''}`} />
                 <span className="hidden sm:inline truncate">{tab.name}</span>
               </button>
             );
           })}
         </div>
-        {/* Bottom thin glow divider — white */}
-        <div className="absolute -bottom-px left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+        {/* Bottom thin glow divider */}
+        <div className="absolute -bottom-px left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#06b6d4]/20 to-transparent" />
       </div>
 
 
 
       {/* Section Title & Actions */}
-      <div id="viral-video-grid-start" className="relative z-10 flex items-center justify-between mt-2 border-l-3 border-white/50 pl-2.5">
+      <div id="viral-video-grid-start" className="relative z-10 flex items-center justify-between mt-2 border-l-3 border-[#06b6d4] pl-2.5">
         <h2 className="text-base font-black text-white uppercase tracking-wider">
           {getSectionHeading()}
         </h2>
@@ -701,7 +701,7 @@ const ViralVideos = () => {
           <button
             onClick={handleShuffleForYou}
             disabled={loading}
-            className="flex items-center gap-1.5 px-4.5 py-2 bg-gradient-to-r from-white/[0.12] via-white/[0.08] to-white/[0.04] hover:from-white/[0.18] hover:to-white/[0.08] active:scale-95 text-white text-[10px] font-black uppercase tracking-wider rounded-2xl transition-all duration-300 cursor-pointer shadow-lg shadow-white/5 border border-white/10 hover:shadow-white/10 hover:scale-103 select-none btn-tactile disabled:opacity-50"
+            className="flex items-center gap-1.5 px-4.5 py-2 bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 hover:from-pink-600 hover:to-indigo-600 active:scale-95 text-white text-[10px] font-black uppercase tracking-wider rounded-2xl transition-all duration-300 cursor-pointer shadow-lg shadow-purple-500/20 border border-white/10 hover:shadow-purple-500/35 hover:scale-103 select-none btn-tactile disabled:opacity-50"
             title="Load New Batch"
           >
             <Sparkles className="w-3.5 h-3.5 animate-pulse" />
@@ -755,106 +755,154 @@ const ViralVideos = () => {
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 md:gap-5.5">
             {currentProcessedVideos.map((video) => (
-              <GlassCard
-                key={video.id}
+              <GlassCard 
+                key={video.id} 
                 onClick={() => playVideo(video)}
-                className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden cursor-pointer group border border-white/[0.05] hover:border-white/[0.14] transition-all duration-300 bg-black select-none"
+                className="flex flex-col gap-0 border border-white/[0.05] bg-[#10131a]/80 p-1.5 cursor-pointer group hover:border-white/[0.14] transition-all duration-300 rounded-2xl overflow-hidden"
                 hover={false}
               >
-                {/* Thumbnail — fills full card */}
-                <ShimmerImage
-                  src={video.thumbnail || 'https://picsum.photos/300/400'}
-                  alt={video.title}
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-
-                {/* Quality badge — top left (white glassmorphic) */}
-                <div className="absolute top-2 left-2 z-10 bg-white/20 border border-white/10 px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow-[0_2px_8px_rgba(255,255,255,0.15)]">
-                  {getQualityBadge(video.size)}
-                </div>
-
-                {/* Admin menu — top right */}
-                {isAdmin && (
-                  <div className="absolute top-2 right-2 z-20 flex flex-col items-end">
-                    <button
-                      onClick={(e) => toggleMenu(e, video.id)}
-                      className="p-1 rounded bg-black/70 text-white border border-white/10 cursor-pointer"
-                    >
-                      <MoreVertical className="w-3 h-3" />
-                    </button>
-                    {activeMenuVideoId === video.id && (
-                      <div className="absolute right-0 top-full mt-1 bg-slate-900 border border-white/10 rounded-xl p-1 flex flex-col gap-1 w-24 backdrop-blur-md z-30 shadow-2xl">
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setEditTitle(video.title); setEditThumbnailFile(null); setEditThumbnailPreview(video.thumbnail); setEditingVideoId(video.id); setShowEditModal(true); setActiveMenuVideoId(null); }}
-                          className="text-[9px] text-left px-2 py-1 rounded-md hover:bg-brand-primary/20 text-white font-bold"
-                        >Edit</button>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); handleDeleteVideo(video.id); setActiveMenuVideoId(null); }}
-                          className="text-[9px] text-left px-2 py-1 rounded-md hover:bg-red-500/20 text-red-400 font-bold"
-                        >Delete</button>
-                      </div>
-                    )}
+                {/* Fixed-size Thumbnail */}
+                <div className="w-full aspect-[3/4] rounded-xl bg-black/30 overflow-hidden relative select-none">
+                  <ShimmerImage 
+                    src={video.thumbnail || 'https://picsum.photos/300/400'} 
+                    alt={video.title} 
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" 
+                  />
+                  
+                  {/* Top-Left Quality Badge */}
+                  <div className="absolute top-2 left-2 bg-[#06b6d4] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow-[0_2px_8px_rgba(6,182,212,0.4)] select-none">
+                    {getQualityBadge(video.size)}
                   </div>
-                )}
 
-                {/* Duration badge — bottom right of image area (above info panel) */}
-                <div className="absolute bottom-[22%] right-2 z-10 bg-black/75 backdrop-blur-sm px-1.5 py-0.5 rounded text-[8px] font-mono font-bold text-slate-300 shadow">
-                  {getDurationBadge(video)}
-                </div>
-
-                {/* Hover play button (white glow) */}
-                <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200 z-10 pb-[20%]">
-                  <div className="p-3 rounded-full bg-gradient-to-tr from-white/30 to-white/10 border border-white/20 text-white scale-90 group-hover:scale-100 transition-all duration-250 shadow-lg shadow-white/10">
-                    <Play className="fill-white w-4 h-4 translate-x-0.5" />
-                  </div>
-                </div>
-
-                {/* === INFO PANEL — bottom 20% frosted glass === */}
-                <div className="absolute inset-x-0 bottom-0 z-20 h-[22%] bg-[#07090e]/90 backdrop-blur-md flex flex-col justify-between px-2 py-1.5 border-t border-white/[0.06]">
-                  {/* Title — single line */}
-                  <p className="text-[9.5px] font-extrabold text-white truncate leading-tight">
-                    {video.title}
-                  </p>
-
-                  {/* Meta + Buttons row */}
-                  <div className="flex items-center justify-between gap-1">
-                    {/* Meta — views • size */}
-                    <div className="flex items-center gap-1 text-[8px] text-zinc-500 font-bold truncate min-w-0">
-                      <span className="text-zinc-400">{formatViews(video.viewsCount, video.id)}</span>
-                      {formatSize(video.size) && (
-                        <>
-                          <span className="text-zinc-700">•</span>
-                          <span className="truncate">{formatSize(video.size)}</span>
-                        </>
+                  {/* Admin 3-Dot Options */}
+                  {isAdmin && (
+                    <div className="absolute top-2 right-2 z-20 flex flex-col items-end">
+                      <button
+                        onClick={(e) => toggleMenu(e, video.id)}
+                        className="p-1 rounded bg-black/75 hover:bg-black text-white border border-white/10 transition-colors cursor-pointer"
+                        title="Moderator options"
+                      >
+                        <MoreVertical className="w-3 h-3" />
+                      </button>
+                      
+                      {activeMenuVideoId === video.id && (
+                        <div className="absolute right-0 top-full mt-1 bg-slate-900 border border-white/10 rounded-xl p-1 flex flex-col gap-1 w-24 backdrop-blur-md z-30 shadow-2xl">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditTitle(video.title);
+                              setEditThumbnailFile(null);
+                              setEditThumbnailPreview(video.thumbnail);
+                              setEditingVideoId(video.id);
+                              setShowEditModal(true);
+                              setActiveMenuVideoId(null);
+                            }}
+                            className="text-[9px] text-left px-2 py-1 rounded-md hover:bg-brand-primary/20 text-white font-bold transition-colors"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteVideo(video.id);
+                              setActiveMenuVideoId(null);
+                            }}
+                            className="text-[9px] text-left px-2 py-1 rounded-md hover:bg-red-500/20 text-red-400 font-bold transition-colors"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       )}
                     </div>
+                  )}
 
-                    {/* Action buttons */}
-                    <div className="flex items-center gap-1 flex-shrink-0">
-                      {/* Download */}
-                      <button
-                        onClick={(e) => handleDownload(e, video)}
-                        className="w-7 h-7 rounded-lg flex items-center justify-center bg-[#059669]/90 hover:bg-[#047857] text-white transition-colors cursor-pointer"
-                        title="Download"
-                      >
-                        <Download className="w-3 h-3" />
-                      </button>
-                      {/* Share */}
-                      <button
-                        onClick={(e) => handleShare(e, video)}
-                        disabled={sharingId === video.id}
-                        className="w-7 h-7 rounded-lg flex items-center justify-center bg-[#2563eb]/90 hover:bg-[#1d4ed8] text-white transition-colors cursor-pointer disabled:opacity-50"
-                        title="Share"
-                      >
-                        {sharingId === video.id ? (
-                          <Loader2 className="w-3 h-3 animate-spin" />
-                        ) : copiedId === video.id ? (
-                          <Check className="w-3 h-3" />
-                        ) : (
-                          <Share2 className="w-3 h-3" />
-                        )}
-                      </button>
+                  {/* Bottom-Right Duration */}
+                  <div className="absolute bottom-1.5 right-1.5 bg-black/75 backdrop-blur-md px-1.5 py-0.5 rounded text-[8px] font-mono font-bold text-slate-300 shadow select-none">
+                    {getDurationBadge(video)}
+                  </div>
+
+                  {/* Hover play overlay */}
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200">
+                    <div className="p-3 rounded-full bg-gradient-to-tr from-[#06b6d4] to-[#3b82f6] text-white scale-90 group-hover:scale-100 transition-all duration-250 shadow-lg shadow-[#06b6d4]/30">
+                      <Play className="fill-white w-4 h-4 translate-x-0.5" />
                     </div>
+                  </div>
+                </div>
+
+                {/* Info Section — fixed structure, no overflow */}
+                <div className="flex flex-col gap-1 px-1 pt-1.5 pb-0.5 min-w-0">
+                  {/* Caption — single line only */}
+                  <p className="text-[10.5px] font-extrabold text-white truncate leading-tight group-hover:text-[#06b6d4] transition-colors">
+                    👑 {video.title}
+                  </p>
+
+                  {/* Meta row — views • size • date — all on one line */}
+                  <div className="flex items-center gap-1 text-[9px] text-zinc-500 font-bold leading-none truncate select-none">
+                    <span className="text-zinc-400">{formatViews(video.viewsCount, video.id)} views</span>
+                    {formatSize(video.size) && (
+                      <>
+                        <span className="text-zinc-600">•</span>
+                        <span>{formatSize(video.size)}</span>
+                      </>
+                    )}
+                    {formatDate(video.parsedAt) && (
+                      <>
+                        <span className="text-zinc-600">•</span>
+                        <span className="truncate">{formatDate(video.parsedAt)}</span>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex items-center gap-1.5 mt-1.5 pt-1.5 border-t border-white/[0.06]">
+
+                    {/* Bookmark — desktop only */}
+                    <button
+                      onClick={(e) => handleToggleFavorite(e, video.id)}
+                      className={`hidden md:flex flex-1 py-2 rounded-lg items-center justify-center border transition-all cursor-pointer ${
+                        favoriteIds.has(video.id)
+                          ? 'bg-brand-primary/10 border-brand-primary/20 text-brand-primary'
+                          : 'bg-[#0d0f12] border-zinc-800 text-[#94a3b8] hover:text-white hover:border-zinc-700'
+                      }`}
+                      title="Bookmark"
+                    >
+                      <Bookmark className={`w-3.5 h-3.5 ${favoriteIds.has(video.id) ? 'fill-brand-primary' : ''}`} />
+                    </button>
+
+                    {/* Download */}
+                    <button
+                      onClick={(e) => handleDownload(e, video)}
+                      className="flex-1 py-2 rounded-lg flex items-center justify-center bg-[#059669] hover:bg-[#047857] text-white border border-[#059669]/20 transition-colors cursor-pointer"
+                      title="Download"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                    </button>
+
+                    {/* Share */}
+                    <button
+                      onClick={(e) => handleShare(e, video)}
+                      disabled={sharingId === video.id}
+                      className="flex-1 py-2 rounded-lg flex items-center justify-center bg-[#2563eb] hover:bg-[#1d4ed8] text-white border border-[#2563eb]/20 transition-colors cursor-pointer disabled:opacity-50"
+                      title="Share Link"
+                    >
+                      {sharingId === video.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : copiedId === video.id ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Share2 className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+
+                    {/* Report — desktop only */}
+                    <button
+                      onClick={(e) => handleReport(e, video)}
+                      className="hidden md:flex flex-1 py-2 rounded-lg items-center justify-center bg-[#ef4444]/10 hover:bg-[#ef4444]/20 border border-[#ef4444]/20 text-[#ef4444] transition-colors cursor-pointer"
+                      title="Report"
+                    >
+                      <Flag className="w-3.5 h-3.5" />
+                    </button>
+
                   </div>
                 </div>
               </GlassCard>
