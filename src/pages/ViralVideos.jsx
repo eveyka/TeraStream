@@ -622,14 +622,14 @@ const ViralVideos = () => {
 
       {/* === FUTURISTIC SEARCH BAR === */}
       <div className="relative z-10 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#080b12]/70 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-3">
-        {/* Animated top border glow */}
-        <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#06b6d4]/60 to-transparent" />
-        <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#3b82f6]/30 to-transparent" />
+        {/* Animated top border glow — white */}
+        <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/30 to-transparent" />
+        <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
 
         <div className="relative flex items-center gap-2">
-          {/* Search Icon */}
-          <div className="flex-shrink-0 w-9 h-9 rounded-xl bg-[#06b6d4]/10 border border-[#06b6d4]/20 flex items-center justify-center">
-            <Search className="w-4 h-4 text-[#06b6d4]" />
+          {/* Search Icon — white tinted */}
+          <div className="flex-shrink-0 w-9 h-9 rounded-xl bg-white/[0.06] border border-white/[0.10] flex items-center justify-center">
+            <Search className="w-4 h-4 text-white/50" />
           </div>
 
           {/* Input */}
@@ -645,7 +645,7 @@ const ViralVideos = () => {
           {searchQuery ? (
             <button
               onClick={() => setSearchQuery('')}
-              className="flex-shrink-0 flex items-center gap-1.5 bg-[#06b6d4]/10 hover:bg-[#06b6d4]/20 border border-[#06b6d4]/25 rounded-lg px-2.5 py-1.5 text-[10px] font-black text-[#06b6d4] transition-all cursor-pointer"
+              className="flex-shrink-0 flex items-center gap-1.5 bg-white/[0.06] hover:bg-white/[0.10] border border-white/[0.12] rounded-lg px-2.5 py-1.5 text-[10px] font-black text-white/70 transition-all cursor-pointer"
             >
               <X className="w-3 h-3" />
               <span>{currentProcessedVideos.length} found</span>
@@ -675,11 +675,11 @@ const ViralVideos = () => {
                     : 'text-zinc-600 hover:text-zinc-400 hover:bg-white/[0.03] border border-transparent'
                 }`}
               >
-                {/* Active neon top line */}
+                {/* Active white neon top line */}
                 {isActive && (
-                  <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] rounded-full bg-[#06b6d4] shadow-[0_0_8px_rgba(6,182,212,0.8)]" />
+                  <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.6)]" />
                 )}
-                <Icon className={`w-3.5 h-3.5 flex-shrink-0 transition-all duration-300 ${isActive ? 'text-[#06b6d4] drop-shadow-[0_0_4px_rgba(6,182,212,0.8)]' : ''}`} />
+                <Icon className={`w-3.5 h-3.5 flex-shrink-0 transition-all duration-300 ${isActive ? 'text-white' : ''}`} />
                 <span className="hidden sm:inline truncate">{tab.name}</span>
               </button>
             );
