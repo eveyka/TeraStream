@@ -1346,6 +1346,29 @@ const Home = () => {
         </div>
       </div>
 
+      {/* Earn Coins Promo Card */}
+      <div 
+        onClick={() => navigate(user ? '/profile' : '/login')}
+        className="border border-[#fbbf24]/20 hover:border-[#fbbf24]/50 bg-[#16181d]/85 backdrop-blur-xl hover:bg-[#fbbf24]/[0.03] shadow-[0_0_15px_rgba(251,191,36,0.05)] hover:shadow-[0_0_30px_rgba(251,191,36,0.2)] rounded-2xl py-3 px-4 flex items-center justify-between cursor-pointer select-none transition-all duration-300 relative overflow-hidden group animate-fade-up z-10"
+      >
+        <div className="absolute inset-0 bg-gradient-to-r from-[#fbbf24]/5 via-transparent to-transparent pointer-events-none" />
+        <div className="flex items-center gap-2.5 min-w-0 relative z-10">
+          <span className="relative flex h-2 w-2 mr-1">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-[#fbbf24]"></span>
+          </span>
+          <span className="bg-gradient-to-r from-[#fbbf24] to-yellow-600 text-black text-[8px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0 animate-pulse border border-yellow-400/20">
+            FREE COINS
+          </span>
+          <span className="font-extrabold text-amber-200 group-hover:text-white truncate text-xs transition-colors">
+            {user ? '🪙 Watch Ads to Earn Free Premium Coins! Click Here to Claim 👉' : '🪙 Login & Watch Ads to Earn Free Premium Coins! Click Here 👉'}
+          </span>
+        </div>
+        <div className="w-6.5 h-6.5 rounded-full bg-[#fbbf24] group-hover:bg-[#fcd34d] flex items-center justify-center text-black shrink-0 ml-3 transition-all duration-300 shadow-md group-hover:shadow-[0_0_15px_rgba(251,191,36,0.5)] group-hover:scale-105">
+          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+        </div>
+      </div>
+
       {/* Adsterra Native Recommendation Ads */}
       <AdsterraNativeBanner />
 
