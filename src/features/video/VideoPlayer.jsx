@@ -132,9 +132,22 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
       if (isFreeUser) {
         setGuestLimitExceededVal(false);
-        const currentCount = user?.limitUsage?.count || 0;
+        let currentCount = user?.limitUsage?.count || 0;
+        const lastReset = user?.limitUsage?.lastReset;
         const watchedIds = user?.limitUsage?.watchedVideoIds || [];
-        const alreadyWatched = watchedIds.includes(videoId);
+        const limitResetDays = settings?.limitResetDays || 1;
+
+        if (lastReset) {
+          const now = new Date();
+          const lastResetDate = new Date(lastReset);
+          const diffTime = Math.abs(now - lastResetDate);
+          const diffDays = diffTime / (1000 * 60 * 60 * 24);
+          if (diffDays >= limitResetDays) {
+            currentCount = 0;
+          }
+        }
+
+        const alreadyWatched = currentCount === 0 ? false : watchedIds.includes(videoId);
 
         if (currentCount >= userLimit && !alreadyWatched) {
           setUserLimitExceeded(true);

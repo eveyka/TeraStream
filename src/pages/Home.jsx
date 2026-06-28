@@ -48,11 +48,23 @@ const isLimitExceeded = (user, settings, videoId) => {
   })();
 
   if (isFreeUser) {
-    const currentCount = user?.limitUsage?.count || 0;
+    let currentCount = user?.limitUsage?.count || 0;
+    const lastReset = user?.limitUsage?.lastReset;
     const watchedIds = user?.limitUsage?.watchedVideoIds || [];
-    const alreadyWatched = watchedIds.includes(videoId);
     const userLimit = settings?.userVideoLimit ?? 100;
+    const limitResetDays = settings?.limitResetDays || 1;
 
+    if (lastReset) {
+      const now = new Date();
+      const lastResetDate = new Date(lastReset);
+      const diffTime = Math.abs(now - lastResetDate);
+      const diffDays = diffTime / (1000 * 60 * 60 * 24);
+      if (diffDays >= limitResetDays) {
+        currentCount = 0;
+      }
+    }
+
+    const alreadyWatched = currentCount === 0 ? false : watchedIds.includes(videoId);
     return currentCount >= userLimit && !alreadyWatched;
   }
 
@@ -69,6 +81,26 @@ const isLimitExceeded = (user, settings, videoId) => {
   }
 
   return false;
+};
+
+const getFreeUserStats = (user, settings) => {
+  let watched = user?.limitUsage?.count || 0;
+  const lastReset = user?.limitUsage?.lastReset;
+  const limitResetDays = settings?.limitResetDays || 1;
+  const totalLimit = settings?.userVideoLimit ?? 100;
+
+  if (lastReset) {
+    const now = new Date();
+    const lastResetDate = new Date(lastReset);
+    const diffTime = Math.abs(now - lastResetDate);
+    const diffDays = diffTime / (1000 * 60 * 60 * 24);
+    if (diffDays >= limitResetDays) {
+      watched = 0;
+    }
+  }
+
+  const remaining = Math.max(0, totalLimit - watched);
+  return { watched, remaining, totalLimit };
 };
 
 const Home = () => {
@@ -1870,49 +1902,55 @@ const Home = () => {
         </div>
       )}
 
-      {/* Premium Trial Banner Card (Only shown to registered free users) */}
-      {user && user.role === 'user' && (
-        <div className="border border-[#fbbf24]/30 bg-[#fbbf24]/5 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 bg-[#fbbf24] rounded-xl flex items-center justify-center shadow-lg shadow-yellow-500/10">
-              <Crown className="text-black fill-black w-5.5 h-5.5" />
-            </div>
-            <div className="flex flex-col text-left">
-              <h4 className="text-sm font-extrabold text-white">Free Premium Trial</h4>
-              <p className="text-xs text-[#94a3b8] font-bold mt-1">
-                {!trialClaimed 
-                  ? 'Claim 10 min free trial — starts instantly!' 
-                  : trialTimeRemaining > 0 
-                    ? 'Trial Active — time remaining (wall-clock)' 
-                    : 'Trial expired — claim +24h to extend!'}
-              </p>
-            </div>
-          </div>
-          
-          {!trialClaimed ? (
-            <button
-              onClick={handleClaimTrial}
-              className="bg-[#fbbf24] hover:bg-[#d97706] text-black text-xs font-black py-2.5 px-5 rounded-xl transition-all duration-200 cursor-pointer shadow-md active:scale-95 whitespace-nowrap"
-            >
-              Claim 10 Min Free
-            </button>
-          ) : trialTimeRemaining > 0 ? (
-            <div className="flex flex-col items-end gap-1">
-              <div className="bg-[#fbbf24]/10 border border-[#fbbf24]/30 text-[#fbbf24] font-mono font-black text-xs px-4 py-2.5 rounded-xl flex items-center gap-2 select-none tracking-wider">
-                <span className="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
-                <span>{formatCountdown(trialTimeRemaining)}</span>
+      {/* Daily Video Watch Limit Progress (Only shown to registered free users) */}
+      {user && user.role === 'user' && (() => {
+        const { watched, remaining, totalLimit } = getFreeUserStats(user, settings);
+        const percent = Math.min(100, Math.round((watched / totalLimit) * 100));
+
+        return (
+          <div className="border border-white/10 bg-white/[0.02] backdrop-blur-md rounded-2xl p-5 flex flex-col gap-4 animate-fade-up">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-brand-primary/10 border border-brand-primary/30 rounded-xl flex items-center justify-center shadow-lg shadow-brand-primary/5">
+                  <Play className="text-brand-primary fill-brand-primary/20 w-5 h-5 animate-pulse" />
+                </div>
+                <div className="flex flex-col text-left">
+                  <h4 className="text-sm font-extrabold text-white">Daily Watch Limit</h4>
+                  <p className="text-xs text-brand-muted font-bold mt-0.5">
+                    You have watched {watched} of {totalLimit} free videos today
+                  </p>
+                </div>
+              </div>
+              
+              <div className="flex items-center gap-3 self-start sm:self-auto">
+                <div className="bg-brand-primary/10 border border-brand-primary/20 text-brand-primary font-black text-xs px-3.5 py-1.5 rounded-lg select-none">
+                  {remaining} Remaining
+                </div>
+                <button
+                  onClick={() => navigate('/coins')}
+                  className="bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20 text-amber-400 text-xs font-black py-1.5 px-3.5 rounded-lg transition-all cursor-pointer select-none active:scale-95 whitespace-nowrap"
+                >
+                  Get More Plays
+                </button>
               </div>
             </div>
-          ) : (
-            <button
-              onClick={handleClaimTrial}
-              className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-black py-2.5 px-5 rounded-xl transition-all duration-200 cursor-pointer shadow-md active:scale-95 whitespace-nowrap"
-            >
-              +24h Add Time
-            </button>
-          )}
-        </div>
-      )}
+
+            {/* Progress Bar */}
+            <div className="w-full">
+              <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden border border-white/5">
+                <div 
+                  className="h-full bg-gradient-to-r from-brand-primary to-purple-600 transition-all duration-500 rounded-full"
+                  style={{ width: `${percent}%` }}
+                />
+              </div>
+              <div className="flex justify-between items-center mt-1.5">
+                <span className="text-[10px] text-brand-muted font-bold">{percent}% Used</span>
+                <span className="text-[10px] text-brand-muted font-bold">{watched}/{totalLimit} Videos</span>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Account Protected Log Lists */}
       {(!user || isGuest) ? (
