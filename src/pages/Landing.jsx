@@ -164,32 +164,32 @@ const Landing = () => {
           </div>
           
           <h1 className="text-3xl md:text-5xl lg:text-6xl font-black leading-[1.1] tracking-tight">
-            <span className="text-white">Stream Any </span>
+            <span className="text-slate-900 dark:text-white">Stream Any </span>
             <span className="bg-clip-text text-transparent bg-gradient-to-r from-[#06b6d4] via-[#3b82f6] to-[#8b5cf6] animate-gradient-x">TeraBox Video</span>
             <br />
-            <span className="text-white">Instantly Online</span>
+            <span className="text-slate-900 dark:text-white">Instantly Online</span>
           </h1>
-          <p className="text-sm md:text-base text-[#94a3b8] font-medium max-w-xl mx-auto leading-relaxed">
+          <p className="text-sm md:text-base text-slate-600 dark:text-[#94a3b8] font-medium max-w-xl mx-auto leading-relaxed">
             No app. No login required. Paste your TeraBox link and stream or download at full HD quality — completely free.
           </p>
         </div>
 
         {/* Parser Box */}
         <div className="animate-fade-up" style={{ animationDelay: '0.1s' }}>
-          <div className="cyber-card-glow bg-slate-900/60 backdrop-blur-xl border border-cyan-500/10 rounded-3xl p-5 md:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.6)] relative overflow-hidden bg-cyber-grid animate-neon-pulse">
+          <div className="cyber-card-glow bg-white/70 dark:bg-slate-900/60 backdrop-blur-xl border border-slate-200/80 dark:border-cyan-500/10 rounded-3xl p-5 md:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.06)] dark:shadow-[0_24px_80px_rgba(0,0,0,0.6)] relative overflow-hidden bg-cyber-grid animate-neon-pulse">
             <form onSubmit={(e) => handleAction(e, 'play')} className="flex flex-col gap-4 relative z-10">
               <div className="flex flex-col gap-3">
                 
                 {/* URL input */}
-                <div className="relative flex items-center gap-2 p-1.5 bg-black/50 border border-white/10 rounded-2xl transition-all duration-300 focus-within:border-cyan-500/80 focus-within:shadow-[0_0_30px_rgba(6,182,212,0.25)]">
-                  <Link2 className="text-cyan-400/85 w-4.5 h-4.5 animate-pulse shrink-0 ml-3.5" />
+                <div className="relative flex items-center gap-2 p-1.5 bg-slate-100/90 dark:bg-black/50 border border-slate-200/80 dark:border-white/10 rounded-2xl transition-all duration-300 focus-within:border-cyan-500/80 focus-within:shadow-[0_0_30px_rgba(6,182,212,0.25)]">
+                  <Link2 className="text-cyan-500/80 dark:text-cyan-400/85 w-4.5 h-4.5 animate-pulse shrink-0 ml-3.5" />
                   <input
                     type="text"
                     required
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
                     placeholder="Paste your TeraBox link here..."
-                    className="no-focus-glow flex-1 min-w-0 bg-transparent border-0 px-2 py-3 text-sm text-white placeholder-slate-600 font-semibold focus:outline-none focus:ring-0 focus:border-transparent"
+                    className="no-focus-glow flex-1 min-w-0 bg-transparent border-0 px-2 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 font-semibold focus:outline-none focus:ring-0 focus:border-transparent"
                   />
                   <button
                     type="button"

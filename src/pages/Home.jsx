@@ -1151,13 +1151,12 @@ const Home = () => {
           </button>
         </div>
       )}
-
       {/* Header welcome banner */}
       <div className="flex flex-col gap-2 md:gap-3 text-center mt-2 animate-fade-up z-10">
         <h1 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-black tracking-tighter leading-none select-none">
-          <span className="text-white">Tera</span>
+          <span className="text-slate-900 dark:text-white">Tera</span>
           <span className="bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500 animate-gradient-x font-black">Stream</span>
-          <span className="text-[#94a3b8] font-light"> Player</span>
+          <span className="text-slate-500 dark:text-[#94a3b8] font-light"> Player</span>
         </h1>
         {user && user.role === 'premium' ? (
           <div className="flex justify-center mt-1">
@@ -1181,7 +1180,7 @@ const Home = () => {
           <div className="flex justify-center mt-1">
             <button 
               onClick={() => navigate('/profile')} 
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.03] hover:bg-white/[0.07] border border-white/5 hover:border-white/10 text-[#94a3b8] hover:text-white text-[10px] font-black tracking-wide uppercase transition-all duration-200 cursor-pointer select-none"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-white/[0.03] hover:bg-slate-200 dark:hover:bg-white/[0.07] border border-slate-200 dark:border-white/5 hover:border-slate-300 dark:hover:border-white/10 text-slate-500 dark:text-[#94a3b8] hover:text-slate-800 dark:hover:text-white text-[10px] font-black tracking-wide uppercase transition-all duration-200 cursor-pointer select-none"
             >
               <Crown className="w-3.5 h-3.5 text-[#fbbf24] fill-[#fbbf24]" />
               <span>Plans from ₹{startingPrice} · Upgrade to Premium</span>
@@ -1194,18 +1193,18 @@ const Home = () => {
 
 
       {/* Parser Box */}
-      <div className="cyber-card-glow bg-slate-900/60 backdrop-blur-xl border border-cyan-500/10 rounded-3xl p-5 md:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.6)] relative overflow-hidden animate-fade-up z-10 bg-cyber-grid">
+      <div className="cyber-card-glow bg-white/70 dark:bg-slate-900/60 backdrop-blur-xl border border-slate-200/80 dark:border-cyan-500/10 rounded-3xl p-5 md:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.06)] dark:shadow-[0_24px_80px_rgba(0,0,0,0.6)] relative overflow-hidden animate-fade-up z-10 bg-cyber-grid">
         <form onSubmit={(e) => handleAction(e, 'play')} className="flex flex-col gap-4 relative z-10">
           
           {/* Input wrapper with embedded PASTE button */}
           <div 
             ref={searchContainerRef} 
-            className="relative flex items-center gap-2 p-1.5 bg-black/50 border border-white/10 rounded-2xl transition-all duration-300 focus-within:border-cyan-500/30 focus-within:animate-neon-pulse"
+            className="relative flex items-center gap-2 p-1.5 bg-slate-100/90 dark:bg-black/50 border border-slate-200/80 dark:border-white/10 rounded-2xl transition-all duration-300 focus-within:border-cyan-500/30 focus-within:animate-neon-pulse"
           >
             {suggestionsLoading ? (
-              <Loader2 className="text-cyan-400 w-4.5 h-4.5 animate-spin shrink-0 ml-3.5" />
+              <Loader2 className="text-cyan-500 dark:text-cyan-400 w-4.5 h-4.5 animate-spin shrink-0 ml-3.5" />
             ) : (
-              <Link2 className="text-cyan-400/85 w-4.5 h-4.5 animate-pulse shrink-0 ml-3.5" />
+              <Link2 className="text-cyan-500/80 dark:text-cyan-400/85 w-4.5 h-4.5 animate-pulse shrink-0 ml-3.5" />
             )}
             <input
               type="text"
@@ -1214,7 +1213,7 @@ const Home = () => {
               onChange={(e) => setUrl(e.target.value)}
               onFocus={() => { if (suggestions.length > 0) setShowSuggestions(true); }}
               placeholder="Paste your TeraBox link here..."
-              className="no-focus-glow flex-1 min-w-0 bg-transparent border-0 px-2 py-3 text-sm text-white placeholder-slate-600 font-semibold focus:outline-none focus:ring-0 focus:border-transparent"
+              className="no-focus-glow flex-1 min-w-0 bg-transparent border-0 px-2 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 font-semibold focus:outline-none focus:ring-0 focus:border-transparent"
             />
             <button
               type="button"
