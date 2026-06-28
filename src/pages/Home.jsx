@@ -32,11 +32,51 @@ const LazyThumbnail = ({ src, alt }) => {
   );
 };
 
+const isLimitExceeded = (user, settings, videoId) => {
+  if (!videoId) return false;
+  const isPremiumOrAdmin = user && (user.role === 'premium' || user.role === 'admin');
+  if (isPremiumOrAdmin) return false;
+
+  const freeAccessActive = settings?.freeAccessActive ?? true;
+  if (!freeAccessActive) return false;
+
+  const isFreeUser = user && user.role === 'user';
+  const isGuestUser = !user || user.role === 'guest';
+  const dateKey = (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  })();
+
+  if (isFreeUser) {
+    const currentCount = user?.limitUsage?.count || 0;
+    const watchedIds = user?.limitUsage?.watchedVideoIds || [];
+    const alreadyWatched = watchedIds.includes(videoId);
+    const userLimit = settings?.userVideoLimit ?? 100;
+
+    return currentCount >= userLimit && !alreadyWatched;
+  }
+
+  if (isGuestUser) {
+    const guestWatchKey = `guest_played_videos_${dateKey}`;
+    let watchedVideos = [];
+    try {
+      watchedVideos = JSON.parse(localStorage.getItem(guestWatchKey) || '[]');
+    } catch (_) {}
+    const alreadyWatched = watchedVideos.includes(videoId);
+    const guestLimit = settings?.guestVideoLimit ?? 5;
+
+    return watchedVideos.length >= guestLimit && !alreadyWatched;
+  }
+
+  return false;
+};
+
 const Home = () => {
-  const { user, isGuest, isAdmin, updateProfileState } = useAuth();
+  const { user, isGuest, isAdmin, updateProfileState, settings } = useAuth();
   const toast = useToast();
 
   const [coinAlert, setCoinAlert] = useState(false);
+  const [showLimitModal, setShowLimitModal] = useState(false);
 
   const handleMouseMove = (e) => {
     const card = e.currentTarget;
@@ -564,6 +604,12 @@ const Home = () => {
 
     if (location.state?.video && location.state.video.id === videoId && location.state.video.dlink) {
       const data = location.state.video;
+      if (isLimitExceeded(user, settings, data.id)) {
+        setShowLimitModal(true);
+        setVideo(null);
+        setSearchParams({}, { replace: true });
+        return;
+      }
       lastLoadedRef.current = { videoId, uid: currentUid };
       setVideo({
         ...data,
@@ -584,12 +630,25 @@ const Home = () => {
     setVideo(null);
 
     const loadVideoDetails = async () => {
+      if (isLimitExceeded(user, settings, videoId)) {
+        setShowLimitModal(true);
+        setVideo(null);
+        setSearchParams({}, { replace: true });
+        return;
+      }
+
       setLoadingVideo(true);
       setVideoError(null);
       try {
         const resDetail = await api.get(`/video/details?id=${videoId}`);
         if (resDetail.data.status === 'success') {
           const data = resDetail.data.data;
+          if (isLimitExceeded(user, settings, data.id)) {
+            setShowLimitModal(true);
+            setVideo(null);
+            setSearchParams({}, { replace: true });
+            return;
+          }
           lastLoadedRef.current = { videoId, uid: currentUid };
           setVideo({
             ...data,
@@ -935,6 +994,13 @@ const Home = () => {
         }
         
         if (actionType === 'play') {
+          if (isLimitExceeded(user, settings, video.id)) {
+            setShowLimitModal(true);
+            setVideo(null);
+            setLoading(false);
+            setActiveAction(null);
+            return;
+          }
           const currentUid = user ? user.uid : 'guest';
           lastLoadedRef.current = { videoId: video.id, uid: currentUid };
           setResumeProgress(0);
@@ -2372,6 +2438,85 @@ const Home = () => {
               </button>
             </form>
           </GlassCard>
+        </div>
+      )}
+
+      {/* Daily Play Limit Exceeded Modal */}
+      {showLimitModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-fadeIn">
+          <div className="relative w-full max-w-md p-6 md:p-8 border border-white/10 bg-[#090b0f]/90 backdrop-blur-2xl rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.5)] text-center flex flex-col items-center gap-5">
+            {/* Close Button */}
+            <button 
+              onClick={() => setShowLimitModal(false)}
+              className="absolute top-4 right-4 p-2 rounded-full bg-white/5 border border-white/5 text-[#94a3b8] hover:text-white transition-colors cursor-pointer hover:bg-white/10"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            {/* Glowing Crown Icon */}
+            <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-[#fbbf24] to-yellow-600 flex items-center justify-center text-black shadow-lg shadow-yellow-500/10 animate-bounce">
+              <Crown className="w-8 h-8 fill-current" />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <h3 className="text-lg md:text-xl font-black text-white uppercase tracking-wider">
+                Daily Limit Reached
+              </h3>
+              <p className="text-xs text-brand-muted leading-relaxed px-2">
+                {isGuest 
+                  ? `Guest users can watch up to ${settings?.guestVideoLimit ?? 5} free videos daily. Register a free account to get ${settings?.userVideoLimit ?? 100} free videos, or unlock unlimited access with VIP Premium!` 
+                  : `You have reached your daily watch limit of ${settings?.userVideoLimit ?? 100} videos. Upgrade to VIP Premium or redeem your coins for free plans!`
+                }
+              </p>
+            </div>
+
+            {/* Buttons Grid */}
+            <div className="flex flex-col gap-3 w-full mt-2">
+              <button
+                onClick={() => {
+                  setShowLimitModal(false);
+                  navigate('/buy-premium');
+                }}
+                className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-[#fbbf24] to-yellow-600 hover:from-[#fcd34d] hover:to-amber-500 text-black font-black text-xs uppercase tracking-wider transition-all select-none active:scale-[0.98] cursor-pointer shadow-md shadow-amber-500/10 flex items-center justify-center gap-2"
+              >
+                <Crown className="w-4 h-4 fill-current" />
+                <span>Buy Premium Plan</span>
+              </button>
+
+              {!isGuest && (
+                <button
+                  onClick={() => {
+                    setShowLimitModal(false);
+                    navigate('/coins');
+                  }}
+                  className="w-full py-3.5 px-6 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-black text-xs uppercase tracking-wider transition-all select-none active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <Coins className="w-4 h-4 text-[#fbbf24] fill-[#fbbf24]/20" />
+                  <span>Claim with Coins ({user?.coins || 0})</span>
+                </button>
+              )}
+
+              {isGuest && (
+                <button
+                  onClick={() => {
+                    setShowLimitModal(false);
+                    navigate('/register');
+                  }}
+                  className="w-full py-3.5 px-6 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-black text-xs uppercase tracking-wider transition-all select-none active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  <span>Register Free Account</span>
+                </button>
+              )}
+
+              <button
+                onClick={() => setShowLimitModal(false)}
+                className="w-full py-3 text-slate-500 hover:text-slate-400 text-[10px] font-black uppercase tracking-widest mt-1 cursor-pointer"
+              >
+                Close &amp; Go Back
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
