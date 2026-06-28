@@ -7,7 +7,7 @@ import {
   Settings, Download, Share2, Heart, HeartOff, CheckCircle2, Loader2, X, ExternalLink, Crown, Crop
 } from 'lucide-react';
 
-const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "", rawUrl, shortUrl, fs_id, thumbnail, onPlayTracked, isMini = false, activeCookie = "", activeCookieServerName = "" }) => {
+const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0, hlsMasterUrl, size, videoRef: externalVideoRef, hideActions = false, autoPlay = false, poster = "", rawUrl, shortUrl, fs_id, thumbnail, onPlayTracked, isMini = false, activeCookie = "", activeCookieServerName = "", onSpeedUpStateChange }) => {
   const { isLoggedIn, isGuest, user, settings } = useAuth();
   const defaultVideoRef = useRef(null);
   const videoRef = externalVideoRef || defaultVideoRef;
@@ -514,6 +514,15 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       setIsRefreshingStream(false);
     }
   };
+
+  useEffect(() => {
+    if (onSpeedUpStateChange) {
+      onSpeedUpStateChange({
+        handleSpeedUp,
+        isSpeedingUp
+      });
+    }
+  }, [isSpeedingUp, currentActiveCookie, videoId]);
 
   // Sync stream mode and reset warnings when HLS URL changes
   useEffect(() => {
@@ -1889,20 +1898,6 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
                   )}
                 </div>
               )}
-
-              {/* Speed Up Button (Switch Server/Cookie) */}
-              <button
-                onClick={handleSpeedUp}
-                disabled={isSpeedingUp}
-                className="text-white hover:text-brand-primary transition-colors flex items-center gap-1 text-[9px] md:text-xs font-black bg-brand-primary/15 border border-brand-primary/20 px-1.5 py-0.5 md:px-2 md:py-1 rounded-md"
-                title="Switch server/cookie to speed up video streaming"
-              >
-                {isSpeedingUp ? (
-                  <Loader2 className="w-3 h-3 animate-spin text-brand-primary" />
-                ) : (
-                  <span className="text-brand-primary">⚡ Speed Up</span>
-                )}
-              </button>
 
               {/* Speed Controller */}
               <button 

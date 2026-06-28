@@ -145,6 +145,7 @@ const Home = () => {
   const [video, setVideo] = useState(null);
   const [loadingVideo, setLoadingVideo] = useState(false);
   const [videoError, setVideoError] = useState(null);
+  const [speedUpState, setSpeedUpState] = useState({ handleSpeedUp: null, isSpeedingUp: false });
   const [isFavorited, setIsFavorited] = useState(false);
   const [copied, setCopied] = useState(false);
   const [resumeProgress, setResumeProgress] = useState(0);
@@ -1708,6 +1709,7 @@ const Home = () => {
                     thumbnail={video.thumbnail}
                     activeCookie={video.activeCookie}
                     activeCookieServerName={video.activeCookieServerName}
+                    onSpeedUpStateChange={setSpeedUpState}
                     onPlayTracked={(earnedCoin, coins, limitUsage) => {
                       if (user) {
                         const updatedUser = { ...user };
@@ -1733,10 +1735,27 @@ const Home = () => {
                 </h3>
 
                 {/* Mobile Subtitle line */}
-                <div className="flex md:hidden items-center gap-2 text-[10px] text-brand-muted font-bold mt-0.5">
+                <div className="flex md:hidden items-center gap-2 text-[10px] text-brand-muted font-bold mt-0.5 flex-wrap">
                   <span>{video.size || '720P'}</span>
                   <span>•</span>
                   <span className="text-[#fbbf24]">{getQualityBadge(video.size)}</span>
+                  {user && (user.role === 'premium' || user.role === 'admin') && speedUpState.handleSpeedUp && (
+                    <>
+                      <span>•</span>
+                      <button
+                        onClick={speedUpState.handleSpeedUp}
+                        disabled={speedUpState.isSpeedingUp}
+                        className="text-amber-400 hover:text-amber-300 transition-colors flex items-center gap-1 text-[10px] font-black bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full cursor-pointer select-none"
+                        title="Switch server/cookie to speed up video streaming"
+                      >
+                        {speedUpState.isSpeedingUp ? (
+                          <Loader2 className="w-3 h-3 animate-spin text-amber-400" />
+                        ) : (
+                          <span className="flex items-center gap-0.5">⚡ Speed Up</span>
+                        )}
+                      </button>
+                    </>
+                  )}
                 </div>
 
                 {/* Mobile-optimized Youtube/Reels style Action Bar */}
@@ -1825,6 +1844,22 @@ const Home = () => {
                   <span className="bg-[#272930] text-[#94a3b8] text-[10px] md:text-xs font-black px-4 py-2.5 rounded-full leading-none">
                     {video.size || '720P'}
                   </span>
+
+                  {/* Speed Up Button for Premium / Admin */}
+                  {user && (user.role === 'premium' || user.role === 'admin') && speedUpState.handleSpeedUp && (
+                    <button
+                      onClick={speedUpState.handleSpeedUp}
+                      disabled={speedUpState.isSpeedingUp}
+                      className="bg-amber-500/15 border border-amber-500/30 hover:bg-amber-500/25 text-amber-400 text-[10px] md:text-xs font-black px-4 py-2.5 rounded-full flex items-center gap-1.5 transition-colors cursor-pointer select-none disabled:opacity-50"
+                      title="Switch server/cookie to speed up video streaming"
+                    >
+                      {speedUpState.isSpeedingUp ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400" />
+                      ) : (
+                        <span className="flex items-center gap-1">⚡ Speed Up</span>
+                      )}
+                    </button>
+                  )}
 
                   {/* Share Button */}
                   <button
