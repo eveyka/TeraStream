@@ -762,7 +762,7 @@ const ViralVideos = () => {
                 hover={false}
               >
                 {/* Fixed-size Thumbnail */}
-                <div className="w-full h-44 rounded-xl bg-black/30 overflow-hidden relative select-none">
+                <div className="w-full aspect-[3/4] rounded-xl bg-black/30 overflow-hidden relative select-none">
                   <ShimmerImage 
                     src={video.thumbnail || 'https://picsum.photos/300/400'} 
                     alt={video.title} 
