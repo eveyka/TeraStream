@@ -5,7 +5,8 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { 
   ShieldAlert, Users, Play, Download, DollarSign, 
-  Activity, Server, Megaphone, Send, CheckCircle2, UserCheck, Cookie, RefreshCw, Eye, EyeOff, Key, Crown, RotateCcw
+  Activity, Server, Megaphone, Send, CheckCircle2, UserCheck, Cookie, RefreshCw, Eye, EyeOff, Key, Crown, RotateCcw,
+  BarChart2, Clock, Flame, Trophy
 } from 'lucide-react';
 
 const AdminDashboard = () => {
@@ -26,6 +27,26 @@ const AdminDashboard = () => {
   const [imagePreview, setImagePreview] = useState('');
   const [broadcastLoading, setBroadcastLoading] = useState(false);
   const [broadcastSuccess, setBroadcastSuccess] = useState(false);
+
+  // User Video Analytics States
+  const [analyticsData, setAnalyticsData] = useState(null);
+  const [loadingAnalytics, setLoadingAnalytics] = useState(false);
+  const [analyticsTab, setAnalyticsTab] = useState('recent'); // 'recent' | 'overall'
+
+  const fetchAnalytics = async (silent = false) => {
+    const isSilent = silent === true;
+    if (!isSilent) setLoadingAnalytics(true);
+    try {
+      const res = await api.get('/admin/user-analytics');
+      if (res.data.status === 'success') {
+        setAnalyticsData(res.data.data);
+      }
+    } catch (err) {
+      console.error('[Admin Analytics Frontend Error]:', err);
+    } finally {
+      if (!isSilent) setLoadingAnalytics(false);
+    }
+  };
 
   // Announcements Management States
   const [adminPosts, setAdminPosts] = useState([]);
@@ -410,6 +431,7 @@ const AdminDashboard = () => {
     fetchAdminPosts();
     fetchSysSettings();
     fetchTickets();
+    fetchAnalytics();
   }, []);
 
   useEffect(() => {
@@ -788,6 +810,198 @@ const AdminDashboard = () => {
               </div>
             </GlassCard>
           </div>
+
+          {/* 📊 User Video Watch Analytics Panel */}
+          <GlassCard className="border border-white/5 flex flex-col gap-6 p-6" hover={false}>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 bg-cyan-500/10 text-cyan-400 rounded-xl border border-cyan-500/20">
+                  <Activity className="w-5 h-5 animate-pulse" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-white flex items-center gap-2">
+                    <span>User Video Watch Analytics</span>
+                    <span className="text-[10px] bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 px-2 py-0.5 rounded-full uppercase font-black">Live</span>
+                  </h3>
+                  <p className="text-xs text-brand-muted">Real-time video streaming analysis & user activity tracking</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => fetchAnalytics(false)}
+                  disabled={loadingAnalytics}
+                  className="bg-white/5 hover:bg-white/10 text-white text-xs font-bold px-3.5 py-2 rounded-xl border border-white/10 flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingAnalytics ? 'animate-spin text-cyan-400' : ''}`} />
+                  <span>Refresh Data</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Realtime Summary Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-slate-900/60 border border-white/5 p-4 rounded-xl flex items-center gap-3">
+                <div className="p-2.5 bg-blue-500/10 text-blue-400 rounded-lg">
+                  <Clock className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider block">Active Streamers (Last 60m)</span>
+                  <span className="text-xl font-black text-white">{analyticsData?.summary?.activeUsersLast60Mins ?? 0} Users</span>
+                </div>
+              </div>
+
+              <div className="bg-slate-900/60 border border-white/5 p-4 rounded-xl flex items-center gap-3">
+                <div className="p-2.5 bg-amber-500/10 text-amber-400 rounded-lg">
+                  <Flame className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider block">Videos Watched (Last 60m)</span>
+                  <span className="text-xl font-black text-white">{analyticsData?.summary?.totalRecentStreams ?? 0} Plays</span>
+                </div>
+              </div>
+
+              <div className="bg-slate-900/60 border border-white/5 p-4 rounded-xl flex items-center gap-3">
+                <div className="p-2.5 bg-emerald-500/10 text-emerald-400 rounded-lg">
+                  <Trophy className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[10px] text-brand-muted font-bold uppercase tracking-wider block">Top Streamer (Last 60m)</span>
+                  <span className="text-sm font-black text-emerald-400 truncate max-w-[150px] block">{analyticsData?.summary?.topRecentUser || 'None'}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Tab Toggle */}
+            <div className="flex flex-wrap items-center gap-2 border-b border-white/5 pb-2 mt-2">
+              <button
+                onClick={() => setAnalyticsTab('recent')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                  analyticsTab === 'recent'
+                    ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
+                    : 'text-brand-muted hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>Recent Watch Activity (Last 60 Mins)</span>
+              </button>
+
+              <button
+                onClick={() => setAnalyticsTab('overall')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                  analyticsTab === 'overall'
+                    ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                    : 'text-brand-muted hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <Trophy className="w-3.5 h-3.5" />
+                <span>Top Viewers Leaderboard (Overall)</span>
+              </button>
+            </div>
+
+            {/* Table Views */}
+            {loadingAnalytics ? (
+              <div className="text-center py-8 text-brand-muted text-xs font-semibold">Loading stream analytics...</div>
+            ) : (
+              <div>
+                {analyticsTab === 'recent' ? (
+                  /* Last 60 Mins Active Users Table */
+                  <div className="overflow-x-auto">
+                    {analyticsData?.recentActiveUsers?.length === 0 ? (
+                      <div className="text-center py-8 text-brand-muted text-xs">No active video streaming recorded in the last 60 minutes.</div>
+                    ) : (
+                      <table className="w-full text-left text-xs text-brand-muted">
+                        <thead className="bg-white/[0.02] uppercase text-[9px] tracking-wider text-white/50 border-b border-white/5">
+                          <tr>
+                            <th className="py-3 px-4">User</th>
+                            <th className="py-3 px-4">Role</th>
+                            <th className="py-3 px-4 text-center">Videos (Last 60m)</th>
+                            <th className="py-3 px-4 text-center">Total Lifetime Streams</th>
+                            <th className="py-3 px-4 text-right">Last Watched Time</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/5">
+                          {analyticsData?.recentActiveUsers?.map((u, idx) => (
+                            <tr key={u.uid + idx} className="hover:bg-white/[0.02] transition-colors">
+                              <td className="py-3 px-4 font-bold text-white flex items-center gap-2.5">
+                                <span className="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-[10px] font-black">{idx + 1}</span>
+                                <div className="flex flex-col min-w-0">
+                                  <span className="text-white truncate max-w-[180px]">{u.username}</span>
+                                  <span className="text-[10px] text-brand-muted truncate max-w-[180px]">{u.email}</span>
+                                </div>
+                              </td>
+                              <td className="py-3 px-4">
+                                <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
+                                  u.role === 'admin' ? 'bg-cyan-500/20 text-cyan-400' : u.role === 'premium' ? 'bg-amber-500/20 text-amber-400' : 'bg-white/10 text-white/70'
+                                }`}>
+                                  {u.role}
+                                </span>
+                              </td>
+                              <td className="py-3 px-4 text-center font-black text-cyan-400 text-sm">
+                                🔥 {u.recentCount} vids
+                              </td>
+                              <td className="py-3 px-4 text-center font-bold text-white/80">
+                                {u.totalStreams}
+                              </td>
+                              <td className="py-3 px-4 text-right text-[11px] text-white/90 font-mono">
+                                {u.lastWatchedAt ? new Date(u.lastWatchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                ) : (
+                  /* Top Viewers Overall Table */
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs text-brand-muted">
+                      <thead className="bg-white/[0.02] uppercase text-[9px] tracking-wider text-white/50 border-b border-white/5">
+                        <tr>
+                          <th className="py-3 px-4">Rank & User</th>
+                          <th className="py-3 px-4">Role</th>
+                          <th className="py-3 px-4 text-center">Total Videos Watched</th>
+                          <th className="py-3 px-4 text-center">Total Downloads</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5">
+                        {analyticsData?.topViewersOverall?.map((u, idx) => (
+                          <tr key={u.uid} className="hover:bg-white/[0.02] transition-colors">
+                            <td className="py-3 px-4 font-bold text-white flex items-center gap-2.5">
+                              <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black ${
+                                idx === 0 ? 'bg-amber-400 text-black shadow-[0_0_10px_rgba(251,191,36,0.5)]' :
+                                idx === 1 ? 'bg-slate-300 text-black' :
+                                idx === 2 ? 'bg-amber-700 text-white' : 'bg-white/10 text-white/70'
+                              }`}>
+                                {idx + 1}
+                              </span>
+                              <div className="flex flex-col min-w-0">
+                                <span className="text-white truncate max-w-[180px]">{u.username}</span>
+                                <span className="text-[10px] text-brand-muted truncate max-w-[180px]">{u.email}</span>
+                              </div>
+                            </td>
+                            <td className="py-3 px-4">
+                              <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
+                                u.role === 'admin' ? 'bg-cyan-500/20 text-cyan-400' : u.role === 'premium' ? 'bg-amber-500/20 text-amber-400' : 'bg-white/10 text-white/70'
+                              }`}>
+                                {u.role}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 text-center font-black text-amber-400 text-sm">
+                              🎬 {u.totalStreams}
+                            </td>
+                            <td className="py-3 px-4 text-center font-bold text-white/80">
+                              📥 {u.totalDownloads}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+          </GlassCard>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             
