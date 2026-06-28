@@ -755,154 +755,107 @@ const ViralVideos = () => {
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 md:gap-5.5">
             {currentProcessedVideos.map((video) => (
-              <GlassCard 
-                key={video.id} 
+              {/* === VIDEO CARD — thumbnail 80%, info 20% overlay === */}
+              <GlassCard
+                key={video.id}
                 onClick={() => playVideo(video)}
-                className="flex flex-col gap-0 border border-white/[0.05] bg-[#10131a]/80 p-1.5 cursor-pointer group hover:border-white/[0.14] transition-all duration-300 rounded-2xl overflow-hidden"
+                className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden cursor-pointer group border border-white/[0.05] hover:border-white/[0.14] transition-all duration-300 bg-black select-none"
                 hover={false}
               >
-                {/* Fixed-size Thumbnail */}
-                <div className="w-full aspect-[3/4] rounded-xl bg-black/30 overflow-hidden relative select-none">
-                  <ShimmerImage 
-                    src={video.thumbnail || 'https://picsum.photos/300/400'} 
-                    alt={video.title} 
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" 
-                  />
-                  
-                  {/* Top-Left Quality Badge */}
-                  <div className="absolute top-2 left-2 bg-[#06b6d4] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow-[0_2px_8px_rgba(6,182,212,0.4)] select-none">
-                    {getQualityBadge(video.size)}
+                {/* Thumbnail — fills full card */}
+                <ShimmerImage
+                  src={video.thumbnail || 'https://picsum.photos/300/400'}
+                  alt={video.title}
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+
+                {/* Quality badge — top left */}
+                <div className="absolute top-2 left-2 z-10 bg-[#06b6d4] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow-[0_2px_8px_rgba(6,182,212,0.5)]">
+                  {getQualityBadge(video.size)}
+                </div>
+
+                {/* Admin menu — top right */}
+                {isAdmin && (
+                  <div className="absolute top-2 right-2 z-20 flex flex-col items-end">
+                    <button
+                      onClick={(e) => toggleMenu(e, video.id)}
+                      className="p-1 rounded bg-black/70 text-white border border-white/10 cursor-pointer"
+                    >
+                      <MoreVertical className="w-3 h-3" />
+                    </button>
+                    {activeMenuVideoId === video.id && (
+                      <div className="absolute right-0 top-full mt-1 bg-slate-900 border border-white/10 rounded-xl p-1 flex flex-col gap-1 w-24 backdrop-blur-md z-30 shadow-2xl">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setEditTitle(video.title); setEditThumbnailFile(null); setEditThumbnailPreview(video.thumbnail); setEditingVideoId(video.id); setShowEditModal(true); setActiveMenuVideoId(null); }}
+                          className="text-[9px] text-left px-2 py-1 rounded-md hover:bg-brand-primary/20 text-white font-bold"
+                        >Edit</button>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleDeleteVideo(video.id); setActiveMenuVideoId(null); }}
+                          className="text-[9px] text-left px-2 py-1 rounded-md hover:bg-red-500/20 text-red-400 font-bold"
+                        >Delete</button>
+                      </div>
+                    )}
                   </div>
+                )}
 
-                  {/* Admin 3-Dot Options */}
-                  {isAdmin && (
-                    <div className="absolute top-2 right-2 z-20 flex flex-col items-end">
-                      <button
-                        onClick={(e) => toggleMenu(e, video.id)}
-                        className="p-1 rounded bg-black/75 hover:bg-black text-white border border-white/10 transition-colors cursor-pointer"
-                        title="Moderator options"
-                      >
-                        <MoreVertical className="w-3 h-3" />
-                      </button>
-                      
-                      {activeMenuVideoId === video.id && (
-                        <div className="absolute right-0 top-full mt-1 bg-slate-900 border border-white/10 rounded-xl p-1 flex flex-col gap-1 w-24 backdrop-blur-md z-30 shadow-2xl">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setEditTitle(video.title);
-                              setEditThumbnailFile(null);
-                              setEditThumbnailPreview(video.thumbnail);
-                              setEditingVideoId(video.id);
-                              setShowEditModal(true);
-                              setActiveMenuVideoId(null);
-                            }}
-                            className="text-[9px] text-left px-2 py-1 rounded-md hover:bg-brand-primary/20 text-white font-bold transition-colors"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDeleteVideo(video.id);
-                              setActiveMenuVideoId(null);
-                            }}
-                            className="text-[9px] text-left px-2 py-1 rounded-md hover:bg-red-500/20 text-red-400 font-bold transition-colors"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                {/* Duration badge — bottom right of image area (above info panel) */}
+                <div className="absolute bottom-[22%] right-2 z-10 bg-black/75 backdrop-blur-sm px-1.5 py-0.5 rounded text-[8px] font-mono font-bold text-slate-300 shadow">
+                  {getDurationBadge(video)}
+                </div>
 
-                  {/* Bottom-Right Duration */}
-                  <div className="absolute bottom-1.5 right-1.5 bg-black/75 backdrop-blur-md px-1.5 py-0.5 rounded text-[8px] font-mono font-bold text-slate-300 shadow select-none">
-                    {getDurationBadge(video)}
-                  </div>
-
-                  {/* Hover play overlay */}
-                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200">
-                    <div className="p-3 rounded-full bg-gradient-to-tr from-[#06b6d4] to-[#3b82f6] text-white scale-90 group-hover:scale-100 transition-all duration-250 shadow-lg shadow-[#06b6d4]/30">
-                      <Play className="fill-white w-4 h-4 translate-x-0.5" />
-                    </div>
+                {/* Hover play button */}
+                <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200 z-10 pb-[20%]">
+                  <div className="p-3 rounded-full bg-gradient-to-tr from-[#06b6d4] to-[#3b82f6] text-white scale-90 group-hover:scale-100 transition-all duration-250 shadow-lg shadow-[#06b6d4]/30">
+                    <Play className="fill-white w-4 h-4 translate-x-0.5" />
                   </div>
                 </div>
 
-                {/* Info Section — fixed structure, no overflow */}
-                <div className="flex flex-col gap-1 px-1 pt-1.5 pb-0.5 min-w-0">
-                  {/* Caption — single line only */}
-                  <p className="text-[10.5px] font-extrabold text-white truncate leading-tight group-hover:text-[#06b6d4] transition-colors">
-                    👑 {video.title}
+                {/* === INFO PANEL — bottom 20% frosted glass === */}
+                <div className="absolute inset-x-0 bottom-0 z-20 h-[22%] bg-[#07090e]/90 backdrop-blur-md flex flex-col justify-between px-2 py-1.5 border-t border-white/[0.06]">
+                  {/* Title — single line */}
+                  <p className="text-[9.5px] font-extrabold text-white truncate leading-tight">
+                    {video.title}
                   </p>
 
-                  {/* Meta row — views • size • date — all on one line */}
-                  <div className="flex items-center gap-1 text-[9px] text-zinc-500 font-bold leading-none truncate select-none">
-                    <span className="text-zinc-400">{formatViews(video.viewsCount, video.id)} views</span>
-                    {formatSize(video.size) && (
-                      <>
-                        <span className="text-zinc-600">•</span>
-                        <span>{formatSize(video.size)}</span>
-                      </>
-                    )}
-                    {formatDate(video.parsedAt) && (
-                      <>
-                        <span className="text-zinc-600">•</span>
-                        <span className="truncate">{formatDate(video.parsedAt)}</span>
-                      </>
-                    )}
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div className="flex items-center gap-1.5 mt-1.5 pt-1.5 border-t border-white/[0.06]">
-
-                    {/* Bookmark — desktop only */}
-                    <button
-                      onClick={(e) => handleToggleFavorite(e, video.id)}
-                      className={`hidden md:flex flex-1 py-2 rounded-lg items-center justify-center border transition-all cursor-pointer ${
-                        favoriteIds.has(video.id)
-                          ? 'bg-brand-primary/10 border-brand-primary/20 text-brand-primary'
-                          : 'bg-[#0d0f12] border-zinc-800 text-[#94a3b8] hover:text-white hover:border-zinc-700'
-                      }`}
-                      title="Bookmark"
-                    >
-                      <Bookmark className={`w-3.5 h-3.5 ${favoriteIds.has(video.id) ? 'fill-brand-primary' : ''}`} />
-                    </button>
-
-                    {/* Download */}
-                    <button
-                      onClick={(e) => handleDownload(e, video)}
-                      className="flex-1 py-2 rounded-lg flex items-center justify-center bg-[#059669] hover:bg-[#047857] text-white border border-[#059669]/20 transition-colors cursor-pointer"
-                      title="Download"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                    </button>
-
-                    {/* Share */}
-                    <button
-                      onClick={(e) => handleShare(e, video)}
-                      disabled={sharingId === video.id}
-                      className="flex-1 py-2 rounded-lg flex items-center justify-center bg-[#2563eb] hover:bg-[#1d4ed8] text-white border border-[#2563eb]/20 transition-colors cursor-pointer disabled:opacity-50"
-                      title="Share Link"
-                    >
-                      {sharingId === video.id ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : copiedId === video.id ? (
-                        <Check className="w-3.5 h-3.5" />
-                      ) : (
-                        <Share2 className="w-3.5 h-3.5" />
+                  {/* Meta + Buttons row */}
+                  <div className="flex items-center justify-between gap-1">
+                    {/* Meta — views • size */}
+                    <div className="flex items-center gap-1 text-[8px] text-zinc-500 font-bold truncate min-w-0">
+                      <span className="text-zinc-400">{formatViews(video.viewsCount, video.id)}</span>
+                      {formatSize(video.size) && (
+                        <>
+                          <span className="text-zinc-700">•</span>
+                          <span className="truncate">{formatSize(video.size)}</span>
+                        </>
                       )}
-                    </button>
+                    </div>
 
-                    {/* Report — desktop only */}
-                    <button
-                      onClick={(e) => handleReport(e, video)}
-                      className="hidden md:flex flex-1 py-2 rounded-lg items-center justify-center bg-[#ef4444]/10 hover:bg-[#ef4444]/20 border border-[#ef4444]/20 text-[#ef4444] transition-colors cursor-pointer"
-                      title="Report"
-                    >
-                      <Flag className="w-3.5 h-3.5" />
-                    </button>
-
+                    {/* Action buttons */}
+                    <div className="flex items-center gap-1 flex-shrink-0">
+                      {/* Download */}
+                      <button
+                        onClick={(e) => handleDownload(e, video)}
+                        className="w-7 h-7 rounded-lg flex items-center justify-center bg-[#059669]/90 hover:bg-[#047857] text-white transition-colors cursor-pointer"
+                        title="Download"
+                      >
+                        <Download className="w-3 h-3" />
+                      </button>
+                      {/* Share */}
+                      <button
+                        onClick={(e) => handleShare(e, video)}
+                        disabled={sharingId === video.id}
+                        className="w-7 h-7 rounded-lg flex items-center justify-center bg-[#2563eb]/90 hover:bg-[#1d4ed8] text-white transition-colors cursor-pointer disabled:opacity-50"
+                        title="Share"
+                      >
+                        {sharingId === video.id ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : copiedId === video.id ? (
+                          <Check className="w-3 h-3" />
+                        ) : (
+                          <Share2 className="w-3 h-3" />
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </GlassCard>
