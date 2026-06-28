@@ -658,35 +658,34 @@ const ViralVideos = () => {
         </div>
       </div>
 
-      {/* === FUTURISTIC TABS BAR === */}
+      {/* === CAPSULE TABS BAR === */}
       <div className="relative z-10">
-        {/* Tab segment container */}
-        <div className="flex items-center bg-[#0b0e16]/80 border border-white/[0.07] rounded-2xl p-1 gap-0.5 backdrop-blur-sm shadow-inner">
+        <div className="flex items-center justify-between bg-[#111317] border border-white/[0.04] rounded-full p-1.5 shadow-inner w-full select-none">
           {tabsConfig.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
+            const isRecent = tab.id === 'Recent';
+
             return (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative flex flex-1 items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-[10px] font-black transition-all duration-300 cursor-pointer overflow-hidden ${
+                className={`flex items-center justify-center gap-1.5 transition-all duration-300 cursor-pointer font-sans ${
                   isActive
-                    ? 'bg-gradient-to-b from-[#06b6d4]/20 to-[#3b82f6]/10 text-white border border-[#06b6d4]/30 shadow-[0_0_16px_rgba(6,182,212,0.15)]'
-                    : 'text-zinc-600 hover:text-zinc-400 hover:bg-white/[0.03] border border-transparent'
+                    ? 'bg-gradient-to-r from-[#00b4db] to-[#0083b0] text-white font-bold text-[12px] px-5 py-2 rounded-full shadow-lg shadow-[#00b4db]/25 scale-103'
+                    : 'text-[#8c9ba5] hover:text-white font-semibold text-[12px] px-3.5 py-2 rounded-full'
                 }`}
               >
-                {/* Active neon top line */}
-                {isActive && (
-                  <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] rounded-full bg-[#06b6d4] shadow-[0_0_8px_rgba(6,182,212,0.8)]" />
+                <Icon className={`w-4 h-4 transition-transform ${isActive ? 'scale-105' : ''}`} />
+                {isRecent ? (
+                  isActive ? <span className="text-[12px] font-bold">Recent</span> : null
+                ) : (
+                  <span className="text-[12px] font-bold">{tab.name}</span>
                 )}
-                <Icon className={`w-3.5 h-3.5 flex-shrink-0 transition-all duration-300 ${isActive ? 'text-[#06b6d4] drop-shadow-[0_0_4px_rgba(6,182,212,0.8)]' : ''}`} />
-                <span className="hidden sm:inline truncate">{tab.name}</span>
               </button>
             );
           })}
         </div>
-        {/* Bottom thin glow divider */}
-        <div className="absolute -bottom-px left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#06b6d4]/20 to-transparent" />
       </div>
 
 
