@@ -758,11 +758,11 @@ const ViralVideos = () => {
               <GlassCard 
                 key={video.id} 
                 onClick={() => playVideo(video)}
-                className="flex flex-col gap-0 border border-white/8 bg-[#10131a]/80 p-1.5 cursor-pointer group hover:border-[#06b6d4]/40 transition-all duration-300 rounded-xl card-glow-hover"
+                className="flex flex-col gap-0 border border-white/[0.05] bg-[#10131a]/80 p-1.5 cursor-pointer group hover:border-white/[0.14] transition-all duration-300 rounded-2xl overflow-hidden"
                 hover={false}
               >
                 {/* Fixed-size Thumbnail */}
-                <div className="w-full h-44 rounded-lg bg-black/30 overflow-hidden relative border border-white/[0.06] select-none">
+                <div className="w-full h-44 rounded-xl bg-black/30 overflow-hidden relative select-none">
                   <ShimmerImage 
                     src={video.thumbnail || 'https://picsum.photos/300/400'} 
                     alt={video.title} 
