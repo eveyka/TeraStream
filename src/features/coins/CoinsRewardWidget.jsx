@@ -1,16 +1,32 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import GlassCard from '../../components/ui/GlassCard';
 import { Coins, Crown, Loader2, CheckCircle, ShieldAlert, Sparkles } from 'lucide-react';
 
 const CoinsRewardWidget = () => {
-  const { user, updateProfileState, isGuest } = useAuth();
+  const { user, updateProfileState, isGuest, settings } = useAuth();
   const [claimLoading, setClaimLoading] = useState(null);
   const [claimSuccess, setClaimSuccess] = useState(null);
   const [claimError, setClaimError] = useState(null);
 
+  const [adLoading, setAdLoading] = useState(false);
+  const [adTimer, setAdTimer] = useState(0);
+  const [adMessage, setAdMessage] = useState(null);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, []);
+
   if (isGuest || !user) return null;
+
+  const adsLink = settings?.adsLink || 'https://www.effectivecpmnetwork.com/x4kr5y2q5?key=4798267cd8dced9553dc4fe01d46a87f';
+  const watchCountToEarn = settings?.watchCountToEarn || 3;
+  const coinsRewardAmount = settings?.coinsRewardAmount || 5;
+  const adWatchCount = user?.adWatchCount || 0;
 
   const rewards = [
     { id: '1day', coins: 10, days: 1, label: '1 Day Premium' },
@@ -35,6 +51,54 @@ const CoinsRewardWidget = () => {
       setTimeout(() => setClaimError(null), 5000);
     } finally {
       setClaimLoading(null);
+    }
+  };
+
+  const handleWatchAd = () => {
+    if (adLoading || adTimer > 0) return;
+
+    // Open Smartlink ad
+    window.open(adsLink, '_blank');
+
+    setAdLoading(true);
+    setAdMessage(null);
+
+    let timeLeft = 15;
+    setAdTimer(timeLeft);
+
+    timerRef.current = setInterval(() => {
+      timeLeft -= 1;
+      setAdTimer(timeLeft);
+      if (timeLeft <= 0) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+        recordAdWatch();
+      }
+    }, 1000);
+  };
+
+  const recordAdWatch = async () => {
+    try {
+      const res = await api.post('/users/claim-ad-reward');
+      if (res.data.status === 'success') {
+        // Sync profile state with new coins and ad count
+        updateProfileState({
+          ...user,
+          coins: res.data.coins,
+          adWatchCount: res.data.adWatchCount
+        });
+        setAdMessage({
+          type: res.data.rewarded ? 'success' : 'info',
+          text: res.data.message
+        });
+      }
+    } catch (err) {
+      setAdMessage({
+        type: 'error',
+        text: err.response?.data?.message || 'Failed to record ad view. Try again.'
+      });
+    } finally {
+      setAdLoading(false);
     }
   };
 
@@ -114,6 +178,59 @@ const CoinsRewardWidget = () => {
         })}
       </div>
 
+      {/* Watch Ads section */}
+      <div className="mt-8 p-5 rounded-2xl border border-blue-500/20 bg-blue-600/5 text-left flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+            <Sparkles className="w-4 h-4 text-cyan-400 animate-pulse animate-float-med" />
+            <span>Watch Ads & Get Free Coins! (विज्ञापन देखकर फ्री कॉइन्स पाएं)</span>
+          </h4>
+          <p className="text-[11px] text-brand-muted font-semibold leading-relaxed max-w-md">
+            Watch sponsors ads to earn free coins! Watch <span className="text-[#fbbf24]">{watchCountToEarn} ads</span> to earn <span className="text-[#fbbf24] font-black">{coinsRewardAmount} Coins</span> instantly.
+          </p>
+          <div className="text-[10px] text-zinc-500 mt-1.5 font-bold uppercase tracking-wider flex items-center gap-1.5 select-none">
+            <span>Progress:</span>
+            <div className="w-24 h-2 bg-white/5 rounded-full overflow-hidden border border-white/5">
+              <div 
+                className="h-full bg-gradient-to-r from-blue-500 to-cyan-500 transition-all duration-300" 
+                style={{ width: `${Math.min(100, (adWatchCount / watchCountToEarn) * 100)}%` }}
+              />
+            </div>
+            <span className="text-[#fbbf24]">{adWatchCount} / {watchCountToEarn} Ads</span>
+          </div>
+          {adMessage && (
+            <span className={`text-[10px] font-black mt-2.5 inline-block p-2 rounded-lg ${
+              adMessage.type === 'success' 
+                ? 'bg-brand-success/10 border border-brand-success/20 text-brand-success' 
+                : adMessage.type === 'error' 
+                  ? 'bg-brand-error/10 border border-brand-error/20 text-brand-error' 
+                  : 'bg-cyan-400/10 border border-cyan-400/20 text-cyan-400'
+            }`}>
+              {adMessage.text}
+            </span>
+          )}
+        </div>
+
+        <button
+          onClick={handleWatchAd}
+          disabled={adLoading}
+          className={`shrink-0 w-full sm:w-auto px-5 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all select-none border flex items-center justify-center gap-2 ${
+            adLoading 
+              ? 'bg-blue-600/20 border-blue-500/30 text-blue-400 cursor-not-allowed' 
+              : 'bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 border-transparent text-white cursor-pointer active:scale-95 shadow-md shadow-blue-500/10'
+          }`}
+        >
+          {adLoading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin text-blue-400" />
+              <span>Verifying ad ({adTimer}s)...</span>
+            </>
+          ) : (
+            <span>Watch Ad & Earn</span>
+          )}
+        </button>
+      </div>
+
       {/* How to Earn Coins Info Guide */}
       <div className="mt-6 pt-4 border-t border-white/5 text-left">
         <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-2 flex items-center gap-1.5">
@@ -128,6 +245,10 @@ const CoinsRewardWidget = () => {
           <li>
             The video must play and must not have been watched/uploaded by other users previously. 
             <span className="text-zinc-500 block sm:inline sm:ml-1">(वीडियो प्ले होना चाहिए और वह पहले से किसी अन्य यूजर द्वारा देखा गया नहीं होना चाहिए।)</span>
+          </li>
+          <li>
+            Watch ads using the button above to get coins. Watch <span className="text-[#fbbf24]">{watchCountToEarn} ads</span> to earn <span className="text-[#fbbf24]">{coinsRewardAmount} Coins</span>.
+            <span className="text-zinc-500 block sm:inline sm:ml-1">(ऊपर दिए गए बटन से विज्ञापन देखें। {watchCountToEarn} विज्ञापन देखने पर {coinsRewardAmount} सिक्के मिलेंगे।)</span>
           </li>
         </ul>
       </div>

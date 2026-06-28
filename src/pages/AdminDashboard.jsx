@@ -214,8 +214,11 @@ const AdminDashboard = () => {
     guestVideoLimit: 5,
     userVideoLimit: 100,
     limitResetDays: 1,
-    adsPercentage: 100,
-    freeAccessActive: true
+    adsPercentage: 0,
+    freeAccessActive: true,
+    adsLink: 'https://www.effectivecpmnetwork.com/x4kr5y2q5?key=4798267cd8dced9553dc4fe01d46a87f',
+    watchCountToEarn: 3,
+    coinsRewardAmount: 5
   });
   const [loadingSysSettings, setLoadingSysSettings] = useState(false);
   const [savingSysSettings, setSavingSysSettings] = useState(false);
@@ -1839,44 +1842,68 @@ const AdminDashboard = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center border-t border-white/5 pt-5 mt-1">
-                  {/* Ads Percentage Slider */}
-                  <div className="flex flex-col gap-2 p-4 bg-white/5 border border-white/5 rounded-2xl">
-                    <div className="flex justify-between items-center">
-                      <label className="text-[10px] font-bold text-brand-muted uppercase tracking-wider">Ads Frequency / Probability</label>
-                      <span className="text-xs font-black text-indigo-400">{sysSettings.adsPercentage}%</span>
-                    </div>
-                    <div className="flex items-center gap-4 mt-2">
-                      <span className="text-[10px] text-brand-muted font-bold">0% (Ad-Free)</span>
+                <div className="flex flex-col gap-5 border-t border-white/5 pt-5 mt-1">
+                  <h4 className="text-xs font-black text-indigo-400 uppercase tracking-wider">
+                    Watch Ads to Earn Coins Config
+                  </h4>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {/* Sponsor Ad Link */}
+                    <div className="flex flex-col gap-1.5 md:col-span-2">
+                      <label className="text-[10px] font-bold text-brand-muted uppercase tracking-wider">Sponsor Ad Smartlink URL</label>
                       <input
-                        type="range"
-                        min="0"
-                        max="100"
-                        value={sysSettings.adsPercentage}
-                        onChange={(e) => setSysSettings(prev => ({ ...prev, adsPercentage: parseInt(e.target.value) || 0 }))}
-                        className="flex-1 h-1.5 rounded-lg appearance-none cursor-pointer bg-white/10 accent-indigo-500 focus:outline-none"
+                        type="url"
+                        required
+                        value={sysSettings.adsLink || ''}
+                        onChange={(e) => setSysSettings(prev => ({ ...prev, adsLink: e.target.value }))}
+                        placeholder="Paste your smartlink URL here..."
+                        className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white font-semibold focus:outline-none focus:border-indigo-500/50 transition-colors"
                       />
-                      <span className="text-[10px] text-brand-muted font-bold">100% (Full Ads)</span>
                     </div>
-                    <span className="text-[10px] text-brand-muted leading-snug mt-1">
-                      Probability that popunder, native, or social bar ads load for a free user or guest.
-                    </span>
-                  </div>
 
-                  {/* Save Button */}
-                  <div className="flex flex-col gap-2 h-full justify-end">
-                    <button
-                      type="submit"
-                      disabled={savingSysSettings}
-                      className="w-full bg-indigo-500 hover:bg-indigo-600 disabled:opacity-50 text-white py-3.5 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all duration-200 shadow-lg shadow-indigo-500/10 cursor-pointer"
-                    >
-                      {savingSysSettings ? (
-                        <RefreshCw className="w-4 h-4 animate-spin text-white" />
-                      ) : (
-                        <CheckCircle2 className="w-4 h-4 text-white" />
-                      )}
-                      <span>Save System Settings</span>
-                    </button>
+                    {/* Required ad views */}
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-brand-muted uppercase tracking-wider">Required Ad Views for Reward</label>
+                      <input
+                        type="number"
+                        required
+                        min="1"
+                        value={sysSettings.watchCountToEarn || ''}
+                        onChange={(e) => setSysSettings(prev => ({ ...prev, watchCountToEarn: parseInt(e.target.value) || 3 }))}
+                        placeholder="e.g. 3"
+                        className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white font-bold focus:outline-none focus:border-indigo-500/50 transition-colors"
+                      />
+                    </div>
+
+                    {/* Coins amount */}
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[10px] font-bold text-brand-muted uppercase tracking-wider">Coins Rewarded Amount</label>
+                      <input
+                        type="number"
+                        required
+                        min="1"
+                        value={sysSettings.coinsRewardAmount || ''}
+                        onChange={(e) => setSysSettings(prev => ({ ...prev, coinsRewardAmount: parseInt(e.target.value) || 5 }))}
+                        placeholder="e.g. 5"
+                        className="w-full px-4 py-2.5 bg-black/40 border border-white/10 rounded-xl text-xs text-white font-bold focus:outline-none focus:border-indigo-500/50 transition-colors"
+                      />
+                    </div>
+
+                    {/* Save Button */}
+                    <div className="flex flex-col justify-end md:col-span-2">
+                      <button
+                        type="submit"
+                        disabled={savingSysSettings}
+                        className="w-full bg-indigo-500 hover:bg-indigo-600 disabled:opacity-50 text-white py-3.5 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all duration-200 shadow-lg shadow-indigo-500/10 cursor-pointer"
+                      >
+                        {savingSysSettings ? (
+                          <RefreshCw className="w-4 h-4 animate-spin text-white" />
+                        ) : (
+                          <CheckCircle2 className="w-4 h-4 text-white" />
+                        )}
+                        <span>Save System Settings</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </form>
