@@ -183,7 +183,7 @@ const CoinsRewardWidget = () => {
         <div className="flex flex-col gap-1">
           <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
             <Sparkles className="w-4 h-4 text-cyan-400 animate-pulse animate-float-med" />
-            <span>Watch Ads & Get Free Coins! (विज्ञापन देखकर फ्री कॉइन्स पाएं)</span>
+            <span>Watch Ads & Get Free Coins!</span>
           </h4>
           <p className="text-[11px] text-brand-muted font-semibold leading-relaxed max-w-md">
             Watch sponsors ads to earn free coins! Watch <span className="text-[#fbbf24]">{watchCountToEarn} ads</span> to earn <span className="text-[#fbbf24] font-black">{coinsRewardAmount} Coins</span> instantly.
@@ -235,20 +235,17 @@ const CoinsRewardWidget = () => {
       <div className="mt-6 pt-4 border-t border-white/5 text-left">
         <h4 className="text-xs font-bold text-white uppercase tracking-wider mb-2 flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5 text-[#fbbf24] animate-pulse" />
-          <span>How to Earn Coins? (सिक्के कैसे कमाएं?)</span>
+          <span>How to Earn Coins?</span>
         </h4>
         <ul className="text-[10px] sm:text-xs text-brand-muted space-y-1.5 list-disc pl-4 font-semibold leading-relaxed">
           <li>
             Paste any new TeraBox video URL in the search bar and watch it to earn <span className="text-[#fbbf24]">1 Coin</span>. 
-            <span className="text-zinc-500 block sm:inline sm:ml-1">(सर्च बार में कोई भी नया TeraBox वीडियो लिंक पेस्ट करके प्ले करें, आपको 1 सिक्का मिलेगा।)</span>
           </li>
           <li>
             The video must play and must not have been watched/uploaded by other users previously. 
-            <span className="text-zinc-500 block sm:inline sm:ml-1">(वीडियो प्ले होना चाहिए और वह पहले से किसी अन्य यूजर द्वारा देखा गया नहीं होना चाहिए।)</span>
           </li>
           <li>
             Watch ads using the button above to get coins. Watch <span className="text-[#fbbf24]">{watchCountToEarn} ads</span> to earn <span className="text-[#fbbf24]">{coinsRewardAmount} Coins</span>.
-            <span className="text-zinc-500 block sm:inline sm:ml-1">(ऊपर दिए गए बटन से विज्ञापन देखें। {watchCountToEarn} विज्ञापन देखने पर {coinsRewardAmount} सिक्के मिलेंगे।)</span>
           </li>
         </ul>
       </div>

@@ -478,9 +478,6 @@ const BuyPremium = () => {
             <ShieldCheck className="w-4 h-4" />
             <span>Tip: You can enter any phone number or email while paying via Razorpay - it doesn't need to be your real one.</span>
           </div>
-          <p className="text-zinc-400 font-medium">
-            सूचना (Important): भुगतान करते समय आप कोई भी mobile number या email डाल सकते हैं - इसकी आवश्यकता नहीं है।
-          </p>
         </div>
 
         {/* Claim Free Premium with Coins */}
