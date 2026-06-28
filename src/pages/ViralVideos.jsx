@@ -755,7 +755,6 @@ const ViralVideos = () => {
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 md:gap-5.5">
             {currentProcessedVideos.map((video) => (
-              {/* === VIDEO CARD — thumbnail 80%, info 20% overlay === */}
               <GlassCard
                 key={video.id}
                 onClick={() => playVideo(video)}
