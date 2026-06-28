@@ -300,9 +300,12 @@ const Navbar = () => {
         </div>
       </nav>
 
-      {/* Mobile Bottom Navigation Bar - Floating Cyber Dock */}
-      <div className="lg:hidden fixed bottom-4 left-4 right-4 z-50">
-        <div className="bg-[#030712]/85 backdrop-blur-xl border border-white/[0.08] py-1.5 px-2 flex justify-around items-center rounded-2xl shadow-[0_16px_36px_rgba(0,0,0,0.7),0_0_20px_rgba(59,130,246,0.15)]">
+      {/* Mobile Bottom Navigation Bar - Futuristic Cyber Dock */}
+      <div className="lg:hidden fixed bottom-3 left-3 right-3 z-50">
+        <div className="relative bg-[#020408]/95 backdrop-blur-2xl border border-white/[0.06] py-1 px-1 flex justify-around items-center rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(6,182,212,0.08)]">
+          {/* Top neon line */}
+          <div className="absolute top-0 left-6 right-6 h-[1px] bg-gradient-to-r from-transparent via-[#06b6d4]/40 to-transparent rounded-full" />
+
           {navLinksMobile.map((link) => {
             const Icon = link.icon;
             const isActive = location.pathname === link.path;
@@ -315,47 +318,52 @@ const Navbar = () => {
                   ? 'text-[#60a5fa]'
                   : isViralPage
                     ? 'text-[#ff6b9e]'
-                    : 'text-[#60a5fa]';
+                    : 'text-[#06b6d4]';
 
             const activeBg = link.isPremium 
-              ? 'bg-[#fbbf24]/10'
+              ? 'bg-[#fbbf24]/10 border-[#fbbf24]/20'
               : link.isAdminLink
-                ? 'bg-[#ef4444]/10'
+                ? 'bg-[#ef4444]/10 border-[#ef4444]/20'
                 : link.isTeraStreamLink
-                  ? 'bg-blue-500/10'
+                  ? 'bg-blue-500/10 border-blue-500/20'
                   : isViralPage
-                    ? 'bg-[#ff2e93]/10'
-                    : 'bg-blue-500/10';
+                    ? 'bg-[#ff2e93]/10 border-[#ff2e93]/20'
+                    : 'bg-[#06b6d4]/10 border-[#06b6d4]/20';
 
             const glowColor = link.isPremium 
-              ? 'bg-[#fbbf24]'
+              ? '#fbbf24'
               : link.isAdminLink
-                ? 'bg-[#ef4444]'
+                ? '#ef4444'
                 : link.isTeraStreamLink
-                  ? 'bg-[#3b82f6]'
+                  ? '#3b82f6'
                   : isViralPage
-                    ? 'bg-[#ff2e93]'
-                    : 'bg-[#3b82f6]';
+                    ? '#ff2e93'
+                    : '#06b6d4';
             
             return (
               <Link
                 key={link.path}
                 to={link.path}
-                className={`flex flex-col items-center gap-1 py-2 px-3.5 rounded-2xl transition-all duration-300 relative cursor-pointer ${
+                className={`relative flex flex-col items-center gap-0.5 py-2 px-3 rounded-xl transition-all duration-300 cursor-pointer border ${
                   isActive 
                     ? `${activeColor} ${activeBg}` 
                     : link.isPremium 
-                      ? 'text-[#d97706]/60' 
+                      ? 'text-[#d97706]/40 border-transparent' 
                       : link.isAdminLink
-                        ? 'text-[#ef4444]/60'
-                        : 'text-[#64748b] hover:text-[#94a3b8]'
+                        ? 'text-[#ef4444]/40 border-transparent'
+                        : 'text-[#3d4a5c] hover:text-[#64748b] border-transparent'
                 }`}
+                style={isActive ? { boxShadow: `0 0 20px ${glowColor}20` } : {}}
               >
+                {/* Active top indicator */}
                 {isActive && (
-                  <span className={`absolute top-0.5 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full ${glowColor} opacity-80 shadow-[0_0_8px_currentColor]`} />
+                  <span 
+                    className="absolute top-0 left-1/2 -translate-x-1/2 w-6 h-[2px] rounded-full"
+                    style={{ background: glowColor, boxShadow: `0 0 8px ${glowColor}` }}
+                  />
                 )}
-                <Icon className={`w-5 h-5 transition-all duration-300 ${isActive ? 'scale-110' : 'opacity-60'}`} />
-                <span className={`text-[9px] font-black tracking-wider uppercase ${isActive ? 'opacity-100' : 'opacity-60'}`}>
+                <Icon className={`w-[18px] h-[18px] transition-all duration-300 ${isActive ? 'scale-110' : 'opacity-50'}`} />
+                <span className={`text-[8.5px] font-black tracking-wider uppercase leading-none ${isActive ? 'opacity-100' : 'opacity-40'}`}>
                   {link.label}
                 </span>
               </Link>
@@ -363,6 +371,7 @@ const Navbar = () => {
           })}
         </div>
       </div>
+
 
       {/* Coins Claim Rewards Modal */}
       {showCoinsModal && (

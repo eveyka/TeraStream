@@ -620,28 +620,48 @@ const ViralVideos = () => {
       <div className="absolute top-20 left-1/4 w-96 h-96 rounded-full glow-overlay-cyan filter blur-3xl opacity-15 pointer-events-none"></div>
       <div className="absolute top-60 right-1/4 w-96 h-96 rounded-full glow-overlay-pink filter blur-3xl opacity-10 pointer-events-none"></div>
 
-      {/* Premium Header Panel */}
-      <div className="relative z-10 overflow-hidden rounded-3xl border border-white/[0.06] bg-slate-900/60 p-4 md:p-5 backdrop-blur-xl shadow-2xl flex justify-center items-center w-full">
-        {/* Decorative background glows */}
-        <div className="absolute -top-12 -left-12 w-44 h-44 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute -bottom-12 -right-12 w-44 h-44 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      {/* === FUTURISTIC SEARCH BAR === */}
+      <div className="relative z-10 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#080b12]/70 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-3">
+        {/* Animated top border glow */}
+        <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#06b6d4]/60 to-transparent" />
+        <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#3b82f6]/30 to-transparent" />
 
-        {/* Search Input Box */}
-        <div className="relative w-full max-w-2xl">
+        <div className="relative flex items-center gap-2">
+          {/* Search Icon */}
+          <div className="flex-shrink-0 w-9 h-9 rounded-xl bg-[#06b6d4]/10 border border-[#06b6d4]/20 flex items-center justify-center">
+            <Search className="w-4 h-4 text-[#06b6d4]" />
+          </div>
+
+          {/* Input */}
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search viral videos by title..."
-            className="w-full pl-11 pr-4 py-3.5 bg-black/40 border border-white/10 hover:border-[#06b6d4]/40 focus:border-[#06b6d4] rounded-2xl focus:outline-none focus:shadow-[0_0_20px_rgba(6,182,212,0.2)] text-xs text-white font-semibold placeholder-[#94a3b8]/50 transition-all duration-300 shadow-inner"
+            className="flex-1 bg-transparent border-none outline-none text-[12px] text-white font-semibold placeholder-zinc-600 min-w-0"
           />
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#94a3b8] w-4.5 h-4.5" />
+
+          {/* Clear button or result count */}
+          {searchQuery ? (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="flex-shrink-0 flex items-center gap-1.5 bg-[#06b6d4]/10 hover:bg-[#06b6d4]/20 border border-[#06b6d4]/25 rounded-lg px-2.5 py-1.5 text-[10px] font-black text-[#06b6d4] transition-all cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+              <span>{currentProcessedVideos.length} found</span>
+            </button>
+          ) : (
+            <div className="flex-shrink-0 flex items-center gap-1 bg-white/[0.04] border border-white/[0.07] rounded-lg px-2.5 py-1.5">
+              <span className="text-[9px] font-black text-zinc-600 tracking-widest uppercase">Search</span>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Tabs Capsule Bar */}
-      <div className="relative z-10 flex items-center gap-2 overflow-x-auto scrollbar-none py-1 border-b border-white/5 pb-4.5">
-        <div className="flex items-center gap-2.5 bg-[#16181d] border border-white/5 rounded-full p-1 shadow-inner shrink-0 min-w-max">
+      {/* === FUTURISTIC TABS BAR === */}
+      <div className="relative z-10">
+        {/* Tab segment container */}
+        <div className="flex items-center bg-[#0b0e16]/80 border border-white/[0.07] rounded-2xl p-1 gap-0.5 backdrop-blur-sm shadow-inner">
           {tabsConfig.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -649,29 +669,27 @@ const ViralVideos = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black transition-all duration-200 shrink-0 cursor-pointer ${
+                className={`relative flex flex-1 items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-[10px] font-black transition-all duration-300 cursor-pointer overflow-hidden ${
                   isActive
-                    ? 'bg-gradient-to-r from-[#06b6d4] to-[#3b82f6] text-white shadow-md shadow-[#06b6d4]/20'
-                    : 'text-[#94a3b8] hover:text-white hover:bg-white/5'
+                    ? 'bg-gradient-to-b from-[#06b6d4]/20 to-[#3b82f6]/10 text-white border border-[#06b6d4]/30 shadow-[0_0_16px_rgba(6,182,212,0.15)]'
+                    : 'text-zinc-600 hover:text-zinc-400 hover:bg-white/[0.03] border border-transparent'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{tab.name}</span>
+                {/* Active neon top line */}
+                {isActive && (
+                  <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] rounded-full bg-[#06b6d4] shadow-[0_0_8px_rgba(6,182,212,0.8)]" />
+                )}
+                <Icon className={`w-3.5 h-3.5 flex-shrink-0 transition-all duration-300 ${isActive ? 'text-[#06b6d4] drop-shadow-[0_0_4px_rgba(6,182,212,0.8)]' : ''}`} />
+                <span className="hidden sm:inline truncate">{tab.name}</span>
               </button>
             );
           })}
         </div>
-
-        {/* Refresh Icon */}
-        <button 
-          onClick={handleRefresh}
-          disabled={loading}
-          className="p-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/5 text-[#94a3b8] hover:text-white cursor-pointer ml-auto shrink-0"
-          title="Refresh List"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-brand-primary' : ''}`} />
-        </button>
+        {/* Bottom thin glow divider */}
+        <div className="absolute -bottom-px left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#06b6d4]/20 to-transparent" />
       </div>
+
+
 
       {/* Section Title & Actions */}
       <div id="viral-video-grid-start" className="relative z-10 flex items-center justify-between mt-2 border-l-3 border-[#06b6d4] pl-2.5">
