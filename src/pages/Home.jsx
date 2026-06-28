@@ -1759,7 +1759,7 @@ const Home = () => {
                 </div>
 
                 {/* Mobile-optimized Youtube/Reels style Action Bar */}
-                <div className="grid md:hidden grid-cols-4 gap-2 border-y border-white/5 py-3.5 my-1.5">
+                <div className="grid md:hidden grid-cols-4 gap-2 bg-[#1e293b]/40 backdrop-blur-md border border-[#06b6d4]/25 rounded-2xl p-3 my-2.5 shadow-[0_0_20px_rgba(6,182,212,0.15)]">
                   {/* Share */}
                   <button 
                     onClick={handleShareActive}

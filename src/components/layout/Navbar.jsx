@@ -327,9 +327,9 @@ const Navbar = () => {
       {/* ── Mobile Bottom Navigation Bar ── */}
       {/* Rendered OUTSIDE <header> so it is never clipped by sticky/overflow rules */}
       <div className="lg:hidden fixed bottom-3 left-3 right-3 z-[9999]">
-        <div className="relative bg-[#020408]/95 backdrop-blur-2xl border border-white/[0.06] py-1 px-1 flex justify-around items-center rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(6,182,212,0.08)]">
+        <div className="relative bg-[#111827]/90 backdrop-blur-2xl border border-[#06b6d4]/35 py-1.5 px-1.5 flex justify-around items-center rounded-2xl shadow-[0_10px_30px_rgba(0,0,0,0.5),0_0_25px_rgba(6,182,212,0.25)] transition-all duration-300">
           {/* Top neon accent line */}
-          <div className="absolute top-0 left-6 right-6 h-[1px] bg-gradient-to-r from-transparent via-[#06b6d4]/40 to-transparent rounded-full" />
+          <div className="absolute top-0 left-6 right-6 h-[1.5px] bg-gradient-to-r from-transparent via-[#06b6d4]/70 to-transparent rounded-full shadow-[0_0_10px_#06b6d4]" />
 
           {navLinksMobile.map((link) => {
             const Icon = link.icon;
@@ -375,8 +375,8 @@ const Navbar = () => {
                     : link.isPremium 
                       ? 'text-[#d97706]/40 border-transparent' 
                       : link.isAdminLink
-                        ? 'text-[#ef4444]/40 border-transparent'
-                        : 'text-[#3d4a5c] hover:text-[#64748b] border-transparent'
+                        ? 'text-[#ef4444]/60 border-transparent'
+                        : 'text-[#94a3b8] hover:text-white border-transparent'
                 }`}
                 style={isActive ? { boxShadow: `0 0 20px ${glowColor}20` } : {}}
               >
@@ -387,8 +387,8 @@ const Navbar = () => {
                     style={{ background: glowColor, boxShadow: `0 0 8px ${glowColor}` }}
                   />
                 )}
-                <Icon className={`w-[18px] h-[18px] transition-all duration-300 ${isActive ? 'scale-110' : 'opacity-50'}`} />
-                <span className={`text-[8.5px] font-black tracking-wider uppercase leading-none ${isActive ? 'opacity-100' : 'opacity-40'}`}>
+                <Icon className={`w-[18px] h-[18px] transition-all duration-300 ${isActive ? 'scale-110' : 'opacity-70'}`} />
+                <span className={`text-[8.5px] font-black tracking-wider uppercase leading-none ${isActive ? 'opacity-100' : 'opacity-70'}`}>
                   {link.label}
                 </span>
               </Link>
