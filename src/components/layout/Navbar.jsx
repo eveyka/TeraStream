@@ -302,9 +302,9 @@ const Navbar = () => {
 
       {/* Mobile Bottom Navigation Bar - Futuristic Cyber Dock */}
       <div className="lg:hidden fixed bottom-3 left-3 right-3 z-50">
-        <div className="relative bg-[#020408]/95 backdrop-blur-2xl border border-white/[0.06] py-1 px-1 flex justify-around items-center rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(6,182,212,0.08)]">
-          {/* Top neon line */}
-          <div className="absolute top-0 left-6 right-6 h-[1px] bg-gradient-to-r from-transparent via-[#06b6d4]/40 to-transparent rounded-full" />
+        <div className="relative bg-[#020408]/95 backdrop-blur-2xl border border-white/[0.06] py-1 px-1 flex justify-around items-center rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.8),0_0_30px_rgba(255,255,255,0.06)]">
+          {/* Top neon line — white */}
+          <div className="absolute top-0 left-6 right-6 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent rounded-full" />
 
           {navLinksMobile.map((link) => {
             const Icon = link.icon;
@@ -314,31 +314,19 @@ const Navbar = () => {
               ? 'text-[#fbbf24]' 
               : link.isAdminLink
                 ? 'text-[#ef4444]'
-                : link.isTeraStreamLink
-                  ? 'text-[#60a5fa]'
-                  : isViralPage
-                    ? 'text-[#ff6b9e]'
-                    : 'text-[#06b6d4]';
+                : 'text-white';
 
             const activeBg = link.isPremium 
               ? 'bg-[#fbbf24]/10 border-[#fbbf24]/20'
               : link.isAdminLink
                 ? 'bg-[#ef4444]/10 border-[#ef4444]/20'
-                : link.isTeraStreamLink
-                  ? 'bg-blue-500/10 border-blue-500/20'
-                  : isViralPage
-                    ? 'bg-[#ff2e93]/10 border-[#ff2e93]/20'
-                    : 'bg-[#06b6d4]/10 border-[#06b6d4]/20';
+                : 'bg-white/[0.08] border-white/20';
 
             const glowColor = link.isPremium 
               ? '#fbbf24'
               : link.isAdminLink
                 ? '#ef4444'
-                : link.isTeraStreamLink
-                  ? '#3b82f6'
-                  : isViralPage
-                    ? '#ff2e93'
-                    : '#06b6d4';
+                : '#ffffff';
             
             return (
               <Link

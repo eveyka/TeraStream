@@ -671,7 +671,7 @@ const ViralVideos = () => {
                 onClick={() => setActiveTab(tab.id)}
                 className={`relative flex flex-1 items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-[10px] font-black transition-all duration-300 cursor-pointer overflow-hidden ${
                   isActive
-                    ? 'bg-gradient-to-b from-[#06b6d4]/20 to-[#3b82f6]/10 text-white border border-[#06b6d4]/30 shadow-[0_0_16px_rgba(6,182,212,0.15)]'
+                    ? 'bg-gradient-to-b from-white/[0.12] to-white/[0.04] text-white border border-white/20 shadow-[0_0_12px_rgba(255,255,255,0.08)]'
                     : 'text-zinc-600 hover:text-zinc-400 hover:bg-white/[0.03] border border-transparent'
                 }`}
               >
@@ -685,14 +685,14 @@ const ViralVideos = () => {
             );
           })}
         </div>
-        {/* Bottom thin glow divider */}
-        <div className="absolute -bottom-px left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#06b6d4]/20 to-transparent" />
+        {/* Bottom thin glow divider — white */}
+        <div className="absolute -bottom-px left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
       </div>
 
 
 
       {/* Section Title & Actions */}
-      <div id="viral-video-grid-start" className="relative z-10 flex items-center justify-between mt-2 border-l-3 border-[#06b6d4] pl-2.5">
+      <div id="viral-video-grid-start" className="relative z-10 flex items-center justify-between mt-2 border-l-3 border-white/50 pl-2.5">
         <h2 className="text-base font-black text-white uppercase tracking-wider">
           {getSectionHeading()}
         </h2>
@@ -701,7 +701,7 @@ const ViralVideos = () => {
           <button
             onClick={handleShuffleForYou}
             disabled={loading}
-            className="flex items-center gap-1.5 px-4.5 py-2 bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 hover:from-pink-600 hover:to-indigo-600 active:scale-95 text-white text-[10px] font-black uppercase tracking-wider rounded-2xl transition-all duration-300 cursor-pointer shadow-lg shadow-purple-500/20 border border-white/10 hover:shadow-purple-500/35 hover:scale-103 select-none btn-tactile disabled:opacity-50"
+            className="flex items-center gap-1.5 px-4.5 py-2 bg-gradient-to-r from-white/[0.12] via-white/[0.08] to-white/[0.04] hover:from-white/[0.18] hover:to-white/[0.08] active:scale-95 text-white text-[10px] font-black uppercase tracking-wider rounded-2xl transition-all duration-300 cursor-pointer shadow-lg shadow-white/5 border border-white/10 hover:shadow-white/10 hover:scale-103 select-none btn-tactile disabled:opacity-50"
             title="Load New Batch"
           >
             <Sparkles className="w-3.5 h-3.5 animate-pulse" />
@@ -768,8 +768,8 @@ const ViralVideos = () => {
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
 
-                {/* Quality badge — top left */}
-                <div className="absolute top-2 left-2 z-10 bg-[#06b6d4] px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow-[0_2px_8px_rgba(6,182,212,0.5)]">
+                {/* Quality badge — top left (white glassmorphic) */}
+                <div className="absolute top-2 left-2 z-10 bg-white/20 border border-white/10 px-1.5 py-0.5 rounded text-[8px] font-black text-white leading-none shadow-[0_2px_8px_rgba(255,255,255,0.15)]">
                   {getQualityBadge(video.size)}
                 </div>
 
@@ -802,9 +802,9 @@ const ViralVideos = () => {
                   {getDurationBadge(video)}
                 </div>
 
-                {/* Hover play button */}
+                {/* Hover play button (white glow) */}
                 <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-200 z-10 pb-[20%]">
-                  <div className="p-3 rounded-full bg-gradient-to-tr from-[#06b6d4] to-[#3b82f6] text-white scale-90 group-hover:scale-100 transition-all duration-250 shadow-lg shadow-[#06b6d4]/30">
+                  <div className="p-3 rounded-full bg-gradient-to-tr from-white/30 to-white/10 border border-white/20 text-white scale-90 group-hover:scale-100 transition-all duration-250 shadow-lg shadow-white/10">
                     <Play className="fill-white w-4 h-4 translate-x-0.5" />
                   </div>
                 </div>
