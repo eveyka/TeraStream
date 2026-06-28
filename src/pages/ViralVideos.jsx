@@ -6,7 +6,7 @@ import api from '../services/api';
 import { 
   Play, Search, ArrowLeft, Tv, RefreshCw, 
   Flame, User, TrendingUp, Clock, Bookmark, Download, Share2, Flag, Eye, Check, MoreVertical, X, Loader2, Sparkles,
-  ChevronDown
+  ChevronDown, SlidersHorizontal
 } from 'lucide-react';
 import { generateAndShareVideo } from '../utils/shareUtils';
 import { formatViews } from '../utils/formatters';
