@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import GlassCard from '@/components/ui/GlassCard';
-import CoinsRewardWidget from '@/features/coins/CoinsRewardWidget';
 import api from '../services/api';
 import { User, Calendar, ShieldCheck, Play, Download, Save, CheckCircle, Crown, Coins, LogOut, ArrowRight, Zap } from 'lucide-react';
 
@@ -244,7 +243,28 @@ const Profile = () => {
          {/* RIGHT COLUMN: Settings Form & Coin Widget */}
          <div className="lg:col-span-2 flex flex-col gap-6">
             
-            <CoinsRewardWidget />
+            {/* Coins Balance & Redirect Banner */}
+            <div 
+              onClick={() => navigate('/coins')}
+              className="border border-[#fbbf24]/20 hover:border-[#fbbf24]/50 bg-[#16181d]/85 backdrop-blur-xl hover:bg-[#fbbf24]/[0.03] shadow-[0_0_15px_rgba(251,191,36,0.05)] hover:shadow-[0_0_30px_rgba(251,191,36,0.2)] rounded-3xl p-6 flex items-center justify-between cursor-pointer select-none transition-all duration-300 relative overflow-hidden group"
+            >
+              <div className="absolute inset-0 bg-gradient-to-r from-[#fbbf24]/5 via-transparent to-transparent pointer-events-none" />
+              <div className="flex items-center gap-4 relative z-10 text-left">
+                <div className="p-3.5 rounded-2xl bg-[#fbbf24]/10 text-[#fbbf24] shadow-md shadow-[#fbbf24]/5 group-hover:scale-105 transition-transform duration-300">
+                  <Coins className="w-6 h-6 fill-current animate-pulse" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-white text-xs font-black uppercase tracking-wider text-left">Coins Rewards Program</span>
+                  <span className="text-[11px] text-brand-muted font-semibold mt-0.5 text-left">Click to earn free coins, claim premium packages, and see your transaction history</span>
+                  <span className="text-xs text-[#fbbf24] font-black mt-1.5 flex items-center gap-1 select-none">
+                    <span>Balance: {user.coins || 0} Coins</span>
+                  </span>
+                </div>
+              </div>
+              <div className="w-8 h-8 rounded-full bg-[#fbbf24] group-hover:bg-[#fcd34d] flex items-center justify-center text-black shrink-0 transition-all duration-300 shadow-md group-hover:shadow-[0_0_15px_rgba(251,191,36,0.5)] active:scale-95">
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              </div>
+            </div>
 
             {/* Settings Update Form */}
             <div className="p-6 md:p-8 border border-white/10 bg-[#090b0f]/60 backdrop-blur-2xl rounded-[32px] shadow-[0_8px_32px_rgba(0,0,0,0.3)]">

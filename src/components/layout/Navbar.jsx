@@ -3,7 +3,6 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
-import CoinsRewardWidget from '../../features/coins/CoinsRewardWidget';
 import { 
   Play, Menu, X, Sun, Moon, LogOut, User, Settings, 
   Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Coins, Flame, Terminal,
@@ -14,7 +13,6 @@ const Navbar = () => {
   const { user, isLoggedIn, logout, isAdmin, isGuest } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
-  const [showCoinsModal, setShowCoinsModal] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -229,7 +227,7 @@ const Navbar = () => {
           {/* Coins Widget */}
           {isLoggedIn && user && user.role !== 'guest' && (
             <button 
-              onClick={() => setShowCoinsModal(true)}
+              onClick={() => navigate('/coins')}
               className="flex items-center gap-1.5 bg-[#fbbf24]/10 hover:bg-[#fbbf24]/18 border border-[#fbbf24]/20 hover:border-[#fbbf24]/40 py-1.5 px-3 rounded-full text-[#fbbf24] font-black text-[11px] cursor-pointer select-none transition-all duration-200 active:scale-95 hover:shadow-[0_0_16px_rgba(251,191,36,0.2)]"
             >
               <Coins className="w-3.5 h-3.5 fill-[#fbbf24]" />
@@ -410,22 +408,6 @@ const Navbar = () => {
           })}
         </div>
       </div>
-
-
-      {/* Coins Claim Rewards Modal */}
-      {showCoinsModal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fade-up">
-          <div className="w-full max-w-4xl relative">
-            <button 
-              onClick={() => setShowCoinsModal(false)}
-              className="absolute -top-12 right-0 sm:top-4 sm:right-4 z-10 p-2 rounded-full bg-[#10131a] border border-white/[0.08] text-[#94a3b8] hover:text-white transition-colors cursor-pointer shadow-xl"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            <CoinsRewardWidget />
-          </div>
-        </div>
-      )}
     </header>
   );
 };

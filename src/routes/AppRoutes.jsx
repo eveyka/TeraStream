@@ -25,6 +25,7 @@ import DeveloperDashboard from '../pages/DeveloperDashboard';
 import BuyPremium from '../pages/BuyPremium';
 import TermsOfService from '../pages/TermsOfService';
 import PrivacyPolicy from '../pages/PrivacyPolicy';
+import Coins from '../pages/Coins';
 
 // Full-screen branded loader shown while auth state is being verified
 // Replaces the black screen that appeared during loading
@@ -144,6 +145,7 @@ const AppRoutes = () => {
       <Route path="/profile" element={<UserRoute><Profile /></UserRoute>} />
       <Route path="/settings" element={<UserRoute><Settings /></UserRoute>} />
       <Route path="/buy-premium" element={<UserRoute><BuyPremium /></UserRoute>} />
+      <Route path="/coins" element={<UserRoute><Coins /></UserRoute>} />
 
       {/* Developer Portal - Logged in users only */}
       <Route path="/developer" element={<UserRoute><DeveloperDashboard /></UserRoute>} />

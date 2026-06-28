@@ -1348,7 +1348,7 @@ const Home = () => {
 
       {/* Earn Coins Promo Card */}
       <div 
-        onClick={() => navigate(user ? '/profile' : '/login')}
+        onClick={() => navigate(user ? '/coins' : '/login')}
         className="border border-[#fbbf24]/20 hover:border-[#fbbf24]/50 bg-[#16181d]/85 backdrop-blur-xl hover:bg-[#fbbf24]/[0.03] shadow-[0_0_15px_rgba(251,191,36,0.05)] hover:shadow-[0_0_30px_rgba(251,191,36,0.2)] rounded-2xl py-3 px-4 flex items-center justify-between cursor-pointer select-none transition-all duration-300 relative overflow-hidden group animate-fade-up z-10"
       >
         <div className="absolute inset-0 bg-gradient-to-r from-[#fbbf24]/5 via-transparent to-transparent pointer-events-none" />
