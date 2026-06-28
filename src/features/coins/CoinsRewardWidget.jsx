@@ -4,6 +4,25 @@ import api from '../../services/api';
 import GlassCard from '../../components/ui/GlassCard';
 import { Coins, Crown, Loader2, CheckCircle, ShieldAlert, Sparkles } from 'lucide-react';
 
+const checkAdBlocker = async () => {
+  try {
+    const urls = [
+      'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js',
+      'https://pl29750234.effectivecpmnetwork.com/c134acd57478c293cb6f381c3d52352d/invoke.js'
+    ];
+    const checks = await Promise.all(
+      urls.map(url =>
+        fetch(url, { method: 'HEAD', mode: 'no-cors', cache: 'no-store' })
+          .then(() => false)
+          .catch(() => true)
+      )
+    );
+    return checks.some(isBlocked => isBlocked);
+  } catch (_) {
+    return true;
+  }
+};
+
 const CoinsRewardWidget = () => {
   const { user, updateProfileState, isGuest, settings } = useAuth();
   const [claimLoading, setClaimLoading] = useState(null);
@@ -54,14 +73,25 @@ const CoinsRewardWidget = () => {
     }
   };
 
-  const handleWatchAd = () => {
+  const handleWatchAd = async () => {
     if (adLoading || adTimer > 0) return;
-
-    // Open Smartlink ad
-    window.open(adsLink, '_blank');
 
     setAdLoading(true);
     setAdMessage(null);
+
+    // Run ad blocker check before opening ad
+    const isAdBlockerActive = await checkAdBlocker();
+    if (isAdBlockerActive) {
+      setAdMessage({
+        type: 'error',
+        text: '⚠️ Ad Blocker Detected! Please disable your Ad Blocker (and Brave Shield if using Brave browser) to earn premium coins, then try again.'
+      });
+      setAdLoading(false);
+      return;
+    }
+
+    // Open Smartlink ad
+    window.open(adsLink, '_blank');
 
     let timeLeft = 15;
     setAdTimer(timeLeft);
