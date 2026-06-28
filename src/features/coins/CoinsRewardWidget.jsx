@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import GlassCard from '../../components/ui/GlassCard';
 import { Coins, Crown, Loader2, CheckCircle, ShieldAlert, Sparkles } from 'lucide-react';
+import CoinRewardAnimation from './CoinRewardAnimation';
 
 const checkAdBlocker = async () => {
   try {
@@ -32,6 +33,7 @@ const CoinsRewardWidget = () => {
   const [adLoading, setAdLoading] = useState(false);
   const [adTimer, setAdTimer] = useState(0);
   const [adMessage, setAdMessage] = useState(null);
+  const [showCoinAnim, setShowCoinAnim] = useState(false);
   const timerRef = useRef(null);
 
   useEffect(() => {
@@ -117,6 +119,9 @@ const CoinsRewardWidget = () => {
           coins: res.data.coins,
           adWatchCount: res.data.adWatchCount
         });
+        if (res.data.rewarded) {
+          setShowCoinAnim(true);
+        }
         setAdMessage({
           type: res.data.rewarded ? 'success' : 'info',
           text: res.data.message
@@ -279,6 +284,12 @@ const CoinsRewardWidget = () => {
           </li>
         </ul>
       </div>
+      <CoinRewardAnimation 
+        show={showCoinAnim} 
+        onClose={() => setShowCoinAnim(false)} 
+        earnedAmount={coinsRewardAmount} 
+        totalCoins={user?.coins} 
+      />
     </GlassCard>
   );
 };
