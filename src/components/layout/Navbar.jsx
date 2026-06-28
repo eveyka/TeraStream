@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import CoinsRewardWidget from '../../features/coins/CoinsRewardWidget';
 import { 
   Play, Menu, X, Sun, Moon, LogOut, User, Settings, 
-  Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Coins, Flame, Terminal
+  Home, Crown, Tv, Bookmark, HelpCircle, ShieldAlert, Coins, Flame, Terminal,
+  Search, SlidersHorizontal
 } from 'lucide-react';
 
 const Navbar = () => {
@@ -15,6 +17,7 @@ const Navbar = () => {
   const [showCoinsModal, setShowCoinsModal] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -23,6 +26,34 @@ const Navbar = () => {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  // Sync search input with URL params and trigger events
+  useEffect(() => {
+    const handleUrlChange = () => {
+      const params = new URLSearchParams(window.location.search);
+      setSearchQuery(params.get('q') || '');
+    };
+    handleUrlChange(); // initial sync
+    window.addEventListener('popstate', handleUrlChange);
+    return () => window.removeEventListener('popstate', handleUrlChange);
+  }, []);
+
+  const handleSearchChange = (e) => {
+    const val = e.target.value;
+    setSearchQuery(val);
+
+    // Update URL query parameters on the fly
+    const url = new URL(window.location);
+    if (val) {
+      url.searchParams.set('q', val);
+    } else {
+      url.searchParams.delete('q');
+    }
+    window.history.replaceState({}, '', url);
+
+    // Dispatch event to local page context
+    window.dispatchEvent(new CustomEvent('viral-search', { detail: val }));
+  };
 
   const handleLogout = async () => {
     await logout();
@@ -83,21 +114,15 @@ const Navbar = () => {
           >
             {isViralPage ? (
               <>
-                {/* TeraViral Logo Icon */}
-                <div className="relative w-9 h-9">
-                  <div className="absolute inset-0 rounded-xl bg-gradient-to-tr from-[#ff2e93] via-[#ff6b35] to-[#ffab00] opacity-20 blur-md group-hover:opacity-40 transition-opacity duration-300" />
-                  <div className="relative w-9 h-9 rounded-xl bg-gradient-to-tr from-[#ff2e93] via-[#ff6b35] to-[#ffab00] flex items-center justify-center border border-white/15 shadow-[0_0_12px_rgba(255,46,147,0.4)]">
-                    <Flame className="fill-white text-white w-4 h-4" />
-                  </div>
+                {/* Play Button Logo gradient matching screenshot */}
+                <div className="relative w-8 h-8 flex items-center justify-center rounded-lg bg-gradient-to-tr from-[#ff2a6d] via-[#ff5e62] to-[#ff9900] shadow-[0_2px_10px_rgba(255,42,109,0.35)]">
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 text-white fill-white" stroke="none">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
                 </div>
-                {/* TeraViral Wordmark */}
-                <div className="flex flex-col leading-none">
-                  <div className="flex items-baseline gap-0">
-                    <span className="font-black text-[19px] tracking-tight text-white">Tera</span>
-                    <span className="font-black text-[19px] tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-[#ff2e93] via-[#ff6040] to-[#ffab00]">Viral</span>
-                  </div>
-                  <span className="text-[7.5px] font-black uppercase tracking-[0.18em] text-[#ff6b35]/60 leading-none">Viral Hub</span>
-                </div>
+                <span className="font-black text-[20px] tracking-tight text-white font-sans">
+                  TeraViralHub
+                </span>
               </>
             ) : (
               <>
@@ -132,9 +157,22 @@ const Navbar = () => {
           </Link>
         </div>
 
-        {/* Center: Desktop Navigation Capsule */}
-        <div className="hidden lg:flex items-center bg-white/[0.04] border border-white/[0.07] rounded-full p-1 gap-0.5 backdrop-blur-sm">
-          {navLinks.map((link) => {
+        {/* Center: Desktop Search Bar or Desktop Navigation Capsule */}
+        {isViralPage ? (
+          <div className="hidden lg:flex items-center w-full max-w-md bg-[#16181d] border border-white/[0.06] rounded-full px-3 py-1.5 gap-2 shadow-inner">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-zinc-500" />
+            <input
+              type="text"
+              placeholder="Search videos..."
+              value={searchQuery}
+              onChange={handleSearchChange}
+              className="flex-1 bg-transparent border-none outline-none text-[12px] text-white font-semibold placeholder-zinc-500 min-w-0"
+            />
+            <Search className="w-3.5 h-3.5 text-zinc-500" />
+          </div>
+        ) : (
+          <div className="hidden lg:flex items-center bg-white/[0.04] border border-white/[0.07] rounded-full p-1 gap-0.5 backdrop-blur-sm">
+            {navLinks.map((link) => {
             const Icon = link.icon;
             const isActive = location.pathname === link.path;
             return (

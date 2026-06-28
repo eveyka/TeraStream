@@ -76,7 +76,7 @@ const ViralVideos = () => {
   // Load from sessionStorage if available to prevent page loading flicker when returning back
   const [videos, setVideos] = useState(() => {
     try {
-      const cached = sessionStorage.getItem('teraviral_videos_Trending');
+      const cached = sessionStorage.getItem('teraviral_videos_For You');
       return cached ? JSON.parse(cached) : [];
     } catch (_) {
       return [];
@@ -88,7 +88,7 @@ const ViralVideos = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(() => {
     try {
-      const cached = sessionStorage.getItem('teraviral_videos_Trending');
+      const cached = sessionStorage.getItem('teraviral_videos_For You');
       return cached ? false : true; // only show initial full-screen loader if no cache is available
     } catch (_) {
       return true;
@@ -96,6 +96,33 @@ const ViralVideos = () => {
   });
   const [error, setError] = useState(null);
   const [loadingMore, setLoadingMore] = useState(false);
+
+  // Sync search state with URL parameters and CustomEvent from Navbar
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setSearchQuery(params.get('q') || '');
+
+    const onSearch = (e) => {
+      setSearchQuery(e.detail || '');
+    };
+    window.addEventListener('viral-search', onSearch);
+    return () => window.removeEventListener('viral-search', onSearch);
+  }, []);
+
+  const handleMobileSearch = (e) => {
+    const val = e.target.value;
+    setSearchQuery(val);
+
+    // Sync with URL query parameter
+    const url = new URL(window.location);
+    if (val) {
+      url.searchParams.set('q', val);
+    } else {
+      url.searchParams.delete('q');
+    }
+    window.history.replaceState({}, '', url);
+  };
+
 
   // Admin Edit and Delete States
   const [activeMenuVideoId, setActiveMenuVideoId] = useState(null);
@@ -620,68 +647,44 @@ const ViralVideos = () => {
       <div className="absolute top-20 left-1/4 w-96 h-96 rounded-full glow-overlay-cyan filter blur-3xl opacity-15 pointer-events-none"></div>
       <div className="absolute top-60 right-1/4 w-96 h-96 rounded-full glow-overlay-pink filter blur-3xl opacity-10 pointer-events-none"></div>
 
-      {/* === FUTURISTIC SEARCH BAR === */}
-      <div className="relative z-10 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#080b12]/70 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.4)] p-3">
-        {/* Animated top border glow */}
-        <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#06b6d4]/60 to-transparent" />
-        <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#3b82f6]/30 to-transparent" />
-
-        <div className="relative flex items-center gap-2">
-          {/* Search Icon */}
-          <div className="flex-shrink-0 w-9 h-9 rounded-xl bg-[#06b6d4]/10 border border-[#06b6d4]/20 flex items-center justify-center">
-            <Search className="w-4 h-4 text-[#06b6d4]" />
-          </div>
-
-          {/* Input */}
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search viral videos by title..."
-            className="flex-1 bg-transparent border-none outline-none text-[12px] text-white font-semibold placeholder-zinc-600 min-w-0"
-          />
-
-          {/* Clear button or result count */}
-          {searchQuery ? (
-            <button
-              onClick={() => setSearchQuery('')}
-              className="flex-shrink-0 flex items-center gap-1.5 bg-[#06b6d4]/10 hover:bg-[#06b6d4]/20 border border-[#06b6d4]/25 rounded-lg px-2.5 py-1.5 text-[10px] font-black text-[#06b6d4] transition-all cursor-pointer"
-            >
-              <X className="w-3 h-3" />
-              <span>{currentProcessedVideos.length} found</span>
-            </button>
-          ) : (
-            <div className="flex-shrink-0 flex items-center gap-1 bg-white/[0.04] border border-white/[0.07] rounded-lg px-2.5 py-1.5">
-              <span className="text-[9px] font-black text-zinc-600 tracking-widest uppercase">Search</span>
-            </div>
-          )}
-        </div>
+      {/* === MOBILE-ONLY SEARCH BAR === */}
+      <div className="lg:hidden relative z-10 bg-[#16181d] border border-white/[0.06] rounded-full px-3.5 py-2 flex items-center gap-2 shadow-inner w-full">
+        <SlidersHorizontal className="w-4 h-4 text-zinc-500" />
+        <input
+          type="text"
+          placeholder="Search videos..."
+          value={searchQuery}
+          onChange={handleMobileSearch}
+          className="flex-1 bg-transparent border-none outline-none text-[12px] text-white font-semibold placeholder-zinc-500 min-w-0"
+        />
+        {searchQuery ? (
+          <button onClick={() => setSearchQuery('')} className="flex-shrink-0 cursor-pointer">
+            <X className="w-4 h-4 text-zinc-500" />
+          </button>
+        ) : (
+          <Search className="w-4 h-4 text-zinc-500 flex-shrink-0" />
+        )}
       </div>
 
-      {/* === CAPSULE TABS BAR === */}
-      <div className="relative z-10">
-        <div className="flex items-center justify-between bg-[#111317] border border-white/[0.04] rounded-full p-1.5 shadow-inner w-full select-none">
+      {/* === CENTERED CAPSULE TABS BAR === */}
+      <div className="relative z-10 flex justify-center w-full mt-2">
+        <div className="flex items-center bg-[#111317] border border-white/[0.04] rounded-full p-1.5 shadow-inner gap-1 max-w-full overflow-x-auto scrollbar-none">
           {tabsConfig.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
-            const isRecent = tab.id === 'Recent';
 
             return (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center justify-center gap-1.5 transition-all duration-300 cursor-pointer font-sans ${
+                className={`flex items-center justify-center gap-1.5 transition-all duration-300 cursor-pointer font-sans px-4.5 py-2.5 rounded-full shrink-0 ${
                   isActive
-                    ? 'bg-gradient-to-r from-[#00b4db] to-[#0083b0] text-white font-bold text-[12px] px-5 py-2 rounded-full shadow-lg shadow-[#00b4db]/25 scale-103'
-                    : 'text-[#8c9ba5] hover:text-white font-semibold text-[12px] px-3.5 py-2 rounded-full'
+                    ? 'bg-[#2563eb] text-white font-bold text-[12px] shadow-lg shadow-[#2563eb]/20 scale-103'
+                    : 'text-[#8c9ba5] hover:text-white font-semibold text-[12px]'
                 }`}
               >
                 <Icon className={`w-4 h-4 transition-transform ${isActive ? 'scale-105' : ''}`} />
-                {isRecent ? (
-                  isActive ? <span className="text-[12px] font-bold">Recent</span> : null
-                ) : (
-                  <span className="text-[12px] font-bold">{tab.name}</span>
-                )}
+                <span className="text-[12px] font-bold">{tab.name}</span>
               </button>
             );
           })}
