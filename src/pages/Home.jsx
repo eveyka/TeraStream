@@ -1208,9 +1208,11 @@ const Home = () => {
   };
 
   const getDurationBadge = (item) => {
+    if (!item) return '0:00';
     if (item.duration) return item.duration;
     // Fallback: parse percentage or generate pseudo time based on id hash
-    const hash = item.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    const idStr = String(item.id || item._id || item.title || '0');
+    const hash = idStr.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
     const totalSecs = (hash % 360) + 20; // 20s to 6.33 mins
     const mins = Math.floor(totalSecs / 60);
     const secs = String(totalSecs % 60).padStart(2, '0');

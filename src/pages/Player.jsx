@@ -184,7 +184,8 @@ const Player = () => {
   const getDurationBadge = (v) => {
     if (!v) return '00:00';
     if (v.duration) return v.duration;
-    const hash = v.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    const idStr = String(v.id || v._id || v.title || '0');
+    const hash = idStr.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
     const totalSecs = (hash % 240) + 15;
     const mins = Math.floor(totalSecs / 60);
     const secs = String(totalSecs % 60).padStart(2, '0');

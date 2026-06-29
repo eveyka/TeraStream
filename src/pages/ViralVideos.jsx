@@ -516,8 +516,10 @@ const ViralVideos = () => {
 
   // Procedural duration generator based on ID hash (keeps them consistent)
   const getDurationBadge = (video) => {
+    if (!video) return '0:00';
     if (video.duration) return video.duration;
-    const hash = video.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    const idStr = String(video.id || video._id || video.title || '0');
+    const hash = idStr.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
     const totalSecs = (hash % 240) + 15; // Between 15s and 4.25 mins
     const mins = Math.floor(totalSecs / 60);
     const secs = String(totalSecs % 60).padStart(2, '0');
