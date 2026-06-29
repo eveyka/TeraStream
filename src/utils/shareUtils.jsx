@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Share2, Download, Copy, X } from 'lucide-react';
 import { API_BASE_URL } from '../services/api';
+import { formatSize } from './formatters';
 
 const ShareModal = ({ blobUrl, shareText, onClose }) => {
   const [copied, setCopied] = useState(false);
@@ -70,7 +71,8 @@ const ShareModal = ({ blobUrl, shareText, onClose }) => {
 };
 
 export const generateAndShareVideo = async (video, shareUrl) => {
-  const shareText = `🎬 Watch: ${video.title}\n👁️ ${video.formattedViews || '10k'} Views | 📦 ${video.size || 'Unknown'}\n\nTap to watch now: ${shareUrl}`;
+  const formattedSize = formatSize(video.size) || 'Unknown';
+  const shareText = `🎬 Watch: ${video.title}\n👁️ ${video.formattedViews || '10k'} Views | 📦 ${formattedSize}\n\nTap to watch now: ${shareUrl}`;
 
   try {
     let blob;

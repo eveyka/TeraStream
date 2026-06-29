@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
 import { Bookmark, Plus, Trash2, Edit2, Play, Loader2 } from 'lucide-react';
+import { formatSize } from '../utils/formatters';
 
 const Playlists = () => {
   const navigate = useNavigate();
@@ -302,7 +303,7 @@ const PlaylistDetail = ({ playlistId, onBack }) => {
                     <img src={vid.thumbnail} alt={vid.title} className="w-14 h-10 md:w-16 md:h-12 object-cover rounded bg-black/20" />
                     <div className="flex flex-col">
                       <h3 className="text-xs md:text-sm font-bold text-white max-w-[130px] sm:max-w-[400px] truncate">{vid.title}</h3>
-                      <span className="text-[10px] md:text-xs text-brand-muted mt-0.5">{vid.size}</span>
+                      <span className="text-[10px] md:text-xs text-brand-muted mt-0.5">{formatSize(vid.size)}</span>
                     </div>
                   </div>
                   <div className="p-2 md:p-3 bg-brand-primary/10 border border-brand-primary/20 rounded-full text-brand-primary">

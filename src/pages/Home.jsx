@@ -6,7 +6,7 @@ import GlassCard from '@/components/ui/GlassCard';
 import VideoPlayer from '../features/video/VideoPlayer';
 import AdsterraNativeBanner from '../features/video/AdsterraNativeBanner';
 import { generateAndShareVideo } from '../utils/shareUtils';
-import { formatViews } from '../utils/formatters';
+import { formatViews, formatSize } from '../utils/formatters';
 import api from '../services/api';
 import { 
   Play, Link2, ShieldAlert, Sparkles, TrendingUp, 
@@ -1351,7 +1351,7 @@ const Home = () => {
                       </span>
                       <div className="flex items-center gap-2 mt-1">
                         {item.size && (
-                          <span className="text-[10px] font-mono text-slate-500">{item.size}</span>
+                          <span className="text-[10px] font-mono text-slate-500">{formatSize(item.size)}</span>
                         )}
                         {item.type === 'history' && (
                           <span className="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
@@ -1736,7 +1736,7 @@ const Home = () => {
 
                 {/* Mobile Subtitle line */}
                 <div className="flex md:hidden items-center gap-2 text-[10px] text-brand-muted font-bold mt-0.5 flex-wrap">
-                  <span>{video.size || '720P'}</span>
+                  <span>{formatSize(video.size) || '720P'}</span>
                   <span>•</span>
                   <span className="text-[#fbbf24]">{getQualityBadge(video.size)}</span>
                   {user && (user.role === 'premium' || user.role === 'admin') && speedUpState.handleSpeedUp && (
@@ -1842,7 +1842,7 @@ const Home = () => {
                 <div className="hidden md:flex flex-wrap items-center gap-3 mt-1">
                   {/* File Size Badge */}
                   <span className="bg-[#272930] text-[#94a3b8] text-[10px] md:text-xs font-black px-4 py-2.5 rounded-full leading-none">
-                    {video.size || '720P'}
+                    {formatSize(video.size) || '720P'}
                   </span>
 
                   {/* Speed Up Button for Premium / Admin */}
@@ -2076,7 +2076,7 @@ const Home = () => {
                           {/* Size Badge (Bottom-Right) */}
                           {vid.size && (
                             <div className="absolute bottom-2 right-2 bg-black/70 backdrop-blur-sm px-1.5 py-0.5 rounded text-[9px] font-mono font-bold text-white select-none">
-                              {vid.size}
+                              {formatSize(vid.size)}
                             </div>
                           )}
 
@@ -2202,7 +2202,7 @@ const Home = () => {
                           {/* Size Badge (Bottom-Right) */}
                           {item.size && (
                             <div className="absolute bottom-2 right-2 bg-black/70 backdrop-blur-sm px-1.5 py-0.5 rounded text-[9px] font-mono font-bold text-white select-none">
-                              {item.size}
+                              {formatSize(item.size)}
                             </div>
                           )}
 

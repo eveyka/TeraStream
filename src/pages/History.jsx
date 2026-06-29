@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { History as HistoryIcon, Play, Trash2, Download, RotateCcw, Loader2 } from 'lucide-react';
+import { formatSize } from '../utils/formatters';
 import { writePremiumLoader } from '../utils/downloadUtils';
 
 const LazyThumbnail = ({ src, alt }) => {
@@ -262,7 +263,7 @@ const History = () => {
                       {/* Size Badge (Bottom-Right) */}
                       {item.size && (
                         <div className="absolute bottom-2 right-2 bg-black/70 backdrop-blur-sm px-1.5 py-0.5 rounded text-[9px] font-mono font-bold text-white select-none">
-                          {item.size}
+                          {formatSize(item.size)}
                         </div>
                       )}
 

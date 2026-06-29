@@ -692,17 +692,18 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       const hls = new Hls({
         enableWorker: true,
         lowLatencyMode: false,           // VOD content — low latency mode causes more stalls on slow CDN
-        backBufferLength: 120,           // Keep 2 min of back-buffer for smooth seeking
-        maxBufferLength: 90,             // Pre-buffer up to 90s ahead
-        maxMaxBufferLength: 180,         // Allow up to 180s buffer when bandwidth is available
-        maxBufferSize: 120 * 1024 * 1024, // 120 MB max buffer in memory
-        maxBufferHole: 0.5,              // Allow up to 0.5s holes before stalling
-        startLevel: -1,                  // Auto start quality selection
-        abrEwmaDefaultEstimate: 1500000, // Assume at least 1.5 Mbps
-        progressive: true,               // Progressive loading for faster start
-        levelLoadingMaxRetry: 4,         // Retry level loads
-        manifestLoadingMaxRetry: 4,
-        fragLoadingMaxRetry: 6           // Retry segment loads
+        backBufferLength: 180,           // Keep 3 min of back-buffer for smooth seeking
+        maxBufferLength: 180,            // Deep pre-buffer: keep 3 min loaded ahead to prevent stuttering
+        maxMaxBufferLength: 360,          // Allow up to 6 min buffer when bandwidth is available
+        maxBufferSize: 250 * 1024 * 1024, // 250 MB max buffer memory capacity
+        maxBufferHole: 0.8,              // Allow up to 0.8s holes before stalling
+        highBufferWatchdogPeriod: 2,     // Fast recovery check if buffer drops
+        startLevel: -1,                  // Auto start quality selection based on speed
+        abrEwmaDefaultEstimate: 2500000, // Assume fast 2.5 Mbps connection for smooth start
+        progressive: true,               // Progressive loading for instant playback
+        levelLoadingMaxRetry: 5,         // Retry level loads
+        manifestLoadingMaxRetry: 5,
+        fragLoadingMaxRetry: 8           // Deep retry count for video segments
       });
       hlsRef.current = hls;
 

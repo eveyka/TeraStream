@@ -9,22 +9,9 @@ import {
   ChevronDown, SlidersHorizontal
 } from 'lucide-react';
 import { generateAndShareVideo } from '../utils/shareUtils';
-import { formatViews } from '../utils/formatters';
+import { formatViews, formatSize } from '../utils/formatters';
 import { writePremiumLoader } from '../utils/downloadUtils';
 import ReportModal from '../components/ui/ReportModal';
-
-// Format file size to KB/MB
-const formatSize = (size) => {
-  if (!size) return null;
-  const s = String(size).trim();
-  // Already formatted (e.g. "11.57 MB") — just clean it up
-  if (/MB|GB/i.test(s)) return s.replace(/\s+/g, '').replace(/\.?0+([MGKB])/g, '$1');
-  const bytes = parseFloat(s);
-  if (isNaN(bytes)) return s;
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
-  if (bytes >= 1024) return `${(bytes / 1024).toFixed(0)}KB`;
-  return `${bytes}B`;
-};
 
 // Format date to short readable string
 const formatDate = (parsedAt) => {

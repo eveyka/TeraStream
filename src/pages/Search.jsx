@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
-import { formatViews } from '../utils/formatters';
+import { formatViews, formatSize } from '../utils/formatters';
 import { Search as SearchIcon, Filter, Play, Trash2, Loader2 } from 'lucide-react';
 
 const Search = () => {
@@ -114,9 +114,11 @@ const Search = () => {
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                       loading="lazy"
                     />
-                    <div className="absolute top-2 right-2 bg-black/60 px-1.5 py-0.5 rounded text-[8px] md:text-[10px] font-bold text-white border border-white/10">
-                      {vid.size}
-                    </div>
+                    {vid.size && (
+                      <div className="absolute top-2 right-2 bg-black/60 px-1.5 py-0.5 rounded text-[8px] md:text-[10px] font-bold text-white border border-white/10">
+                        {formatSize(vid.size)}
+                      </div>
+                    )}
                     {/* Hover play button */}
                     <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                       <div className="p-2 md:p-3 bg-brand-primary rounded-full shadow-lg text-white">

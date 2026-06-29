@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { generateAndShareVideo } from '../utils/shareUtils';
-import { formatViews } from '../utils/formatters';
+import { formatViews, formatSize } from '../utils/formatters';
 import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
 import { 
@@ -370,7 +370,7 @@ const Player = () => {
                     {loading ? (
                       <div className="h-3.5 bg-white/10 rounded w-10 mt-1 animate-pulse"></div>
                     ) : (
-                      <span className="text-white font-extrabold text-[11px] sm:text-xs mt-0.5">{video?.size || '1.16 MB'}</span>
+                      <span className="text-white font-extrabold text-[11px] sm:text-xs mt-0.5">{formatSize(video?.size) || '1.16 MB'}</span>
                     )}
                   </div>
                   <div className="flex flex-col items-center justify-center p-2.5 sm:p-3.5 bg-slate-950/40 border border-white/5 hover:border-purple-500/25 hover:bg-purple-500/[0.02] rounded-2xl text-center min-h-[64px] sm:min-h-[76px] transition-all duration-300 group cursor-default">
@@ -553,7 +553,7 @@ const Player = () => {
                       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[9.5px] text-zinc-400 font-extrabold mt-0.5 text-left select-none leading-none">
                         <span>{formatViews(recVideo.viewsCount, recVideo.id)} views</span>
                         <span>•</span>
-                        <span>{recVideo.size || 'N/A'}</span>
+                        <span>{formatSize(recVideo.size) || 'N/A'}</span>
                         {recVideo.parsedAt && (
                           <>
                             <span>•</span>

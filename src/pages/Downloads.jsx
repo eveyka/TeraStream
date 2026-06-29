@@ -4,6 +4,7 @@ import GlassCard from '@/components/ui/GlassCard';
 import api from '../services/api';
 import { Download, CheckCircle, Clock, Trash2, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { formatSize } from '../utils/formatters';
 
 const Downloads = () => {
   const { isLoggedIn, isGuest } = useAuth();
@@ -84,7 +85,7 @@ const Downloads = () => {
                   <div className="flex flex-col min-w-0">
                     <h3 className="text-xs md:text-sm font-bold text-white truncate max-w-[140px] sm:max-w-[400px]">{dl.title}</h3>
                     <div className="flex items-center gap-2 mt-1 text-[10px] md:text-xs text-brand-muted">
-                      <span>{dl.size}</span>
+                      <span>{formatSize(dl.size)}</span>
                       <span>&bull;</span>
                       <span>{new Date(dl.downloadedAt).toLocaleDateString()}</span>
                     </div>

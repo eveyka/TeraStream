@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Heart, Play, Trash2, Download, Loader2 } from 'lucide-react';
+import { formatSize } from '../utils/formatters';
 import { writePremiumLoader } from '../utils/downloadUtils';
 
 const LazyThumbnail = ({ src, alt }) => {
@@ -241,7 +242,7 @@ const Favorites = () => {
                       {/* Size Badge (Bottom-Right) */}
                       {vid.size && (
                         <div className="absolute bottom-2 right-2 bg-black/70 backdrop-blur-sm px-1.5 py-0.5 rounded text-[9px] font-mono font-bold text-white select-none">
-                          {vid.size}
+                          {formatSize(vid.size)}
                         </div>
                       )}
 
