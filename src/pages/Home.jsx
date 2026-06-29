@@ -508,9 +508,9 @@ const Home = () => {
   }, []);
 
   const fetchPosts = async () => {
-    // Cache notifications for 10 minutes to avoid repeated Firestore reads
+    // Cache notifications for 24 hours (1 day) to avoid repeated Firestore reads
     const CACHE_KEY = 'notifications_cache';
-    const CACHE_TTL = 10 * 60 * 1000; // 10 minutes
+    const CACHE_TTL = 24 * 60 * 60 * 1000; // 1 day (24 hours)
     try {
       const cached = localStorage.getItem(CACHE_KEY);
       if (cached) {
