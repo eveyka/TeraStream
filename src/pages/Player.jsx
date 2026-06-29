@@ -13,7 +13,7 @@ import { writePremiumLoader } from '../utils/downloadUtils';
 import ReportModal from '../components/ui/ReportModal';
 
 const Player = () => {
-  const { isLoggedIn, isGuest } = useAuth();
+  const { isLoggedIn, isGuest, user } = useAuth();
   const [searchParams] = useSearchParams();
   const { id: pathId } = useParams();
   const navigate = useNavigate();
@@ -37,6 +37,17 @@ const Player = () => {
   const checkFavoriteStatus = async () => {
     if (isLoggedIn && !isGuest && videoId) {
       try {
+        const favCache = localStorage.getItem(`favorites_cache_${user?.uid}`);
+        if (favCache) {
+          const favs = JSON.parse(favCache);
+          if (Array.isArray(favs)) {
+            setIsFavorited(favs.some(f => (f.id || f._id) === videoId));
+            return;
+          }
+        }
+      } catch (_) {}
+
+      try {
         const res = await api.get(`/favorites/check/${videoId}`);
         if (res.data.status === 'success') {
           setIsFavorited(res.data.isFavorited);
@@ -46,11 +57,27 @@ const Player = () => {
   };
 
   const fetchRecommendations = async () => {
+    const CACHE_KEY = 'player_recommendations_cache';
+    const CACHE_TTL = 30 * 60 * 1000; // 30 minutes cache
+    try {
+      const cached = sessionStorage.getItem(CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Date.now() - parsed.ts < CACHE_TTL && Array.isArray(parsed.data) && parsed.data.length > 0) {
+          const filtered = parsed.data.filter(item => (item.id || item._id) !== videoId);
+          setRecommendations(filtered);
+          return;
+        }
+      }
+    } catch (_) {}
+
     setRecLoading(true);
     try {
       const res = await api.get('/video/search?order=parsedAt');
       if (res.data.status === 'success') {
-        const filtered = res.data.data.filter(item => item.id !== videoId);
+        const rawData = res.data.data || [];
+        try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data: rawData })); } catch (_) {}
+        const filtered = rawData.filter(item => (item.id || item._id) !== videoId);
         setRecommendations(filtered);
       }
     } catch (err) {
