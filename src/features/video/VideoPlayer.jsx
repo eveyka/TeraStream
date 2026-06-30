@@ -1256,9 +1256,41 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
             // All retries exhausted — show final error
             console.error('[VideoPlayer] All retry attempts exhausted. Showing error state.');
-            setVideoError('Video stream unavailable. The TeraBox link may have expired. Please go back and paste the link again.');
             setVideoLoading(false);
             setIsPlaying(false);
+
+            // Probe the URL in background to find the exact failure reason (e.g. CAPTCHA)
+            const probeUrl = isBlocked ? null : (directCdnSrc && !triedDirectCdn ? directCdnSrc : currentSrc);
+            if (probeUrl) {
+              fetch(probeUrl, { headers: { 'Range': 'bytes=0-0' } })
+                .then(async (response) => {
+                  if (!response.ok) {
+                    const contentType = response.headers.get('content-type') || '';
+                    if (contentType.includes('application/json')) {
+                      const errData = await response.json();
+                      if (errData && errData.errmsg) {
+                        setVideoError(`Playback Failed: ${errData.errmsg}`);
+                        return;
+                      }
+                    }
+                    if (response.status === 503) {
+                      setVideoError('Playback Failed: TeraBox requires verification (CAPTCHA) or temporary restriction.');
+                      return;
+                    }
+                    if (response.status === 403 || response.status === 401) {
+                      setVideoError('Playback Failed: Access forbidden (Expired cookie/session).');
+                      return;
+                    }
+                  }
+                  setVideoError('Video stream unavailable. The TeraBox link may have expired or been flagged.');
+                })
+                .catch((err) => {
+                  console.warn('[VideoPlayer] Probing failed:', err.message);
+                  setVideoError('Video stream unavailable. The TeraBox link may have expired or been flagged.');
+                });
+            } else {
+              setVideoError('Video stream unavailable. The TeraBox link may have expired. Please go back and paste the link again.');
+            }
           }}
           preload={isBlocked ? "none" : "auto"}
           autoPlay={isBlocked ? false : autoPlay}
@@ -1400,21 +1432,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           </div>
         )}
 
-        {/* Guest Preview Warning Banner */}
-        {showPreviewWarning && (
-          <div onClick={e => e.stopPropagation()} className="absolute top-4 left-4 right-4 bg-amber-500/95 hover:bg-amber-500 text-black font-semibold text-xs py-2.5 px-4 rounded-xl flex items-center justify-between shadow-2xl backdrop-blur-md z-20 transition-all border border-amber-400/30">
-            <div className="flex items-center gap-2">
-              <span className="text-sm">⚠️</span>
-              <span>TeraBox guest preview (30s). Switch to Normal Mode to play full video.</span>
-            </div>
-            <button 
-              onClick={() => handleStreamModeChange('progressive')}
-              className="bg-black text-white font-bold px-3.5 py-1.5 rounded-lg hover:bg-slate-800 transition-colors text-[10px]"
-            >
-              Switch to Normal Mode
-            </button>
-          </div>
-        )}
+
 
         {/* Trial Limit Overlay */}
         {!freeAccessActive && trialExceeded && (
