@@ -548,7 +548,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
     video.addEventListener('canplay', onCanPlay, { once: true });
     return () => video.removeEventListener('canplay', onCanPlay);
-  }, [currentSrc, streamMode, autoPlay, isBlocked]);
+  }, [currentSrc, autoPlay, isBlocked]);
 
   // Auto-hide controls after 5s of playing inactivity (helps on mobile)
   useEffect(() => {
@@ -560,7 +560,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         clearTimeout(controlsTimeoutRef.current);
       }
     };
-  }, [isPlaying, showControls, showSpeedMenu, showQualityMenu, showDlMenu, showPlayerMenu]);
+  }, [isPlaying, showControls, showSpeedMenu, showDlMenu, showPlayerMenu]);
 
   // Sync volume with HTML5 video node
   useEffect(() => {
