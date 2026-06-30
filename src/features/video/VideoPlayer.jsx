@@ -57,13 +57,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const controlsTimeoutRef = useRef(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const hlsRef = useRef(null);
-  const [hlsQualities, setHlsQualities] = useState([]);
-  const [currentQuality, setCurrentQuality] = useState('auto');
-  const [showQualityMenu, setShowQualityMenu] = useState(false);
-  const [isHlsActive, setIsHlsActive] = useState(false);
-
-  const [streamMode, setStreamMode] = useState('progressive');
+  // HLS disabled - progressive MP4 stream mode is used directly
   const [showPreviewWarning, setShowPreviewWarning] = useState(false);
   const [isRefreshingStream, setIsRefreshingStream] = useState(false);
   const [isZoomToFill, setIsZoomToFill] = useState(false);
@@ -293,11 +287,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
           console.warn("Failed to load video element after clearing src:", err);
         }
       }
-      if (hlsRef.current) {
-        hlsRef.current.destroy();
-        hlsRef.current = null;
-      }
-      setIsHlsActive(false);
+      // HLS reset bypassed
     }
   }, [isBlocked]);
 
@@ -524,16 +514,10 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     }
   }, [isSpeedingUp, currentActiveCookie, videoId]);
 
-  // Sync stream mode and reset warnings when HLS URL changes
-  useEffect(() => {
-    setStreamMode('progressive');
-    setShowPreviewWarning(false);
-  }, [hlsMasterUrl]);
-
   // Autoplay video as soon as the source URL loads (if autoPlay prop is true)
   // Use canplay event to avoid AbortError from interrupted load() calls
   useEffect(() => {
-    if (isBlocked || !currentSrc || streamMode !== 'progressive') return;
+    if (isBlocked || !currentSrc) return;
     if (!autoPlay) {
       setVideoLoading(false);
       return;
@@ -659,165 +643,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isPlaying, isBlocked, isMuted, volume]);
 
-  // Hook HLS.js for Multi-Quality HLS playlists
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video || isBlocked) {
-      if (hlsRef.current) {
-        hlsRef.current.destroy();
-        hlsRef.current = null;
-      }
-      setIsHlsActive(false);
-      return;
-    }
-
-    if (!hlsMasterUrl || streamMode === 'progressive') {
-      setIsHlsActive(false);
-      if (hlsRef.current) {
-        hlsRef.current.destroy();
-        hlsRef.current = null;
-      }
-      return;
-    }
-
-    // Destroy existing Hls instance
-    if (hlsRef.current) {
-      hlsRef.current.destroy();
-      hlsRef.current = null;
-    }
-
-    if (Hls.isSupported()) {
-      console.log("[VideoPlayer] Initializing HLS.js for:", hlsMasterUrl);
-      setIsHlsActive(true);
-      const hls = new Hls({
-        enableWorker: true,
-        lowLatencyMode: false,           // VOD content — low latency mode causes more stalls on slow CDN
-        backBufferLength: 180,           // Keep 3 min of back-buffer for smooth seeking
-        maxBufferLength: 180,            // Deep pre-buffer: keep 3 min loaded ahead to prevent stuttering
-        maxMaxBufferLength: 360,          // Allow up to 6 min buffer when bandwidth is available
-        maxBufferSize: 250 * 1024 * 1024, // 250 MB max buffer memory capacity
-        maxBufferHole: 0.8,              // Allow up to 0.8s holes before stalling
-        highBufferWatchdogPeriod: 2,     // Fast recovery check if buffer drops
-        startLevel: -1,                  // Auto start quality selection based on speed
-        abrEwmaDefaultEstimate: 2500000, // Assume fast 2.5 Mbps connection for smooth start
-        progressive: true,               // Progressive loading for instant playback
-        levelLoadingMaxRetry: 5,         // Retry level loads
-        manifestLoadingMaxRetry: 5,
-        fragLoadingMaxRetry: 8           // Deep retry count for video segments
-      });
-      hlsRef.current = hls;
-
-      hls.loadSource(hlsMasterUrl);
-      hls.attachMedia(video);
-
-      hls.on(Hls.Events.MANIFEST_PARSED, (event, data) => {
-        console.log("[VideoPlayer] Manifest parsed. Levels:", data.levels);
-        const qualities = data.levels.map((level, idx) => ({
-          index: idx,
-          name: level.name || `${level.height}p` || `Quality ${idx}`,
-          height: level.height
-        }));
-        setHlsQualities(qualities);
-        setVideoLoading(false);
-
-        // Autoplay HLS once manifest is ready
-        if (autoPlay) {
-          const playPromise = video.play();
-          if (playPromise !== undefined) {
-            playPromise
-              .then(() => {
-                setIsPlaying(true);
-              })
-              .catch(e => {
-                console.warn("HLS Autoplay prevented, attempting muted fallback:", e);
-                video.muted = true;
-                setIsMuted(true);
-                video.play()
-                  .then(() => {
-                    setIsPlaying(true);
-                  })
-                  .catch(err => {
-                    console.error("HLS muted autoplay also prevented:", err);
-                    setIsPlaying(false);
-                  });
-              });
-          }
-        } else {
-          setIsPlaying(false);
-        }
-      });
-
-      hls.on(Hls.Events.ERROR, (event, data) => {
-        if (data.fatal) {
-          switch (data.type) {
-            case Hls.ErrorTypes.NETWORK_ERROR:
-              console.log("[VideoPlayer] HLS network error. Retrying...");
-              hls.startLoad();
-              break;
-            case Hls.ErrorTypes.MEDIA_ERROR:
-              console.log("[VideoPlayer] HLS media error. Recovering...");
-              hls.recoverMediaError();
-              break;
-            default:
-              console.warn("[VideoPlayer] HLS fatal error, falling back to progressive stream...");
-              setIsHlsActive(false);
-              setStreamMode('progressive');
-              hls.destroy();
-              hlsRef.current = null;
-              break;
-          }
-        }
-      });
-
-      return () => {
-        if (hlsRef.current) {
-          hlsRef.current.destroy();
-          hlsRef.current = null;
-        }
-      };
-    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      console.log("[VideoPlayer] Loading HLS natively (Safari)...");
-      setIsHlsActive(true);
-      video.src = hlsMasterUrl;
-      setVideoLoading(false);
-
-      if (autoPlay) {
-        video.play().then(() => {
-          setIsPlaying(true);
-        }).catch(e => {
-          console.warn("Native HLS Autoplay prevented, attempting muted fallback:", e);
-          video.muted = true;
-          setIsMuted(true);
-          video.play().then(() => {
-            setIsPlaying(true);
-          }).catch(err => {
-            console.error("Native HLS muted autoplay also prevented:", err);
-            setIsPlaying(false);
-          });
-        });
-      } else {
-        setIsPlaying(false);
-      }
-    } else {
-      console.log("[VideoPlayer] HLS not supported. Loading progressive stream...");
-      setIsHlsActive(false);
-      setStreamMode('progressive');
-    }
-  }, [hlsMasterUrl, src, streamMode, isBlocked]);
-
-  const handleQualityChange = (qualityIndex) => {
-    if (!hlsRef.current) return;
-    
-    if (qualityIndex === 'auto') {
-      hlsRef.current.currentLevel = -1; // -1 = Auto
-      setCurrentQuality('auto');
-    } else {
-      hlsRef.current.currentLevel = parseInt(qualityIndex);
-      const level = hlsRef.current.levels[qualityIndex];
-      setCurrentQuality(level.name || `${level.height}p`);
-    }
-    setShowQualityMenu(false);
-  };
+  // HLS logic disabled
 
   // Verify if video is in favorites — uses isFavorited prop passed from Home (no extra API call)
   useEffect(() => {
@@ -1005,38 +831,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       const dur = videoRef.current.duration;
       setDuration(dur);
       
-      // If HLS duration is <= 35s preview on a large file, show preview warning
-      const isLargeFile = size && typeof size === 'string' && (size.includes('MB') || size.includes('GB'));
-      if (isHlsActive && dur > 0 && dur <= 35 && isLargeFile) {
-        setShowPreviewWarning(true);
-      } else {
-        setShowPreviewWarning(false);
-      }
-    }
-  };
-
-  const handleStreamModeChange = (mode) => {
-    if (videoRef.current) {
-      const time = videoRef.current.currentTime;
-      setStreamMode(mode);
       setShowPreviewWarning(false);
-      
-      // Auto-seek and resume play on next canplay event
-      const onSeekReady = () => {
-        if (videoRef.current) {
-          videoRef.current.currentTime = time;
-          videoRef.current.play().catch(e => console.warn(e));
-          videoRef.current.removeEventListener('canplay', onSeekReady);
-        }
-      };
-      
-      setTimeout(() => {
-        if (videoRef.current) {
-          videoRef.current.addEventListener('canplay', onSeekReady);
-        }
-      }, 100);
-    } else {
-      setStreamMode(mode);
     }
   };
 
@@ -1363,7 +1158,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
       >
         <video
           ref={videoRef}
-          src={isBlocked || isHlsActive ? undefined : (directCdnSrc && !triedDirectCdn ? directCdnSrc : currentSrc)}
+          src={isBlocked ? undefined : (directCdnSrc && !triedDirectCdn ? directCdnSrc : currentSrc)}
           className={`w-full h-full cursor-pointer transition-all duration-300 ${
             isZoomToFill ? 'object-cover' : 'object-contain'
           }`}
@@ -1848,63 +1643,10 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
 
             <div className="flex items-center gap-1.5 md:gap-4 relative">
 
-              {/* Stream Mode Switcher (Fast HLS / Normal MP4) */}
-              {hlsMasterUrl && (
-                <button 
-                  onClick={() => handleStreamModeChange(streamMode === 'fast' ? 'progressive' : 'fast')} 
-                  className="text-white hover:text-brand-primary transition-colors flex items-center gap-1 text-[10px] md:text-xs font-bold bg-white/10 px-1.5 py-0.5 md:px-2.5 md:py-1 rounded-md"
-                  title="Toggle Stream Mode: Fast (HLS) vs Normal (MP4)"
-                >
-                  <span>{streamMode === 'fast' ? '⚡ Fast' : '🔗 Normal'}</span>
-                </button>
-              )}
-
-              {/* Quality resolution selector */}
-              {isHlsActive && hlsQualities.length > 0 && (
-                <div className="relative">
-                  <button 
-                    onClick={() => {
-                      setShowQualityMenu(!showQualityMenu);
-                      setShowSpeedMenu(false);
-                    }} 
-                    className="text-white hover:text-brand-primary transition-colors flex items-center gap-1 text-[10px] md:text-xs font-bold bg-white/10 px-1.5 py-0.5 md:px-2.5 md:py-1 rounded-md"
-                  >
-                    <Settings className="w-3.5 h-3.5 opacity-80" />
-                    <span>{currentQuality === 'auto' ? 'Auto' : currentQuality}</span>
-                  </button>
-
-                  {/* Quality Menu */}
-                  {showQualityMenu && (
-                    <div className="absolute bottom-10 right-0 bg-slate-900/95 border border-white/10 rounded-xl p-2 flex flex-col gap-1 w-28 backdrop-blur-md z-30 shadow-2xl">
-                      <button
-                        onClick={() => handleQualityChange('auto')}
-                        className={`text-xs text-left px-2 py-1 rounded-md hover:bg-brand-primary hover:text-white transition-colors ${
-                          currentQuality === 'auto' ? 'bg-brand-primary/20 text-brand-primary font-bold' : 'text-white/80'
-                        }`}
-                      >
-                        Auto (Adapt)
-                      </button>
-                      {hlsQualities.map(q => (
-                        <button
-                          key={q.index}
-                          onClick={() => handleQualityChange(q.index)}
-                          className={`text-xs text-left px-2 py-1 rounded-md hover:bg-brand-primary hover:text-white transition-colors ${
-                            currentQuality === q.name ? 'bg-brand-primary/20 text-brand-primary font-bold' : 'text-white/80'
-                          }`}
-                        >
-                          {q.name}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
               {/* Speed Controller */}
               <button 
                 onClick={() => {
                   setShowSpeedMenu(!showSpeedMenu);
-                  setShowQualityMenu(false);
                 }} 
                 className="text-white hover:text-brand-primary transition-colors flex items-center gap-1 text-[10px] md:text-xs font-bold bg-white/10 px-1.5 py-0.5 md:px-2 md:py-1 rounded-md"
               >
