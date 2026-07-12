@@ -44,7 +44,7 @@ const ShimmerImage = ({ src, alt, className }) => {
 
 const ViralVideos = () => {
   const navigate = useNavigate();
-  const { isLoggedIn, isAdmin } = useAuth();
+  const { isLoggedIn, isAdmin, isGuest } = useAuth();
 
   const [activeTab, setActiveTab] = useState('For You'); // 'For You' | 'Trending' | 'Popular' | 'Recent'
   const [forYouSeed, setForYouSeed] = useState(0);
@@ -225,7 +225,7 @@ const ViralVideos = () => {
   };
 
   const fetchFavorites = async () => {
-    if (!isLoggedIn) return;
+    if (!isLoggedIn || isGuest) return;
     try {
       const res = await api.get('/favorites/ids');
       if (res.data.status === 'success') {
@@ -330,7 +330,7 @@ const ViralVideos = () => {
   // Toggle favorite / bookmark state
   const handleToggleFavorite = async (e, videoId) => {
     e.stopPropagation();
-    if (!isLoggedIn) {
+    if (!isLoggedIn || isGuest) {
       navigate('/login');
       return;
     }

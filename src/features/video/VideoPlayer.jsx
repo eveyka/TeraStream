@@ -32,6 +32,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
   const [isFavorited, setIsFavorited] = useState(false);
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
+  const [showQualityMenu, setShowQualityMenu] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [downloading, setDownloading] = useState(false);
   
@@ -560,7 +561,7 @@ const VideoPlayer = ({ videoId, src, proxyUrl, title, dlink, initialProgress = 0
         clearTimeout(controlsTimeoutRef.current);
       }
     };
-  }, [isPlaying, showControls, showSpeedMenu, showDlMenu, showPlayerMenu]);
+  }, [isPlaying, showControls, showSpeedMenu, showQualityMenu, showDlMenu, showPlayerMenu]);
 
   // Sync volume with HTML5 video node
   useEffect(() => {
